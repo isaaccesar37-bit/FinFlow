@@ -31,47 +31,71 @@ document.getElementById('auth-form').addEventListener('submit', async e => {
   finally { button.disabled=false; }
 });
 
+let loadGeneration = 0;
+const withTimeout = (promise, timeoutMs = 12000) => Promise.race([
+  promise,
+  new Promise((_, reject) => setTimeout(() => reject(new Error('Firebase request timed out')), timeoutMs))
+]);
+
+async function loadUserData(user) {
+  const generation = ++loadGeneration;
+  activeUid = user.uid;
+  cloudReady = false;
+  screen.classList.add('hidden'); screen.classList.remove('flex');
+  loading.classList.remove('hidden'); loading.classList.add('flex');
+  document.getElementById('app-loading-message').textContent = 'Atualizando suas informações…';
+  document.getElementById('app-loading-retry').classList.add('hidden');
+  try {
+    const ref = doc(db, 'users', user.uid);
+    const snap = await withTimeout(getDoc(ref));
+    if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid) return;
+    if (snap.exists()) {
+      const data = snap.data();
+      if (Array.isArray(data.banks)) window.banks = data.banks;
+      if (Array.isArray(data.transactions)) window.transactions = data.transactions;
+      if (typeof data.monthlyBudget === 'number') window.monthlyBudget = data.monthlyBudget;
+      if (typeof data.includeVaultsInTotal === 'boolean') window.includeVaultsInTotal = data.includeVaultsInTotal;
+      localStorage.setItem('finflow_banks_v6', JSON.stringify(window.banks));
+      localStorage.setItem('finflow_tx_v6', JSON.stringify(window.transactions));
+      localStorage.setItem('finflow_budget_v6', String(window.monthlyBudget));
+      localStorage.setItem('finflow_include_vaults_v6', String(window.includeVaultsInTotal));
+      localStorage.setItem('finflow_migrated_uid_v1', user.uid);
+    } else {
+      window.banks = []; window.transactions = []; window.monthlyBudget = 0; window.includeVaultsInTotal = false;
+      localStorage.setItem('finflow_migrated_uid_v1', user.uid);
+      await withTimeout(setDoc(ref, { banks: window.banks, transactions: window.transactions, monthlyBudget: window.monthlyBudget, includeVaultsInTotal: window.includeVaultsInTotal, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+      if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid) return;
+    }
+    cloudReady = true;
+    loading.classList.add('hidden'); loading.classList.remove('flex');
+    window.renderApp();
+  } catch (err) {
+    if (generation !== loadGeneration) return;
+    console.error(err);
+    document.getElementById('app-loading-message').textContent = 'Não foi possível conectar ao Firebase. Verifique a internet e tente novamente.';
+    document.getElementById('app-loading-retry').classList.remove('hidden');
+  }
+}
+
+window.retryFirebaseSync = () => {
+  if (auth?.currentUser) loadUserData(auth.currentUser);
+};
+
 if (!firebaseConfigured) {
   loading.classList.add('hidden');
   screen.classList.remove('hidden'); screen.classList.add('flex');
   document.getElementById('firebase-setup-notice').classList.remove('hidden');
 }
-else onAuthStateChanged(auth, async user => {
-  activeUid=user?.uid||null; cloudReady=false;
+else onAuthStateChanged(auth, user => {
   document.getElementById('sign-out').classList.toggle('hidden',!user);
   if (!user) {
+    loadGeneration++;
+    activeUid = null; cloudReady = false;
     loading.classList.add('hidden');
     screen.classList.remove('hidden'); screen.classList.add('flex');
     return;
   }
-  screen.classList.add('hidden'); screen.classList.remove('flex');
-  loading.classList.remove('hidden'); loading.classList.add('flex');
-  try {
-    const ref=doc(db,'users',user.uid); const snap=await getDoc(ref);
-    if(snap.exists()) {
-      const data=snap.data();
-      if(Array.isArray(data.banks)) window.banks=data.banks;
-      if(Array.isArray(data.transactions)) window.transactions=data.transactions;
-      if(typeof data.monthlyBudget==='number') window.monthlyBudget=data.monthlyBudget;
-      if(typeof data.includeVaultsInTotal==='boolean') window.includeVaultsInTotal=data.includeVaultsInTotal;
-      localStorage.setItem('finflow_banks_v6',JSON.stringify(window.banks)); localStorage.setItem('finflow_tx_v6',JSON.stringify(window.transactions)); localStorage.setItem('finflow_budget_v6',String(window.monthlyBudget)); localStorage.setItem('finflow_include_vaults_v6',String(window.includeVaultsInTotal));
-      localStorage.setItem('finflow_migrated_uid_v1',user.uid);
-    } else {
-      // Every account starts with an empty ledger, independent of browser-local demo data.
-      window.banks=[];
-      window.transactions=[]; window.monthlyBudget=0; window.includeVaultsInTotal=false;
-      localStorage.setItem('finflow_migrated_uid_v1',user.uid);
-      await setDoc(ref,{banks:window.banks,transactions:window.transactions,monthlyBudget:window.monthlyBudget,includeVaultsInTotal:window.includeVaultsInTotal,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
-    }
-    cloudReady=true;
-    loading.classList.add('hidden'); loading.classList.remove('flex');
-    window.renderApp();
-  } catch(err) {
-    console.error(err);
-    loading.classList.add('hidden'); loading.classList.remove('flex');
-    window.renderApp();
-    window.showToast('Não foi possível atualizar os dados agora. Sua sessão continua ativa; confira a conexão.', 'error');
-  }
+  loadUserData(user);
 });
 
 window.persistFinflowState = data => {

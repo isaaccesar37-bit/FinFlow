@@ -69,7 +69,8 @@
     </section>
     <section id="app-loading" aria-live="polite" class="fixed inset-0 z-[110] flex flex-col items-center justify-center gap-3 bg-slate-950 text-white">
       <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500 to-teal-500 text-xl">◈</div>
-      <p class="text-sm font-medium text-slate-300">Atualizando suas informações…</p>
+      <p id="app-loading-message" class="px-6 text-center text-sm font-medium text-slate-300">Atualizando suas informações…</p>
+      <button id="app-loading-retry" type="button" onclick="retryFirebaseSync()" class="hidden rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">Tentar novamente</button>
     </section>
     <button id="install-app" class="fixed bottom-4 right-4 z-40 hidden rounded-full bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-lg">Instalar FinFlow</button>
 
@@ -1113,7 +1114,10 @@
                 return;
             }
 
-            grid.innerHTML = banks.map(bank => {
+            const orderedBanks = [...banks].sort((a, b) =>
+                getBankCurrentBalance(b) - getBankCurrentBalance(a) || a.name.localeCompare(b.name, 'pt-BR')
+            );
+            grid.innerHTML = orderedBanks.map(bank => {
                 const currentBalance = getBankCurrentBalance(bank);
                 const vaultsTotal = getBankVaultsTotal(bank);
                 const vaultsCount = (bank.vaults || []).length;
@@ -1254,7 +1258,7 @@
                 toggleBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/15 text-white border border-white/15 backdrop-blur-md active:scale-95 transition-all';
                 toggleIcon.className = 'ph-bold ph-eye-slash';
                 toggleLabel.textContent = 'Sem reservas';
-                document.getElementById('balance-subtitle').innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-slate-400"></span> Ocultando ${formatCurrency(totalSavedInVaults)} guardados em reservas`;
+                document.getElementById('balance-subtitle').innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-slate-400"></span> Reservas ocultas do saldo total`;
             }
 
             // Ensure hero balance remains bright white on the dark gradient card
