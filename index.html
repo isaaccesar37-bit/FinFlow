@@ -963,16 +963,23 @@
         };
 
         const BANK_DIRECTORY = [
+            { name: 'Agibank', ispb: '10664513' },
             { name: 'Banco do Brasil', ispb: '00000000' },
+            { name: 'Banco BMG', ispb: '61186680' },
+            { name: 'Banco BV', ispb: '01858774' },
+            { name: 'Banco C6', ispb: '31872495' },
             { name: 'Caixa Econômica Federal', ispb: '00360305' },
+            { name: 'Banco Original', ispb: '92894922' },
+            { name: 'Banco Inter', ispb: '00416968' },
             { name: 'Mercado Pago', ispb: '10573521' },
+            { name: 'Neon', ispb: '20855875' },
             { name: 'Nubank', ispb: '18236120' },
             { name: 'Itaú', ispb: '60701190' },
             { name: 'Bradesco', ispb: '60746948' },
             { name: 'Santander', ispb: '90400888' },
-            { name: 'Banco Inter', ispb: '00416968' },
             { name: 'PagBank', ispb: '08561701' },
-            { name: 'Banco Pan', ispb: '59285411' }
+            { name: 'Banco Pan', ispb: '59285411' },
+            { name: 'Next' }
         ];
 
         function getInstitutionLogoUrl(bank) {
@@ -981,6 +988,11 @@
             const name = (bank.name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
             const matches = [
                 [/banco do brasil|^bb$/, '00000000'],
+                [/agibank/, '10664513'],
+                [/bmg/, '61186680'],
+                [/banco bv|^bv$/, '01858774'],
+                [/c6 bank|banco c6|^c6$/, '31872495'],
+                [/original/, '92894922'],
                 [/caixa/, '00360305'],
                 [/mercado\s*pago|mercadopago/, '10573521'],
                 [/nubank|nu pagamentos/, '18236120'],
@@ -989,7 +1001,8 @@
                 [/santander/, '90400888'],
                 [/banco inter|^inter$/, '00416968'],
                 [/pagbank|pagseguro/, '08561701'],
-                [/banco pan|^pan$/, '59285411']
+                [/banco pan|^pan$/, '59285411'],
+                [/neon/, '20855875']
             ];
             const institution = matches.find(([pattern]) => pattern.test(name));
             return institution ? `https://cdn.jsdelivr.net/npm/logos-bancos-br@0/logos/svg/${institution[1]}.svg` : '';
@@ -1005,8 +1018,8 @@
             const list = document.getElementById('bank-directory-list');
             if (!list) return;
             const query = (document.getElementById('bank-directory-search')?.value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-            const results = BANK_DIRECTORY.filter(item => item.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(query));
-            list.innerHTML = results.length ? results.map((item, index) => `<button type="button" onclick="selectBankInstitution('${item.ispb}')" class="flex min-w-0 items-center gap-2 rounded-lg px-2 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700">${bankLogoMarkup({ name: item.name, logoIspb: item.ispb }, 'h-8 w-8 rounded-lg', 'text-sm')}<span class="truncate">${item.name}</span></button>`).join('') : '<p class="col-span-2 px-2 py-3 text-center text-xs text-slate-400">Nenhuma instituição encontrada</p>';
+            const results = BANK_DIRECTORY.filter(item => item.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(query)).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+            list.innerHTML = results.length ? results.map(item => `<button type="button" onclick="selectBankInstitution('${item.ispb || item.name}')" class="flex min-w-0 items-center gap-2 rounded-lg px-2 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700">${bankLogoMarkup({ name: item.name, logoIspb: item.ispb }, 'h-8 w-8 rounded-lg', 'text-sm')}<span class="truncate">${item.name}</span></button>`).join('') : '<p class="col-span-2 px-2 py-3 text-center text-xs text-slate-400">Nenhuma instituição encontrada</p>';
         }
 
         function toggleBankDirectory(forceOpen) {
@@ -1020,10 +1033,10 @@
         }
 
         function selectBankInstitution(ispb) {
-            const institution = BANK_DIRECTORY.find(item => item.ispb === ispb);
+            const institution = BANK_DIRECTORY.find(item => (item.ispb || item.name) === ispb);
             if (!institution) return;
             document.getElementById('bank-name').value = institution.name;
-            document.getElementById('bank-logo-ispb').value = institution.ispb;
+            document.getElementById('bank-logo-ispb').value = institution.ispb || '';
             toggleBankDirectory(false);
         }
 
@@ -1301,7 +1314,7 @@
             const select = document.getElementById('month-filter'), host = document.getElementById('month-picker-grid');
             if (!select || !host) return;
             const grouped = new Map();
-            Array.from(select.options).forEach(option => {
+            Array.from(select.options).sort((a, b) => a.value.localeCompare(b.value)).forEach(option => {
                 const [year, month] = option.value.split('-');
                 if (!year || !month) return;
                 if (!grouped.has(year)) grouped.set(year, []);
