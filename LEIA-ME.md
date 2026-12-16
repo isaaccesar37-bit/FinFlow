@@ -23,4 +23,6 @@ O banco guarda um documento por usuário em `users/{uid}`. As regras permitem ac
 
 Cada cartão permite informar o limite total do banco e um limite pessoal de gastos. O limite pessoal não pode superar o limite total; se ficar em branco, será usado o limite total.
 
+Contas podem ser reconciliadas com o saldo real, registrando a diferença como receita ou despesa ou ajustando o saldo inicial sem criar lançamento. Faturas de cartão podem ser ajustadas por mês sem afetar o saldo bancário. Receitas e despesas também podem ser classificadas como fixas ou variáveis.
+
 A instalação não funciona abrindo o HTML diretamente como `file://`; sirva/publice o app por HTTPS (ou localhost para desenvolvimento). O Firebase precisa das credenciais válidas e dos serviços habilitados para autenticar e sincronizar.

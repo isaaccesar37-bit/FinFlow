@@ -295,12 +295,17 @@
                         <div class="text-center">
                             <div class="relative mx-auto w-full max-w-32">
                                 <svg class="w-full" viewBox="0 0 120 72" role="img" aria-label="Percentual economizado">
+                                    <defs>
+                                        <linearGradient id="savings-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                            <stop offset="0%" stop-color="#fb554d" />
+                                            <stop offset="28%" stop-color="#ff9d00" />
+                                            <stop offset="52%" stop-color="#facc15" />
+                                            <stop offset="76%" stop-color="#84cc16" />
+                                            <stop offset="100%" stop-color="#16a34a" />
+                                        </linearGradient>
+                                    </defs>
                                     <path class="text-slate-200 dark:text-slate-700" stroke-width="9" stroke="currentColor" stroke-linecap="round" fill="none" pathLength="100" d="M12 62 A48 48 0 0 1 108 62" />
-                                    <path id="savings-segment-0" stroke="#fb554d" stroke-width="9" stroke-linecap="round" fill="none" pathLength="100" d="M12 62 A48 48 0 0 1 108 62" />
-                                    <path id="savings-segment-1" stroke="#ff9d00" stroke-width="9" stroke-linecap="round" fill="none" pathLength="100" d="M12 62 A48 48 0 0 1 108 62" />
-                                    <path id="savings-segment-2" stroke="#facc15" stroke-width="9" stroke-linecap="round" fill="none" pathLength="100" d="M12 62 A48 48 0 0 1 108 62" />
-                                    <path id="savings-segment-3" stroke="#84cc16" stroke-width="9" stroke-linecap="round" fill="none" pathLength="100" d="M12 62 A48 48 0 0 1 108 62" />
-                                    <path id="savings-segment-4" stroke="#16a34a" stroke-width="9" stroke-linecap="round" fill="none" pathLength="100" d="M12 62 A48 48 0 0 1 108 62" />
+                                    <path id="savings-ring" class="transition-all duration-700" stroke="url(#savings-gradient)" stroke-width="9" stroke-linecap="round" fill="none" pathLength="100" d="M12 62 A48 48 0 0 1 108 62" />
                                 </svg>
                                 <div class="absolute inset-x-0 bottom-1 flex flex-col items-center">
                                     <span id="savings-percent" class="text-xl font-extrabold text-slate-900 dark:text-white tabular-nums">0%</span>
@@ -453,6 +458,14 @@
                     <input type="text" id="tx-desc" required placeholder="Ex: Supermercado, Salário, Aluguel..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
                 </div>
 
+                <div id="tx-stability-group">
+                    <label class="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-400">Classificação</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="cursor-pointer"><input type="radio" name="tx-stability" value="variable" checked class="peer sr-only"><span class="block rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-center text-xs font-medium text-slate-600 dark:text-slate-300 peer-checked:border-brand-500 peer-checked:bg-brand-50 peer-checked:text-brand-700 dark:peer-checked:bg-brand-500/10 dark:peer-checked:text-brand-300">Variável</span></label>
+                        <label class="cursor-pointer"><input type="radio" name="tx-stability" value="fixed" class="peer sr-only"><span class="block rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-center text-xs font-medium text-slate-600 dark:text-slate-300 peer-checked:border-brand-500 peer-checked:bg-brand-50 peer-checked:text-brand-700 dark:peer-checked:bg-brand-500/10 dark:peer-checked:text-brand-300">Fixa</span></label>
+                    </div>
+                </div>
+
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label id="tx-amount-label" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Valor (R$)</label>
@@ -505,6 +518,25 @@
                     <button type="button" onclick="closeModal()" class="flex-1 sm:flex-initial px-4 py-3 sm:py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancelar</button>
                     <button type="submit" class="flex-1 sm:flex-initial px-5 py-3 sm:py-2.5 rounded-xl text-sm font-medium bg-brand-600 hover:bg-brand-700 text-white shadow-md shadow-brand-600/20">Salvar</button>
                 </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Balance and card invoice adjustments -->
+    <div id="balance-adjustment-modal" onclick="if(event.target===this) closeBalanceAdjustmentModal()" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-3 sm:p-4">
+        <div class="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <div><h3 id="balance-adjustment-title" class="text-lg font-bold text-slate-900 dark:text-white">Ajustar saldo</h3><p id="balance-adjustment-subtitle" class="mt-1 text-xs text-slate-500 dark:text-slate-400"></p></div>
+                <button type="button" onclick="closeBalanceAdjustmentModal()" aria-label="Fechar" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x text-lg"></i></button>
+            </div>
+            <form onsubmit="saveBalanceAdjustment(event)" class="space-y-4">
+                <input type="hidden" id="balance-adjustment-bank-id"><input type="hidden" id="balance-adjustment-mode"><input type="hidden" id="balance-adjustment-month">
+                <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3 text-sm text-slate-600 dark:text-slate-300">Valor atual: <strong id="balance-adjustment-current" class="tabular-nums text-slate-900 dark:text-white"></strong></div>
+                <div><label id="balance-adjustment-input-label" for="balance-adjustment-value" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Saldo correto (R$)</label><input type="number" id="balance-adjustment-value" inputmode="decimal" step="0.01" required oninput="updateBalanceAdjustmentPreview()" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></div>
+                <p id="balance-adjustment-difference" class="text-sm font-semibold text-slate-600 dark:text-slate-300"></p>
+                <label id="record-balance-difference-wrap" class="flex items-start gap-2 rounded-xl bg-brand-50 dark:bg-brand-500/10 p-3 text-xs text-slate-700 dark:text-slate-200"><input type="checkbox" id="record-balance-difference" checked class="mt-0.5 accent-brand-600"><span>Registrar a diferença no histórico como receita ou despesa.</span></label>
+                <p id="card-adjustment-note" class="hidden rounded-xl bg-purple-50 dark:bg-purple-500/10 p-3 text-xs text-purple-800 dark:text-purple-200">O ajuste altera somente o valor da fatura do cartão neste mês. Não cria receita ou despesa e não altera o saldo da conta.</p>
+                <div class="flex justify-end gap-2 pt-1"><button type="button" onclick="closeBalanceAdjustmentModal()" class="flex-1 rounded-xl px-4 py-3 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancelar</button><button type="submit" class="flex-1 rounded-xl bg-brand-600 px-5 py-3 text-sm font-semibold text-white hover:bg-brand-700">Salvar ajuste</button></div>
             </form>
         </div>
     </div>
@@ -919,13 +951,12 @@
         // Calculate Credit Card stats for a bank (current invoice vs future installments)
         function getBankCreditStats(bank) {
             if (!bank.hasCreditCard) return { currentInvoice: 0, futureTotal: 0, totalUsed: 0, available: 0, personalLimit: 0, personalAvailable: 0 };
-            const selectedMonth = document.getElementById('month-filter')?.value || '2026-12';
-            const refMonth = selectedMonth === 'all' ? '2026-12' : selectedMonth;
+            const refMonth = getCardReferenceMonth();
 
             const cardTxs = transactions.filter(t => t.bankId === bank.id && t.type === 'expense' && t.paymentMethod === 'credit');
-            const currentInvoice = cardTxs
+            const currentInvoice = Math.max(0, cardTxs
                 .filter(t => t.date.startsWith(refMonth))
-                .reduce((acc, t) => acc + t.amount, 0);
+                .reduce((acc, t) => acc + t.amount, 0) + (Number(bank.cardInvoiceAdjustments?.[refMonth]) || 0));
 
             const futureTotal = cardTxs
                 .filter(t => t.date > `${refMonth}-31`)
@@ -936,6 +967,11 @@
             const personalLimit = Number.isFinite(Number(bank.personalCreditLimit)) ? Number(bank.personalCreditLimit) : (bank.creditLimit || 0);
             const personalAvailable = Math.max(personalLimit - totalUsed, 0);
             return { currentInvoice, futureTotal, totalUsed, available, personalLimit, personalAvailable };
+        }
+
+        function getCardReferenceMonth() {
+            const selectedMonth = document.getElementById('month-filter')?.value || 'all';
+            return selectedMonth === 'all' ? TODAY_STR.slice(0, 7) : selectedMonth;
         }
 
         // --- Theme Handling ---
@@ -1134,6 +1170,7 @@
                                 <span class="font-semibold text-amber-600 dark:text-amber-400">${formatCurrency(cardStats.futureTotal)}</span>
                             </div>
                         </div>
+                        <button type="button" onclick="event.stopPropagation(); openBalanceAdjustmentModal('${bank.id}', 'card')" class="w-full rounded-lg bg-purple-50 dark:bg-purple-500/10 px-3 py-2 text-[11px] font-semibold text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-500/20">Ajustar valor da fatura</button>
                     </div>
                 ` : '';
 
@@ -1154,6 +1191,9 @@
                                     </div>
                                 </div>
                                 <div class="flex items-center gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity" onclick="event.stopPropagation()">
+                                    <button onclick="openBalanceAdjustmentModal('${bank.id}', 'account')" title="Ajustar saldo da conta" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10">
+                                        <i class="ph ph-arrows-counter-clockwise text-sm"></i>
+                                    </button>
                                     <button onclick="openBankModal('${bank.id}')" title="Editar banco" class="p-1.5 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-slate-100 dark:hover:bg-slate-800">
                                         <i class="ph ph-pencil-simple text-sm"></i>
                                     </button>
@@ -1240,12 +1280,10 @@
             document.getElementById('savings-income').textContent = formatCurrency(income);
             document.getElementById('savings-expense').textContent = formatCurrency(expense);
 
-            for (let i = 0; i < 5; i++) {
-                const segment = document.getElementById(`savings-segment-${i}`);
-                if (!segment) continue;
-                const length = Math.max(0, Math.min(17, savingsPct - (i * 20)));
-                segment.setAttribute('stroke-dasharray', `${length} ${100 - length}`);
-                segment.setAttribute('stroke-dashoffset', `${-(i * 20)}`);
+            const ring = document.getElementById('savings-ring');
+            if (ring) {
+                ring.setAttribute('stroke-dasharray', `${savingsPct} ${100 - savingsPct}`);
+                ring.style.opacity = savingsPct === 0 ? '0' : '1';
             }
 
             const budgetPct = monthlyBudget > 0 ? Math.min(Math.round((expense / monthlyBudget) * 100), 100) : 0;
@@ -1334,6 +1372,7 @@
                                     <p class="text-sm font-semibold text-slate-900 dark:text-white truncate">${tx.desc}</p>
                                     ${isTransfer ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300">Transferência</span>' : ''}
                                     ${isCredit ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300">Crédito</span>' : ''}
+                                    ${tx.type !== 'transfer' && typeof tx.isFixed === 'boolean' ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${tx.isFixed ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">${tx.isFixed ? 'Fixa' : 'Variável'}</span>` : ''}
                                     ${isFuture ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300">Futuro</span>' : ''}
                                 </div>
                                 <div class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex-wrap">
@@ -1490,6 +1529,7 @@
             const type = document.querySelector('input[name="tx-type"]:checked').value;
             const paymentGroup = document.getElementById('payment-method-group');
             const installmentsGroup = document.getElementById('installments-group');
+            const stabilityGroup = document.getElementById('tx-stability-group');
             const catGroup = document.getElementById('tx-category-group');
             const toBankGroup = document.getElementById('tx-to-bank-group');
             const bankLabel = document.getElementById('tx-bank-label');
@@ -1498,6 +1538,7 @@
             populateCategoryOptions(type);
 
             if (type === 'expense') {
+                stabilityGroup.classList.remove('hidden');
                 paymentGroup.classList.remove('hidden');
                 catGroup.classList.remove('hidden');
                 toBankGroup.classList.add('hidden');
@@ -1506,6 +1547,7 @@
                 descInput.placeholder = 'Ex: Supermercado, Aluguel, Restaurante...';
                 onPaymentMethodChange();
             } else if (type === 'income') {
+                stabilityGroup.classList.remove('hidden');
                 paymentGroup.classList.add('hidden');
                 installmentsGroup.classList.add('hidden');
                 catGroup.classList.remove('hidden');
@@ -1515,6 +1557,7 @@
                 descInput.placeholder = 'Ex: Salário, Freelance, Rendimentos...';
             } else {
                 // Transfer
+                stabilityGroup.classList.add('hidden');
                 paymentGroup.classList.add('hidden');
                 installmentsGroup.classList.add('hidden');
                 catGroup.classList.add('hidden');
@@ -1645,6 +1688,7 @@
                 document.getElementById('tx-id').value = tx.id;
                 document.querySelector(`input[name="tx-type"][value="${tx.type}"]`).checked = true;
                 onTxTypeChange();
+                document.querySelector(`input[name="tx-stability"][value="${tx.isFixed === true ? 'fixed' : 'variable'}"]`).checked = true;
                 if (tx.type === 'expense') {
                     const method = tx.paymentMethod || 'account';
                     document.querySelector(`input[name="tx-method"][value="${method}"]`).checked = true;
@@ -1679,6 +1723,7 @@
             const id = document.getElementById('tx-id').value;
             const type = document.querySelector('input[name="tx-type"]:checked').value;
             const paymentMethod = (type === 'income' || type === 'transfer') ? 'account' : document.querySelector('input[name="tx-method"]:checked').value;
+            const isFixed = type !== 'transfer' && document.querySelector('input[name="tx-stability"]:checked').value === 'fixed';
             const descInputVal = document.getElementById('tx-desc').value.trim();
             const amount = parseFloat(document.getElementById('tx-amount').value);
             const date = document.getElementById('tx-date').value;
@@ -1703,7 +1748,7 @@
             if (id) {
                 const idx = transactions.findIndex(t => t.id === id);
                 if (idx !== -1) {
-                    transactions[idx] = { ...transactions[idx], type, paymentMethod, desc, amount, date, category, bankId, toBankId };
+                    transactions[idx] = { ...transactions[idx], type, paymentMethod, isFixed, desc, amount, date, category, bankId, toBankId };
                 }
                 showToast('Transação atualizada com sucesso!');
             } else if (type === 'expense' && paymentMethod === 'credit' && installments > 1) {
@@ -1721,6 +1766,7 @@
                         amount: installmentAmount,
                         type,
                         paymentMethod,
+                        isFixed,
                         category,
                         bankId,
                         toBankId: null,
@@ -1735,6 +1781,7 @@
                     amount,
                     type,
                     paymentMethod,
+                    isFixed,
                     category,
                     bankId,
                     toBankId,
@@ -1790,6 +1837,100 @@
         }
 
         // --- Bank Modal & CRUD ---
+        function openBalanceAdjustmentModal(bankId, mode = 'account') {
+            const bank = banks.find(item => item.id === bankId);
+            if (!bank) return;
+            const isCard = mode === 'card';
+            const month = getCardReferenceMonth();
+            const current = isCard ? getBankCreditStats(bank).currentInvoice : getBankCurrentBalance(bank);
+            document.getElementById('balance-adjustment-bank-id').value = bankId;
+            document.getElementById('balance-adjustment-mode').value = mode;
+            document.getElementById('balance-adjustment-month').value = month;
+            document.getElementById('balance-adjustment-title').textContent = isCard ? 'Ajustar fatura do cartão' : 'Ajustar saldo da conta';
+            document.getElementById('balance-adjustment-subtitle').textContent = isCard ? `${bank.name} • ${month}` : bank.name;
+            document.getElementById('balance-adjustment-current').textContent = formatCurrency(current);
+            document.getElementById('balance-adjustment-input-label').textContent = isCard ? 'Valor atual da fatura (R$)' : 'Saldo correto da conta (R$)';
+            const input = document.getElementById('balance-adjustment-value');
+            input.min = isCard ? '0' : '';
+            input.value = Number(current).toFixed(2);
+            document.getElementById('record-balance-difference-wrap').classList.toggle('hidden', isCard);
+            document.getElementById('card-adjustment-note').classList.toggle('hidden', !isCard);
+            document.getElementById('record-balance-difference').checked = true;
+            updateBalanceAdjustmentPreview();
+            const modal = document.getElementById('balance-adjustment-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function updateBalanceAdjustmentPreview() {
+            const current = parseFloat(document.getElementById('balance-adjustment-current').textContent.replace(/[^0-9,.-]/g, '').replace(/\./g, '').replace(',', '.')) || 0;
+            const target = parseFloat(document.getElementById('balance-adjustment-value').value) || 0;
+            const difference = target - current;
+            const isCard = document.getElementById('balance-adjustment-mode').value === 'card';
+            const label = isCard ? 'Diferença na fatura' : difference > 0 ? 'Diferença: receita' : difference < 0 ? 'Diferença: despesa' : 'Sem diferença';
+            const amount = `${difference > 0 ? '+' : ''}${formatCurrency(difference)}`;
+            const el = document.getElementById('balance-adjustment-difference');
+            el.textContent = `${label}: ${amount}`;
+            el.className = `text-sm font-semibold ${difference > 0 ? 'text-emerald-600 dark:text-emerald-400' : difference < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-600 dark:text-slate-300'}`;
+        }
+
+        function closeBalanceAdjustmentModal() {
+            const modal = document.getElementById('balance-adjustment-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveBalanceAdjustment(e) {
+            e.preventDefault();
+            const bank = banks.find(item => item.id === document.getElementById('balance-adjustment-bank-id').value);
+            if (!bank) return;
+            const mode = document.getElementById('balance-adjustment-mode').value;
+            const target = parseFloat(document.getElementById('balance-adjustment-value').value);
+            if (!Number.isFinite(target) || (mode === 'card' && target < 0)) return;
+
+            if (mode === 'card') {
+                const month = document.getElementById('balance-adjustment-month').value;
+                const loggedInvoice = transactions
+                    .filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit' && tx.date.startsWith(month))
+                    .reduce((sum, tx) => sum + tx.amount, 0);
+                if (!bank.cardInvoiceAdjustments) bank.cardInvoiceAdjustments = {};
+                bank.cardInvoiceAdjustments[month] = target - loggedInvoice;
+                saveState();
+                closeBalanceAdjustmentModal();
+                renderApp();
+                showToast('Fatura ajustada sem alterar o saldo da conta.');
+                return;
+            }
+
+            const current = getBankCurrentBalance(bank);
+            const difference = target - current;
+            if (Math.abs(difference) < 0.005) {
+                closeBalanceAdjustmentModal();
+                showToast('O saldo da conta já está atualizado.');
+                return;
+            }
+            if (document.getElementById('record-balance-difference').checked) {
+                transactions.push({
+                    id: `adjust_${Date.now()}`,
+                    desc: `Ajuste de saldo • ${bank.name}`,
+                    amount: Math.abs(difference),
+                    type: difference > 0 ? 'income' : 'expense',
+                    paymentMethod: 'account',
+                    category: 'Outros',
+                    bankId: bank.id,
+                    date: TODAY_STR
+                });
+            } else {
+                bank.initialBalance = parseFloat((bank.initialBalance + difference).toFixed(2));
+            }
+            saveState();
+            closeBalanceAdjustmentModal();
+            renderApp();
+            showToast(document.getElementById('record-balance-difference').checked
+                ? `Diferença registrada como ${difference > 0 ? 'receita' : 'despesa'}.`
+                : 'Saldo da conta atualizado.');
+        }
+
         function toggleCardFields() {
             const checked = document.getElementById('bank-has-card').checked;
             const fields = document.getElementById('bank-card-fields');
