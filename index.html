@@ -752,6 +752,12 @@
             </div>
 
             <div class="space-y-4">
+                <div class="flex gap-2 border-b border-slate-200 dark:border-slate-700 pb-2 overflow-x-auto">
+                    <button type="button" onclick="showSettingsTab('backup')" data-settings-tab="backup" class="settings-tab px-3 py-2 text-xs font-semibold rounded-lg bg-brand-600 text-white">Backup</button>
+                    <button type="button" onclick="showSettingsTab('conflicts')" data-settings-tab="conflicts" class="settings-tab px-3 py-2 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-300">Conflitos</button>
+                    <button type="button" onclick="showSettingsTab('categories')" data-settings-tab="categories" class="settings-tab px-3 py-2 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-300">Categorias</button>
+                </div>
+                <section id="settings-tab-backup" class="settings-panel space-y-4">
                 <!-- Exportar Dados -->
                 <div class="p-4 rounded-2xl bg-slate-50/90 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 space-y-3">
                     <div class="flex items-start gap-3">
@@ -798,17 +804,36 @@
                     <span>Dados armazenados localmente</span>
                     <span id="settings-data-summary" class="font-semibold text-slate-700 dark:text-slate-300 tabular-nums">0 contas • 0 lançamentos</span>
                 </div>
+                </section>
+                <section id="settings-tab-conflicts" class="settings-panel hidden space-y-3">
+                    <div id="conflict-status" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs text-slate-600 dark:text-slate-300">Verificando diferenças…</div>
+                    <div id="conflict-list" class="space-y-2"></div>
+                    <div id="conflict-actions" class="hidden grid grid-cols-2 gap-2">
+                        <button onclick="resolveDataConflict('local')" class="py-2.5 rounded-xl bg-brand-600 text-white text-xs font-semibold">Manter dados locais</button>
+                        <button onclick="resolveDataConflict('cloud')" class="py-2.5 rounded-xl bg-slate-700 text-white text-xs font-semibold">Usar dados da nuvem</button>
+                        <button onclick="applySelectedConflicts()" class="col-span-2 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Aplicar seleção por grupo</button>
+                    </div>
+                </section>
+                <section id="settings-tab-categories" class="settings-panel hidden space-y-3">
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Crie categorias e subcategorias para receitas e despesas. Exemplo: Transporte → Combustível, Manutenção e Aplicativos.</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <select id="category-type" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2 text-xs"><option value="expense">Despesa</option><option value="income">Receita</option></select>
+                        <input id="category-name" placeholder="Nova categoria" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2 text-xs">
+                    </div>
+                    <button onclick="addCategory()" class="w-full py-2 rounded-xl bg-brand-600 text-white text-xs font-semibold">Adicionar categoria</button>
+                    <div id="category-manager" class="space-y-3"></div>
+                </section>
             </div>
         </div>
     </div>
 
     <script>
         // --- State & Categories Configuration ---
-        const CATEGORIES = {
+        let CATEGORIES = JSON.parse(localStorage.getItem('finflow_categories_v1') || 'null') || {
             expense: [
                 { id: 'Alimentação', icon: 'ph-fork-knife', color: '#f97316' },
                 { id: 'Moradia', icon: 'ph-house-line', color: '#6366f1' },
-                { id: 'Transporte', icon: 'ph-car', color: '#06b6d4' },
+                { id: 'Transporte', icon: 'ph-car', color: '#06b6d4', subcategories: ['Combustível', 'Manutenção', 'Aplicativos'] },
                 { id: 'Lazer', icon: 'ph-game-controller', color: '#ec4899' },
                 { id: 'Saúde', icon: 'ph-heartbeat', color: '#ef4444' },
                 { id: 'Educação', icon: 'ph-graduation-cap', color: '#8b5cf6' },
@@ -824,6 +849,7 @@
                 { id: 'Transferência', icon: 'ph-arrows-left-right', color: '#0ea5e9' }
             ]
         };
+        window.setFinflowCategories = value => { CATEGORIES = value || CATEGORIES; localStorage.setItem('finflow_categories_v1', JSON.stringify(CATEGORIES)); };
 
         // Default Banks
         const DEFAULT_BANKS = [
@@ -1509,8 +1535,8 @@
         function populateCategoryOptions(type, selectedCategory = '') {
             const catSelect = document.getElementById('tx-category');
             const list = CATEGORIES[type] || CATEGORIES.expense;
-            catSelect.innerHTML = list.map(c => `<option value="${c.id}">${c.id}</option>`).join('');
-            if (selectedCategory && list.some(c => c.id === selectedCategory)) {
+            catSelect.innerHTML = list.flatMap(c => [`<option value="${c.id}">${c.id}</option>`, ...(c.subcategories || []).map(sub => `<option value="${c.id} · ${sub}">${c.id} · ${sub}</option>`)]).join('');
+            if (selectedCategory && (list.some(c => c.id === selectedCategory) || list.some(c => (c.subcategories || []).some(sub => `${c.id} · ${sub}` === selectedCategory)))) {
                 catSelect.value = selectedCategory;
             }
         }
@@ -2246,7 +2272,41 @@
             const modal = document.getElementById('settings-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+            renderCategoryManager();
+            if (window.refreshFinflowConflicts) window.refreshFinflowConflicts();
         }
+
+        function showSettingsTab(tab) {
+            document.querySelectorAll('.settings-panel').forEach(el => el.classList.toggle('hidden', el.id !== `settings-tab-${tab}`));
+            document.querySelectorAll('.settings-tab').forEach(el => { const active = el.dataset.settingsTab === tab; el.className = `settings-tab px-3 py-2 text-xs font-semibold rounded-lg ${active ? 'bg-brand-600 text-white' : 'text-slate-600 dark:text-slate-300'}`; });
+            if (tab === 'conflicts' && window.refreshFinflowConflicts) window.refreshFinflowConflicts();
+            if (tab === 'categories') renderCategoryManager();
+        }
+        function addCategory() {
+            const type = document.getElementById('category-type').value, input = document.getElementById('category-name'), name = input.value.trim();
+            if (!name) return showToast('Informe o nome da categoria.', 'error');
+            if (CATEGORIES[type].some(c => c.id.toLowerCase() === name.toLowerCase())) return showToast('Essa categoria já existe.', 'error');
+            CATEGORIES[type].push({ id: name, icon: 'ph-tag', color: '#64748b', subcategories: [] }); input.value = ''; saveCategories();
+        }
+        function addSubcategory(type, categoryId) {
+            const input = document.getElementById(`subcategory-${encodeURIComponent(categoryId)}`), name = input.value.trim(); if (!name) return;
+            const cat = CATEGORIES[type].find(c => c.id === categoryId); cat.subcategories ||= [];
+            if (!cat.subcategories.some(x => x.toLowerCase() === name.toLowerCase())) cat.subcategories.push(name);
+            input.value = ''; saveCategories();
+        }
+        function removeCategory(type, categoryId) { categoryId = decodeURIComponent(categoryId); CATEGORIES[type] = CATEGORIES[type].filter(c => c.id !== categoryId); saveCategories(); }
+        function removeSubcategory(type, categoryId, subcategory) { categoryId = decodeURIComponent(categoryId); subcategory = decodeURIComponent(subcategory); const cat = CATEGORIES[type].find(c => c.id === categoryId); cat.subcategories = (cat.subcategories || []).filter(x => x !== subcategory); saveCategories(); }
+        function saveCategories() {
+            localStorage.setItem('finflow_categories_v1', JSON.stringify(CATEGORIES));
+            if (window.persistFinflowState) window.persistFinflowState({ categories: CATEGORIES });
+            renderCategoryManager(); populateCategoryOptions(document.querySelector('input[name="tx-type"]:checked')?.value || 'expense', document.getElementById('tx-category')?.value); renderApp();
+        }
+        function renderCategoryManager() {
+            const host = document.getElementById('category-manager'); if (!host) return;
+            host.innerHTML = ['expense', 'income'].map(type => `<div class="space-y-2"><h4 class="text-xs font-bold">${type === 'expense' ? 'Despesas' : 'Receitas'}</h4>${(CATEGORIES[type] || []).map(cat => `<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2"><div class="flex justify-between"><span class="text-xs font-semibold">${cat.id}</span><button onclick="removeCategory('${type}', '${encodeURIComponent(cat.id)}')" class="text-rose-500 text-xs">Excluir</button></div><div class="flex flex-wrap gap-1">${(cat.subcategories || []).map(sub => `<span class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[10px]">${sub} <button onclick="removeSubcategory('${type}', '${encodeURIComponent(cat.id)}', '${encodeURIComponent(sub)}')" class="text-rose-500">×</button></span>`).join('')}</div><div class="flex gap-2"><input id="subcategory-${encodeURIComponent(cat.id)}" placeholder="Nova subcategoria" class="min-w-0 flex-1 rounded-lg border bg-white dark:bg-slate-800 px-2 py-1.5 text-[11px]"><button onclick="addSubcategory('${type}', decodeURIComponent('${encodeURIComponent(cat.id)}'))" class="px-2 rounded-lg bg-slate-200 dark:bg-slate-700 text-xs">Adicionar</button></div></div>`).join('')}</div>`).join('');
+        }
+        function resolveDataConflict(source) { if (window.resolveFinflowConflict) window.resolveFinflowConflict(source); }
+        function applySelectedConflicts() { if (window.resolveFinflowConflict) window.resolveFinflowConflict('selected'); }
 
         function closeSettingsModal() {
             const modal = document.getElementById('settings-modal');
@@ -2333,6 +2393,19 @@
                 if (event.key === 'Escape' && activeSummaryType) closeSummaryModal();
             });
         });
+    </script>
+    <script>
+      setTimeout(() => {
+        const hasOfflineAccount = localStorage.getItem('finflow_migrated_uid_v1') && localStorage.getItem('finflow_banks_v6');
+        if (hasOfflineAccount && document.getElementById('app-loading') && !document.getElementById('app-loading').classList.contains('hidden')) {
+          document.getElementById('app-loading').classList.add('hidden');
+          document.getElementById('app-loading').classList.remove('flex');
+          document.getElementById('auth-screen').classList.add('hidden');
+          document.getElementById('auth-screen').classList.remove('flex');
+          renderApp();
+          showToast('Modo offline: exibindo os últimos dados salvos neste dispositivo.');
+        }
+      }, 4500);
     </script>
     <script type="module" src="firebase-auth.js"></script>
     <script>

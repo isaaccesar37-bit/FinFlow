@@ -6,6 +6,8 @@ let mode = 'login';
 let activeUid = null;
 let cloudReady = false;
 let writeTimer;
+let localSnapshot = null;
+let cloudSnapshot = null;
 const screen = document.getElementById('auth-screen');
 const loading = document.getElementById('app-loading');
 const showError = message => { const el=document.getElementById('auth-error'); el.textContent=message; el.classList.remove('hidden'); };
@@ -42,40 +44,96 @@ async function loadUserData(user) {
   activeUid = user.uid;
   cloudReady = false;
   screen.classList.add('hidden'); screen.classList.remove('flex');
-  loading.classList.remove('hidden'); loading.classList.add('flex');
-  document.getElementById('app-loading-message').textContent = 'Atualizando suas informações…';
-  document.getElementById('app-loading-retry').classList.add('hidden');
+  loading.classList.add('hidden'); loading.classList.remove('flex');
+  localSnapshot = currentLocalData();
+  window.renderApp();
   try {
     const ref = doc(db, 'users', user.uid);
     const snap = await withTimeout(getDoc(ref));
     if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid) return;
     if (snap.exists()) {
       const data = snap.data();
-      if (Array.isArray(data.banks)) window.banks = data.banks;
-      if (Array.isArray(data.transactions)) window.transactions = data.transactions;
-      if (typeof data.monthlyBudget === 'number') window.monthlyBudget = data.monthlyBudget;
-      if (typeof data.includeVaultsInTotal === 'boolean') window.includeVaultsInTotal = data.includeVaultsInTotal;
-      localStorage.setItem('finflow_banks_v6', JSON.stringify(window.banks));
-      localStorage.setItem('finflow_tx_v6', JSON.stringify(window.transactions));
-      localStorage.setItem('finflow_budget_v6', String(window.monthlyBudget));
-      localStorage.setItem('finflow_include_vaults_v6', String(window.includeVaultsInTotal));
-      localStorage.setItem('finflow_migrated_uid_v1', user.uid);
+      cloudSnapshot = { banks: data.banks || [], transactions: data.transactions || [], monthlyBudget: data.monthlyBudget || 0, includeVaultsInTotal: !!data.includeVaultsInTotal, categories: data.categories || null };
+      if (!localSnapshot || !localSnapshot.banks?.length && !localSnapshot.transactions?.length) {
+        applyData(cloudSnapshot);
+      } else if (JSON.stringify(localSnapshot) === JSON.stringify(cloudSnapshot)) {
+        // Local cache already matches the cloud copy.
+      } else {
+        window.showFinflowConflicts?.(localSnapshot, cloudSnapshot);
+      }
     } else {
-      window.banks = []; window.transactions = []; window.monthlyBudget = 0; window.includeVaultsInTotal = false;
-      localStorage.setItem('finflow_migrated_uid_v1', user.uid);
-      await withTimeout(setDoc(ref, { banks: window.banks, transactions: window.transactions, monthlyBudget: window.monthlyBudget, includeVaultsInTotal: window.includeVaultsInTotal, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+      if (localSnapshot && (localSnapshot.banks?.length || localSnapshot.transactions?.length)) {
+        cloudSnapshot = { banks: [], transactions: [], monthlyBudget: 0, includeVaultsInTotal: false, categories: null };
+        window.showFinflowConflicts?.(localSnapshot, cloudSnapshot);
+      } else {
+        cloudSnapshot = currentLocalData();
+        await withTimeout(setDoc(ref, { ...cloudSnapshot, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+      }
       if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid) return;
     }
     cloudReady = true;
-    loading.classList.add('hidden'); loading.classList.remove('flex');
-    window.renderApp();
+    window.refreshFinflowConflicts?.();
   } catch (err) {
     if (generation !== loadGeneration) return;
     console.error(err);
-    document.getElementById('app-loading-message').textContent = 'Não foi possível conectar ao Firebase. Verifique a internet e tente novamente.';
-    document.getElementById('app-loading-retry').classList.remove('hidden');
+    window.showFinflowConflicts?.(localSnapshot, null, 'Sem conexão com a nuvem. O app está usando os últimos dados salvos neste dispositivo.');
   }
 }
+
+function currentLocalData() {
+  return { banks: window.banks || [], transactions: window.transactions || [], monthlyBudget: window.monthlyBudget || 0, includeVaultsInTotal: !!window.includeVaultsInTotal, categories: JSON.parse(localStorage.getItem('finflow_categories_v1') || 'null') };
+}
+function applyData(data) {
+  if (data.banks) window.banks = data.banks;
+  if (data.transactions) window.transactions = data.transactions;
+  if (typeof data.monthlyBudget === 'number') window.monthlyBudget = data.monthlyBudget;
+  if (typeof data.includeVaultsInTotal === 'boolean') window.includeVaultsInTotal = data.includeVaultsInTotal;
+  if (data.categories) window.setFinflowCategories?.(data.categories);
+  localStorage.setItem('finflow_banks_v6', JSON.stringify(window.banks));
+  localStorage.setItem('finflow_tx_v6', JSON.stringify(window.transactions));
+  localStorage.setItem('finflow_budget_v6', String(window.monthlyBudget));
+  localStorage.setItem('finflow_include_vaults_v6', String(window.includeVaultsInTotal));
+  window.renderApp();
+}
+
+window.showFinflowConflicts = (localData, remoteData, message) => {
+  localSnapshot = localData; cloudSnapshot = remoteData;
+  window._finflowConflict = { localData, remoteData };
+  window._finflowConflictMessage = message || '';
+  window.refreshFinflowConflicts?.();
+};
+window.refreshFinflowConflicts = () => {
+  const status = document.getElementById('conflict-status'), list = document.getElementById('conflict-list'), actions = document.getElementById('conflict-actions');
+  if (!status || !list || !actions) return;
+  const c = window._finflowConflict;
+  if (!c) { status.textContent = 'Nenhuma diferença encontrada. O app continuará usando os dados locais mais recentes.'; list.innerHTML = ''; actions.classList.add('hidden'); return; }
+  if (!c.remoteData) { status.textContent = window._finflowConflictMessage || 'A nuvem está indisponível. Os dados locais continuam acessíveis.'; list.innerHTML = ''; actions.classList.add('hidden'); return; }
+  const fields = [['Contas e cartões', 'banks'], ['Lançamentos', 'transactions'], ['Orçamento mensal', 'monthlyBudget'], ['Reservas no saldo total', 'includeVaultsInTotal'], ['Categorias', 'categories']];
+  const diffs = fields.filter(([, key]) => JSON.stringify(c.localData?.[key] ?? null) !== JSON.stringify(c.remoteData?.[key] ?? null));
+  status.textContent = diffs.length ? `Encontramos ${diffs.length} grupos de informações diferentes entre este dispositivo e a nuvem. Escolha qual conjunto manter.` : 'Nenhuma diferença encontrada.';
+  list.innerHTML = diffs.map(([label, key]) => `<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700"><div class="text-xs font-bold">${label}</div><div class="grid grid-cols-2 gap-2 mt-2 text-[10px]"><label class="text-slate-500"><input type="radio" name="conflict-${key}" value="local" checked> Local: ${describe(c.localData?.[key])}</label><label class="text-slate-500"><input type="radio" name="conflict-${key}" value="cloud"> Nuvem: ${describe(c.remoteData?.[key])}</label></div></div>`).join('');
+  actions.classList.toggle('hidden', !diffs.length);
+};
+function describe(value) {
+  if (Array.isArray(value)) return `${value.length} itens`;
+  if (value && typeof value === 'object') return `${Object.keys(value).length} grupos`;
+  return value == null ? 'não configurado' : String(value);
+}
+window.resolveFinflowConflict = source => {
+  let data = source === 'local' ? localSnapshot : cloudSnapshot;
+  if (source === 'selected' && localSnapshot && cloudSnapshot) {
+    data = { ...localSnapshot };
+    for (const key of ['banks', 'transactions', 'monthlyBudget', 'includeVaultsInTotal', 'categories']) {
+      const choice = document.querySelector(`input[name="conflict-${key}"]:checked`)?.value;
+      if (choice === 'cloud') data[key] = cloudSnapshot[key];
+    }
+  }
+  if (!data) return;
+  applyData(data); window._finflowConflict = null;
+  if (cloudReady && activeUid) window.persistFinflowState(data);
+  window.refreshFinflowConflicts?.();
+  window.showToast(source === 'local' ? 'Dados locais enviados à nuvem.' : 'Dados da nuvem aplicados neste dispositivo.');
+};
 
 window.retryFirebaseSync = () => {
   if (auth?.currentUser) loadUserData(auth.currentUser);
@@ -99,7 +157,8 @@ else onAuthStateChanged(auth, user => {
 });
 
 window.persistFinflowState = data => {
+  localSnapshot = { ...currentLocalData(), ...data };
   if(!firebaseConfigured||!activeUid||!cloudReady) return;
   clearTimeout(writeTimer);
-  writeTimer=setTimeout(()=>setDoc(doc(db,'users',activeUid),{...data,updatedAt:serverTimestamp()},{merge:true}).catch(err=>{console.error(err); window.showToast('Falha ao sincronizar com a nuvem.','error');}),500);
+  writeTimer=setTimeout(()=>setDoc(doc(db,'users',activeUid),{...data,updatedAt:serverTimestamp()},{merge:true}).then(()=>{cloudSnapshot={...currentLocalData(),...data};window._finflowConflict=null;window.refreshFinflowConflicts?.();}).catch(err=>{console.error(err); window.showToast('Falha ao sincronizar com a nuvem.','error');}),500);
 };
