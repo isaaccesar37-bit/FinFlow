@@ -281,40 +281,48 @@
                 <div class="order-1 bg-white dark:bg-slate-900/90 rounded-3xl p-5 sm:p-6 border border-slate-200/70 dark:border-slate-800/80 shadow-soft flex flex-col justify-between">
                     <div class="flex items-center justify-between mb-3">
                         <div>
-                            <h2 class="text-base font-bold text-slate-900 dark:text-white">Economia</h2>
-                            <p class="text-[11px] text-slate-400">Desempenho financeiro do período</p>
+                            <h2 class="text-base font-bold text-slate-900 dark:text-white">Economia mensal</h2>
                         </div>
-                        <button onclick="openBudgetModal()" class="text-xs font-semibold text-brand-600 dark:text-brand-300 flex items-center gap-1 px-3 py-1.5 rounded-full bg-brand-50 dark:bg-brand-500/15 hover:bg-brand-100 dark:hover:bg-brand-500/25 active:scale-95 transition-all">
-                            <i class="ph-bold ph-sliders-horizontal"></i> Meta
-                        </button>
+                        <div class="relative">
+                            <button type="button" onclick="toggleEconomyMenu()" aria-label="Opções de economia" class="p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph-bold ph-dots-three-vertical"></i></button>
+                            <div id="economy-menu" class="hidden absolute right-0 top-full z-20 mt-1 min-w-44 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-1 shadow-lg">
+                                <button type="button" onclick="closeEconomyMenu(); openBudgetModal()" class="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700">Definir meta mensal</button>
+                            </div>
+                        </div>
                     </div>
                     
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center my-2">
-                        <!-- Indicador de Economia -->
-                        <div class="flex flex-col items-center justify-center p-4 rounded-2xl bg-slate-50/90 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60 text-center">
-                            <div class="relative w-24 h-24 flex items-center justify-center">
-                                <svg class="w-full h-full -rotate-90" viewBox="0 0 36 36">
-                                    <path class="text-slate-200 dark:text-slate-700" stroke-width="3.5" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                                    <path id="savings-ring" class="text-emerald-500 transition-all duration-500" stroke-dasharray="81, 100" stroke-width="3.5" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    <div class="grid grid-cols-[minmax(112px,0.9fr)_1.1fr] items-center gap-3 sm:gap-4 py-2">
+                        <div class="text-center">
+                            <div class="relative mx-auto w-full max-w-32">
+                                <svg class="w-full" viewBox="0 0 120 72" role="img" aria-label="Percentual economizado">
+                                    <path class="text-slate-200 dark:text-slate-700" stroke-width="9" stroke="currentColor" stroke-linecap="round" fill="none" pathLength="100" d="M12 62 A48 48 0 0 1 108 62" />
+                                    <path id="savings-segment-0" stroke="#fb554d" stroke-width="9" stroke-linecap="round" fill="none" pathLength="100" d="M12 62 A48 48 0 0 1 108 62" />
+                                    <path id="savings-segment-1" stroke="#ff9d00" stroke-width="9" stroke-linecap="round" fill="none" pathLength="100" d="M12 62 A48 48 0 0 1 108 62" />
+                                    <path id="savings-segment-2" stroke="#facc15" stroke-width="9" stroke-linecap="round" fill="none" pathLength="100" d="M12 62 A48 48 0 0 1 108 62" />
+                                    <path id="savings-segment-3" stroke="#84cc16" stroke-width="9" stroke-linecap="round" fill="none" pathLength="100" d="M12 62 A48 48 0 0 1 108 62" />
+                                    <path id="savings-segment-4" stroke="#16a34a" stroke-width="9" stroke-linecap="round" fill="none" pathLength="100" d="M12 62 A48 48 0 0 1 108 62" />
                                 </svg>
-                                <div class="absolute inset-0 flex flex-col items-center justify-center">
-                                    <span id="savings-percent" class="text-xl font-extrabold text-slate-900 dark:text-white tabular-nums">81%</span>
+                                <div class="absolute inset-x-0 bottom-1 flex flex-col items-center">
+                                    <span id="savings-percent" class="text-xl font-extrabold text-slate-900 dark:text-white tabular-nums">0%</span>
                                     <span class="text-[10px] font-medium text-slate-500 dark:text-slate-400">de economia</span>
                                 </div>
                             </div>
-                            <span id="savings-amount" class="text-base font-bold text-emerald-600 dark:text-emerald-400 mt-2.5 tabular-nums">R$ 15.897,65</span>
+                            <span id="savings-amount" class="mt-1 block text-base font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">R$ 0,00</span>
                             <span class="text-[11px] text-slate-500 dark:text-slate-400">Valor economizado</span>
                         </div>
 
-                        <!-- Receitas e Despesas Consideradas -->
-                        <div class="space-y-3">
-                            <div class="p-3 rounded-2xl bg-emerald-50/70 dark:bg-emerald-500/10 border border-emerald-200/50 dark:border-emerald-500/20">
-                                <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">Receitas consideradas</span>
-                                <span id="savings-income" class="text-sm font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">R$ 19.521,73</span>
-                            </div>
-                            <div class="p-3 rounded-2xl bg-rose-50/70 dark:bg-rose-500/10 border border-rose-200/50 dark:border-rose-500/20">
-                                <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">Despesas consideradas</span>
-                                <span id="savings-expense" class="text-sm font-bold text-rose-600 dark:text-rose-400 tabular-nums">R$ 3.624,08</span>
+                        <div class="space-y-2.5">
+                            <button type="button" onclick="openIncomeExpenseModal('income')" class="w-full flex items-center justify-between gap-2 rounded-2xl border border-emerald-200/60 dark:border-emerald-500/20 bg-emerald-50/70 dark:bg-emerald-500/10 p-3 text-left hover:border-emerald-400 transition-colors">
+                                <span><span class="block text-[11px] font-medium text-slate-500 dark:text-slate-400">Receitas consideradas</span><span id="savings-income" class="text-sm font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">R$ 0,00</span></span>
+                                <i class="ph-bold ph-caret-right text-xs text-emerald-600 dark:text-emerald-400"></i>
+                            </button>
+                            <button type="button" onclick="openIncomeExpenseModal('expense')" class="w-full flex items-center justify-between gap-2 rounded-2xl border border-rose-200/60 dark:border-rose-500/20 bg-rose-50/70 dark:bg-rose-500/10 p-3 text-left hover:border-rose-400 transition-colors">
+                                <span><span class="block text-[11px] font-medium text-slate-500 dark:text-slate-400">Despesas consideradas</span><span id="savings-expense" class="text-sm font-bold text-rose-600 dark:text-rose-400 tabular-nums">R$ 0,00</span></span>
+                                <i class="ph-bold ph-caret-right text-xs text-rose-600 dark:text-rose-400"></i>
+                            </button>
+                            <div id="savings-badge" class="flex items-center gap-2 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 px-3 py-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                                <i class="ph-fill ph-star text-emerald-500 shrink-0 text-sm"></i>
+                                <span id="budget-status-text">Incrível! Você sabe mesmo economizar.</span>
                             </div>
                         </div>
                     </div>
@@ -327,10 +335,6 @@
                         </div>
                         <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                             <div id="budget-bar" class="h-full bg-brand-600 rounded-full transition-all duration-500" style="width: 0%"></div>
-                        </div>
-                        <div id="savings-badge" class="mt-3.5 flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">
-                            <i class="ph-fill ph-star text-emerald-500 shrink-0 text-sm"></i>
-                            <span id="budget-status-text">Incrível! Você sabe mesmo economizar.</span>
                         </div>
                     </div>
                 </div>
@@ -593,6 +597,10 @@
                         <div>
                             <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Limite Total (R$)</label>
                             <input type="number" id="bank-card-limit" inputmode="decimal" step="0.01" min="0" placeholder="5000,00" class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Meu limite de gastos (R$)</label>
+                            <input type="number" id="bank-card-spend-limit" inputmode="decimal" step="0.01" min="0" placeholder="Igual ao limite total" class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Dia de Vencimento</label>
@@ -910,7 +918,7 @@
 
         // Calculate Credit Card stats for a bank (current invoice vs future installments)
         function getBankCreditStats(bank) {
-            if (!bank.hasCreditCard) return { currentInvoice: 0, futureTotal: 0, totalUsed: 0, available: 0 };
+            if (!bank.hasCreditCard) return { currentInvoice: 0, futureTotal: 0, totalUsed: 0, available: 0, personalLimit: 0, personalAvailable: 0 };
             const selectedMonth = document.getElementById('month-filter')?.value || '2026-12';
             const refMonth = selectedMonth === 'all' ? '2026-12' : selectedMonth;
 
@@ -925,7 +933,9 @@
 
             const totalUsed = currentInvoice + futureTotal;
             const available = Math.max((bank.creditLimit || 0) - totalUsed, 0);
-            return { currentInvoice, futureTotal, totalUsed, available };
+            const personalLimit = Number.isFinite(Number(bank.personalCreditLimit)) ? Number(bank.personalCreditLimit) : (bank.creditLimit || 0);
+            const personalAvailable = Math.max(personalLimit - totalUsed, 0);
+            return { currentInvoice, futureTotal, totalUsed, available, personalLimit, personalAvailable };
         }
 
         // --- Theme Handling ---
@@ -1069,8 +1079,8 @@
                 const vaultsCount = (bank.vaults || []).length;
                 const isSelected = bankFilter.value === bank.id;
                 const cardStats = getBankCreditStats(bank);
-                const limitPct = bank.hasCreditCard && bank.creditLimit > 0
-                    ? Math.min(Math.round((cardStats.totalUsed / bank.creditLimit) * 100), 100)
+                const limitPct = bank.hasCreditCard && cardStats.personalLimit > 0
+                    ? Math.min(Math.round((cardStats.totalUsed / cardStats.personalLimit) * 100), 100)
                     : 0;
 
                 // Reservas summary block inside bank card
@@ -1108,8 +1118,9 @@
                             <span class="font-medium text-purple-600 dark:text-purple-400 flex items-center gap-1">
                                 <i class="ph-bold ph-credit-card"></i> Cartão (Venc. dia ${bank.dueDay || 10})
                             </span>
-                            <span class="text-[11px] text-slate-500 dark:text-slate-400">Disp: <strong class="text-slate-700 dark:text-slate-200">${formatCurrency(cardStats.available)}</strong></span>
+                            <span class="text-[11px] text-slate-500 dark:text-slate-400">Disp. no meu limite: <strong class="text-slate-700 dark:text-slate-200">${formatCurrency(cardStats.personalAvailable)}</strong></span>
                         </div>
+                        <div class="flex justify-between gap-2 text-[10px] text-slate-500 dark:text-slate-400"><span>Limite total: <strong class="text-slate-700 dark:text-slate-200">${formatCurrency(bank.creditLimit || 0)}</strong></span><span>Meu limite: <strong class="text-slate-700 dark:text-slate-200">${formatCurrency(cardStats.personalLimit)}</strong></span></div>
                         <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                             <div class="h-full bg-purple-500 rounded-full transition-all duration-300" style="width: ${limitPct}%"></div>
                         </div>
@@ -1229,10 +1240,12 @@
             document.getElementById('savings-income').textContent = formatCurrency(income);
             document.getElementById('savings-expense').textContent = formatCurrency(expense);
 
-            const ring = document.getElementById('savings-ring');
-            if (ring) {
-                ring.setAttribute('stroke-dasharray', `${savingsPct}, 100`);
-                ring.className = `transition-all duration-500 ${savingsPct >= 50 ? 'text-emerald-500' : savingsPct >= 20 ? 'text-amber-500' : 'text-rose-500'}`;
+            for (let i = 0; i < 5; i++) {
+                const segment = document.getElementById(`savings-segment-${i}`);
+                if (!segment) continue;
+                const length = Math.max(0, Math.min(17, savingsPct - (i * 20)));
+                segment.setAttribute('stroke-dasharray', `${length} ${100 - length}`);
+                segment.setAttribute('stroke-dashoffset', `${-(i * 20)}`);
             }
 
             const budgetPct = monthlyBudget > 0 ? Math.min(Math.round((expense / monthlyBudget) * 100), 100) : 0;
@@ -1750,6 +1763,14 @@
             modal.classList.add('flex');
         }
 
+        function toggleEconomyMenu() {
+            document.getElementById('economy-menu').classList.toggle('hidden');
+        }
+
+        function closeEconomyMenu() {
+            document.getElementById('economy-menu').classList.add('hidden');
+        }
+
         function closeBudgetModal() {
             const modal = document.getElementById('budget-modal');
             modal.classList.add('hidden');
@@ -1784,6 +1805,7 @@
             document.getElementById('bank-type').value = 'Conta Corrente';
             document.getElementById('bank-has-card').checked = false;
             document.getElementById('bank-card-limit').value = '';
+            document.getElementById('bank-card-spend-limit').value = '';
             document.getElementById('bank-card-due').value = '10';
             toggleCardFields();
 
@@ -1797,6 +1819,7 @@
                 document.getElementById('bank-type').value = bank.type;
                 document.getElementById('bank-has-card').checked = !!bank.hasCreditCard;
                 document.getElementById('bank-card-limit').value = bank.creditLimit || '';
+                document.getElementById('bank-card-spend-limit').value = bank.personalCreditLimit ?? bank.creditLimit ?? '';
                 document.getElementById('bank-card-due').value = bank.dueDay || 10;
                 toggleCardFields();
 
@@ -1824,6 +1847,10 @@
             const type = document.getElementById('bank-type').value;
             const hasCreditCard = document.getElementById('bank-has-card').checked;
             const creditLimit = hasCreditCard ? (parseFloat(document.getElementById('bank-card-limit').value) || 0) : 0;
+            const enteredPersonalLimit = parseFloat(document.getElementById('bank-card-spend-limit').value);
+            const personalCreditLimit = hasCreditCard
+                ? Math.min(Number.isFinite(enteredPersonalLimit) ? enteredPersonalLimit : creditLimit, creditLimit)
+                : 0;
             const dueDay = hasCreditCard ? (parseInt(document.getElementById('bank-card-due').value) || 10) : 10;
             const color = document.querySelector('input[name="bank-color"]:checked')?.value || '#8b5cf6';
 
@@ -1832,7 +1859,7 @@
             if (id) {
                 const idx = banks.findIndex(b => b.id === id);
                 if (idx !== -1) {
-                    banks[idx] = { ...banks[idx], name, initialBalance, type, hasCreditCard, creditLimit, dueDay, color };
+                    banks[idx] = { ...banks[idx], name, initialBalance, type, hasCreditCard, creditLimit, personalCreditLimit, dueDay, color };
                 }
                 showToast('Conta atualizada!');
             } else {
@@ -1844,6 +1871,7 @@
                     color,
                     hasCreditCard,
                     creditLimit,
+                    personalCreditLimit,
                     dueDay,
                     vaults: []
                 });

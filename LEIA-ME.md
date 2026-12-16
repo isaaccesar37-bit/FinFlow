@@ -21,4 +21,6 @@ O banco guarda um documento por usuário em `users/{uid}`. As regras permitem ac
 - `firestore.rules`: regras de isolamento das contas.
 - `manifest.webmanifest`, `service-worker.js`, `icon.svg`: instalação e cache PWA.
 
+Cada cartão permite informar o limite total do banco e um limite pessoal de gastos. O limite pessoal não pode superar o limite total; se ficar em branco, será usado o limite total.
+
 A instalação não funciona abrindo o HTML diretamente como `file://`; sirva/publice o app por HTTPS (ou localhost para desenvolvimento). O Firebase precisa das credenciais válidas e dos serviços habilitados para autenticar e sincronizar.
