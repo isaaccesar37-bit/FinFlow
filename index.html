@@ -122,8 +122,12 @@
                     </button>
                     <div class="relative flex-1 sm:min-w-[165px]">
                         <i class="ph-duotone ph-calendar-blank absolute left-2.5 top-1/2 -translate-y-1/2 text-brand-500 text-base pointer-events-none"></i>
-                        <select id="month-filter" onpointerdown="handleMonthPickerPointer(event)" onchange="renderApp()" aria-label="Selecionar mês" class="w-full appearance-none bg-transparent dark:bg-slate-800/90 rounded-lg pl-8 pr-3 py-1.5 text-xs sm:text-sm font-semibold text-center text-slate-700 dark:text-slate-100 focus:outline-none cursor-pointer transition-colors">
-                        </select>
+                        <select id="month-filter" onchange="renderApp()" aria-label="Selecionar mês" class="hidden"></select>
+                        <button type="button" id="month-display" onclick="handleMonthDisplayClick()" aria-label="Selecionar mês" class="w-full rounded-lg bg-transparent dark:bg-slate-800/90 pl-8 pr-3 py-1.5 text-xs sm:text-sm font-semibold text-center text-slate-700 dark:text-slate-100 focus:outline-none transition-colors"></button>
+                        <div id="month-picker-panel" class="hidden absolute left-1/2 top-full z-[80] mt-2 w-72 max-w-[calc(100vw-1rem)] -translate-x-1/2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 shadow-2xl sm:w-80">
+                            <div class="flex items-center justify-between mb-2"><span class="text-xs font-bold text-slate-700 dark:text-slate-200">Escolha o mês</span><button type="button" onclick="closeMonthPicker()" aria-label="Fechar" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x"></i></button></div>
+                            <div id="month-picker-grid" class="grid max-h-[65vh] grid-cols-3 gap-2 overflow-y-auto"></div>
+                        </div>
                     </div>
                     <button type="button" onclick="navigateMonth(1)" aria-label="Próximo mês" title="Próximo mês" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700/80 hover:text-brand-600 dark:hover:text-brand-400 active:scale-95 transition-all shrink-0">
                         <i class="ph-bold ph-caret-right text-xs sm:text-sm"></i>
@@ -971,7 +975,7 @@
         function bankLogoMarkup(bank, classes = 'h-10 w-10 rounded-xl', iconSize = 'text-lg') {
             const logoUrl = getInstitutionLogoUrl(bank);
             const logoSize = classes.includes('h-4 w-4') ? 'h-3 w-3' : 'h-8 w-8';
-            return `<span class="relative inline-flex shrink-0 items-center justify-center overflow-hidden ${classes} ${logoUrl ? '' : 'text-white'}" style="background-color:${logoUrl ? 'transparent' : (bank.color || '#64748b')}"><i class="ph-bold ph-bank ${iconSize}"></i>${logoUrl ? `<img src="${logoUrl}" alt="" loading="lazy" class="absolute inset-1 ${logoSize} object-contain" onerror="this.remove();this.parentElement.style.backgroundColor='${bank.color || '#64748b'}';this.parentElement.classList.add('text-white')">` : ''}</span>`;
+            return `<span class="relative inline-flex shrink-0 items-center justify-center overflow-hidden ${classes} ${logoUrl ? '' : 'text-white'}" style="background-color:${logoUrl ? 'transparent' : (bank.color || '#64748b')}">${logoUrl ? `<i class="ph-bold ph-bank ${iconSize} hidden"></i><img src="${logoUrl}" alt="" loading="lazy" class="absolute inset-1 ${logoSize} object-contain" onerror="this.remove();this.parentElement.style.backgroundColor='${bank.color || '#64748b'}';this.parentElement.classList.add('text-white');this.parentElement.querySelector('i')?.classList.remove('hidden')">` : `<i class="ph-bold ph-bank ${iconSize}"></i>`}</span>`;
         }
 
         const showToast = (message, type = 'success') => {
@@ -1212,13 +1216,43 @@
             renderApp();
         }
 
-        function handleMonthPickerPointer(event) {
+        function handleMonthDisplayClick() {
+            const select = document.getElementById('month-filter');
             const currentMonth = TODAY_STR.slice(0, 7);
-            if (event.currentTarget.value !== currentMonth) {
-                event.preventDefault();
-                event.currentTarget.value = currentMonth;
+            if (select.value !== currentMonth) {
+                select.value = currentMonth;
+                closeMonthPicker();
                 renderApp();
+                return;
             }
+            const panel = document.getElementById('month-picker-panel');
+            const willOpen = panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !willOpen);
+            if (willOpen) renderMonthPicker();
+        }
+
+        function closeMonthPicker() {
+            document.getElementById('month-picker-panel').classList.add('hidden');
+        }
+
+        function chooseMonth(month) {
+            document.getElementById('month-filter').value = month;
+            closeMonthPicker();
+            renderApp();
+        }
+
+        function renderMonthPicker() {
+            const select = document.getElementById('month-filter'), host = document.getElementById('month-picker-grid');
+            if (!select || !host) return;
+            const grouped = new Map();
+            Array.from(select.options).forEach(option => {
+                const [year, month] = option.value.split('-');
+                if (!year || !month) return;
+                if (!grouped.has(year)) grouped.set(year, []);
+                const shortMonth = new Date(Number(year), Number(month) - 1, 1).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+                grouped.get(year).push(`<button type="button" onclick="chooseMonth('${option.value}')" class="rounded-xl border ${option.value === select.value ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-300' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'} px-2 py-2 hover:border-brand-400"><span class="block text-sm font-bold">${shortMonth}</span><span class="block text-[10px] opacity-70">${year}</span></button>`);
+            });
+            host.innerHTML = [...grouped.entries()].map(([year, months]) => `<div class="col-span-3 mt-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">${year}</div>${months.join('')}`).join('');
         }
 
         function updateMonthFilterOptions() {
@@ -1248,7 +1282,12 @@
             };
             select.innerHTML = months.map(month => `<option value="${month}" class="bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-100">${monthLabel(month)}</option>`).join('');
             select.value = months.includes(selectedMonth) ? selectedMonth : todayMonth;
-            select.title = select.value === todayMonth ? 'Clique para escolher outro mês' : 'Clique para voltar ao mês atual';
+            const display = document.getElementById('month-display');
+            if (display) {
+                display.textContent = select.selectedOptions[0]?.textContent || monthLabel(todayMonth);
+                display.title = select.value === todayMonth ? 'Clique para escolher outro mês' : 'Clique para voltar ao mês atual';
+            }
+            if (!document.getElementById('month-picker-panel')?.classList.contains('hidden')) renderMonthPicker();
         }
 
         function initTheme() {
@@ -2594,6 +2633,11 @@
             window.addEventListener('resize', () => renderChart());
             window.addEventListener('keydown', event => {
                 if (event.key === 'Escape' && activeSummaryType) closeSummaryModal();
+                if (event.key === 'Escape') closeMonthPicker();
+            });
+            document.addEventListener('click', event => {
+                const picker = document.getElementById('month-display')?.parentElement;
+                if (picker && !picker.contains(event.target)) closeMonthPicker();
             });
         });
     </script>
