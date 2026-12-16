@@ -175,7 +175,7 @@
             </div>
 
             <!-- Receitas -->
-            <div onclick="openTransactionsPanel('income')" role="button" tabindex="0" title="Ver painel de receitas" class="col-span-1 md:col-span-6 lg:col-span-3 group cursor-pointer bg-white dark:bg-slate-900/90 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 border border-slate-200/70 dark:border-slate-800/80 hover:border-emerald-300 dark:hover:border-emerald-700/80 shadow-soft hover:shadow-md active:scale-[0.99] transition-all flex flex-col justify-between min-w-0">
+            <div onclick="openIncomeExpenseModal('income')" role="button" tabindex="0" title="Ver receitas do período" class="col-span-1 md:col-span-6 lg:col-span-3 group cursor-pointer bg-white dark:bg-slate-900/90 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 border border-slate-200/70 dark:border-slate-800/80 hover:border-emerald-300 dark:hover:border-emerald-700/80 shadow-soft hover:shadow-md active:scale-[0.99] transition-all flex flex-col justify-between min-w-0">
                 <div class="flex items-center justify-between gap-1.5 mb-2.5 sm:mb-4">
                     <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate">Receitas</span>
                     <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 group-hover:scale-105 transition-transform flex items-center justify-center shrink-0">
@@ -189,14 +189,14 @@
                             0 entradas registradas
                         </p>
                         <span class="hidden sm:flex text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 items-center gap-0.5 opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0">
-                            Ver painel <i class="ph-bold ph-arrow-right text-xs"></i>
+                            Ver lançamentos <i class="ph-bold ph-arrow-up-right text-xs"></i>
                         </span>
                     </div>
                 </div>
             </div>
 
             <!-- Despesas -->
-            <div onclick="openTransactionsPanel('all_expenses')" role="button" tabindex="0" title="Ver painel de despesas" class="col-span-1 md:col-span-6 lg:col-span-3 group cursor-pointer bg-white dark:bg-slate-900/90 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 border border-slate-200/70 dark:border-slate-800/80 hover:border-rose-300 dark:hover:border-rose-700/80 shadow-soft hover:shadow-md active:scale-[0.99] transition-all flex flex-col justify-between min-w-0">
+            <div onclick="openIncomeExpenseModal('expense')" role="button" tabindex="0" title="Ver despesas do período" class="col-span-1 md:col-span-6 lg:col-span-3 group cursor-pointer bg-white dark:bg-slate-900/90 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 border border-slate-200/70 dark:border-slate-800/80 hover:border-rose-300 dark:hover:border-rose-700/80 shadow-soft hover:shadow-md active:scale-[0.99] transition-all flex flex-col justify-between min-w-0">
                 <div class="flex items-center justify-between gap-1.5 mb-2.5 sm:mb-4">
                     <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400 group-hover:text-rose-600 dark:group-hover:text-rose-400 transition-colors truncate">Despesas</span>
                     <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 group-hover:scale-105 transition-transform flex items-center justify-center shrink-0">
@@ -210,7 +210,7 @@
                             0 saídas registradas
                         </p>
                         <span class="hidden sm:flex text-[11px] font-semibold text-rose-600 dark:text-rose-400 items-center gap-0.5 opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0">
-                            Ver painel <i class="ph-bold ph-arrow-right text-xs"></i>
+                            Ver lançamentos <i class="ph-bold ph-arrow-up-right text-xs"></i>
                         </span>
                     </div>
                 </div>
@@ -346,9 +346,6 @@
                         <div>
                             <div class="flex items-center gap-2 flex-wrap">
                                 <h2 id="transactions-panel-title" class="text-base font-bold text-slate-900 dark:text-white">Histórico de Transações</h2>
-                                <button id="reset-panel-filter-btn" onclick="openTransactionsPanel('all')" class="hidden items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
-                                    <i class="ph-bold ph-x"></i> Ver todas
-                                </button>
                             </div>
                             <p id="transactions-panel-subtitle" class="text-[11px] text-slate-400">Movimentações detalhadas por conta e cartão</p>
                         </div>
@@ -360,27 +357,16 @@
                         </button>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <div class="grid grid-cols-1 gap-2">
                         <!-- Search -->
-                        <div class="relative sm:col-span-4">
+                        <div class="relative">
                             <i class="ph-bold ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                             <input type="text" id="search-input" oninput="renderApp()" placeholder="Buscar lançamento..." class="w-full bg-slate-100/70 dark:bg-slate-800/70 border border-transparent focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm focus:outline-none transition-colors">
                         </div>
 
-                        <!-- Bank Filter -->
-                        <select id="bank-filter" onchange="renderApp()" class="sm:col-span-4 bg-slate-100/70 dark:bg-slate-800/70 border border-transparent focus:border-brand-500 rounded-xl px-3 py-2 text-xs sm:text-sm font-medium focus:outline-none cursor-pointer transition-colors">
+                        <!-- Internal bank filter, controlled by selecting a bank card -->
+                        <select id="bank-filter" onchange="renderApp()" class="hidden">
                             <option value="all">Todos os bancos</option>
-                        </select>
-
-                        <!-- Type Filter -->
-                        <select id="type-filter" onchange="renderApp()" class="sm:col-span-4 bg-slate-100/70 dark:bg-slate-800/70 border border-transparent focus:border-brand-500 rounded-xl px-3 py-2 text-xs sm:text-sm font-medium focus:outline-none cursor-pointer transition-colors">
-                            <option value="all">Todas</option>
-                            <option value="income">Receitas</option>
-                            <option value="all_expenses">Todas as Despesas</option>
-                            <option value="expense">Despesas (Débito/Pix)</option>
-                            <option value="credit">Cartão de Crédito</option>
-                            <option value="transfer">Transferências</option>
-                            <option value="future">Lançamentos Futuros</option>
                         </select>
                     </div>
                 </div>
@@ -516,6 +502,20 @@
                     <button type="submit" class="flex-1 sm:flex-initial px-5 py-3 sm:py-2.5 rounded-xl text-sm font-medium bg-brand-600 hover:bg-brand-700 text-white shadow-md shadow-brand-600/20">Salvar</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Modal: Income / Expense details -->
+    <div id="summary-modal" onclick="if(event.target===this) closeSummaryModal()" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-3 sm:p-5">
+        <div onclick="event.stopPropagation()" class="w-full max-w-2xl rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-2xl max-h-[88vh] flex flex-col">
+            <div class="flex items-start justify-between gap-4 mb-4">
+                <div class="min-w-0">
+                    <h3 id="summary-modal-title" class="text-lg font-bold text-slate-900 dark:text-white">Lançamentos</h3>
+                    <p id="summary-modal-summary" class="mt-1 text-sm text-slate-500 dark:text-slate-400"></p>
+                </div>
+                <button type="button" onclick="closeSummaryModal()" aria-label="Fechar" class="shrink-0 p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x text-lg"></i></button>
+            </div>
+            <div id="summary-modal-list" class="overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60 pr-1"></div>
         </div>
     </div>
 
@@ -1000,77 +1000,47 @@
         function getFilteredTransactions() {
             const monthVal = document.getElementById('month-filter').value;
             const bankVal = document.getElementById('bank-filter').value;
-            const typeVal = document.getElementById('type-filter').value;
             const searchVal = document.getElementById('search-input').value.toLowerCase().trim();
 
             return transactions
                 .filter(tx => {
                     const matchMonth = monthVal === 'all' || tx.date.startsWith(monthVal);
                     const matchBank = bankVal === 'all' || tx.bankId === bankVal || tx.toBankId === bankVal;
-                    let matchType = true;
-                    if (typeVal === 'income') matchType = tx.type === 'income';
-                    else if (typeVal === 'all_expenses') matchType = tx.type === 'expense';
-                    else if (typeVal === 'expense') matchType = tx.type === 'expense' && (tx.paymentMethod || 'account') === 'account';
-                    else if (typeVal === 'credit') matchType = tx.type === 'expense' && tx.paymentMethod === 'credit';
-                    else if (typeVal === 'transfer') matchType = tx.type === 'transfer';
-                    else if (typeVal === 'future') matchType = tx.date > TODAY_STR;
-
                     const matchSearch = !searchVal || 
                         tx.desc.toLowerCase().includes(searchVal) || 
                         tx.category.toLowerCase().includes(searchVal);
-                    return matchMonth && matchBank && matchType && matchSearch;
+                    return matchMonth && matchBank && matchSearch;
                 })
                 .sort((a, b) => new Date(b.date) - new Date(a.date));
         }
 
-        function openTransactionsPanel(type) {
-            const typeFilter = document.getElementById('type-filter');
-            typeFilter.value = type;
-            renderApp();
+        let activeSummaryType = null;
 
-            const panel = document.getElementById('transactions-panel');
-            if (panel) {
-                panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                const ringClass = type === 'income' ? 'ring-emerald-500/40' : type === 'all_expenses' ? 'ring-rose-500/40' : 'ring-brand-500/40';
-                panel.classList.add('ring-2', ringClass);
-                setTimeout(() => {
-                    panel.classList.remove('ring-2', 'ring-emerald-500/40', 'ring-rose-500/40', 'ring-brand-500/40');
-                }, 1400);
-            }
+        function openIncomeExpenseModal(type) {
+            activeSummaryType = type;
+            updateIncomeExpenseModal();
+            const modal = document.getElementById('summary-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
         }
 
-        function updateTransactionsPanelHeader() {
-            const typeVal = document.getElementById('type-filter').value;
-            const titleEl = document.getElementById('transactions-panel-title');
-            const subEl = document.getElementById('transactions-panel-subtitle');
-            const resetBtn = document.getElementById('reset-panel-filter-btn');
+        function updateIncomeExpenseModal() {
+            if (!activeSummaryType) return;
+            const isIncome = activeSummaryType === 'income';
+            const filtered = getFilteredTransactions().filter(tx => tx.type === activeSummaryType);
+            const total = filtered.reduce((sum, tx) => sum + tx.amount, 0);
+            const periodSelect = document.getElementById('month-filter');
+            const periodLabel = periodSelect.value === 'all' ? 'Todos os períodos' : periodSelect.selectedOptions[0]?.textContent;
+            document.getElementById('summary-modal-title').textContent = isIncome ? 'Receitas' : 'Despesas';
+            document.getElementById('summary-modal-summary').textContent = `${filtered.length} lançamento${filtered.length !== 1 ? 's' : ''} • ${formatCurrency(total)} • ${periodLabel}`;
+            renderTransactionsList(filtered, 'summary-modal-list');
+        }
 
-            if (typeVal === 'income') {
-                titleEl.textContent = 'Painel de Receitas';
-                subEl.textContent = 'Exibindo todas as entradas registradas no período';
-                resetBtn.classList.remove('hidden');
-                resetBtn.classList.add('inline-flex');
-            } else if (typeVal === 'all_expenses' || typeVal === 'expense' || typeVal === 'credit') {
-                titleEl.textContent = typeVal === 'credit' ? 'Painel de Cartão de Crédito' : 'Painel de Despesas';
-                subEl.textContent = 'Exibindo os gastos e saídas registrados no período';
-                resetBtn.classList.remove('hidden');
-                resetBtn.classList.add('inline-flex');
-            } else if (typeVal === 'transfer') {
-                titleEl.textContent = 'Painel de Transferências';
-                subEl.textContent = 'Movimentações entre suas contas bancárias';
-                resetBtn.classList.remove('hidden');
-                resetBtn.classList.add('inline-flex');
-            } else if (typeVal === 'future') {
-                titleEl.textContent = 'Lançamentos Futuros';
-                subEl.textContent = 'Parcelas e agendamentos previstos';
-                resetBtn.classList.remove('hidden');
-                resetBtn.classList.add('inline-flex');
-            } else {
-                titleEl.textContent = 'Histórico de Transações';
-                subEl.textContent = 'Movimentações detalhadas por conta e cartão';
-                resetBtn.classList.add('hidden');
-                resetBtn.classList.remove('inline-flex');
-            }
+        function closeSummaryModal() {
+            const modal = document.getElementById('summary-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeSummaryType = null;
         }
 
         function selectBankFilter(bankId) {
@@ -1197,7 +1167,6 @@
         function renderApp() {
             updateMonthFilterOptions();
             renderBanks();
-            updateTransactionsPanelHeader();
             const filtered = getFilteredTransactions();
             const bankFilterVal = document.getElementById('bank-filter').value;
 
@@ -1247,6 +1216,7 @@
             renderSavingsAndBudget(income, expense);
             renderTransactionsList(filtered);
             renderChart(filtered);
+            if (activeSummaryType) updateIncomeExpenseModal();
         }
 
         // --- Render Savings & Monthly Budget ---
@@ -1292,8 +1262,8 @@
         }
 
         // --- Render Transactions List ---
-        function renderTransactionsList(filtered) {
-            const container = document.getElementById('transactions-list');
+        function renderTransactionsList(filtered, containerId = 'transactions-list') {
+            const container = document.getElementById(containerId);
             if (!filtered.length) {
                 container.innerHTML = `
                     <div class="py-12 text-center text-slate-400">
@@ -1648,6 +1618,7 @@
                 showToast('Cadastre um banco antes de adicionar uma transação.', 'error');
                 return;
             }
+            if (activeSummaryType) closeSummaryModal();
             const modal = document.getElementById('transaction-modal');
             const form = document.getElementById('transaction-form');
             form.reset();
@@ -2181,6 +2152,9 @@
             initTheme();
             renderApp();
             window.addEventListener('resize', () => renderChart());
+            window.addEventListener('keydown', event => {
+                if (event.key === 'Escape' && activeSummaryType) closeSummaryModal();
+            });
         });
     </script>
     <script type="module" src="firebase-auth.js"></script>
