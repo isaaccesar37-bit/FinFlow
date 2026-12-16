@@ -123,7 +123,6 @@
                     <div class="relative flex-1 sm:min-w-[165px]">
                         <i class="ph-duotone ph-calendar-blank absolute left-2.5 top-1/2 -translate-y-1/2 text-brand-500 text-base pointer-events-none"></i>
                         <select id="month-filter" onchange="renderApp()" aria-label="Selecionar mês" class="w-full appearance-none bg-transparent dark:bg-slate-800/90 rounded-lg pl-8 pr-3 py-1.5 text-xs sm:text-sm font-semibold text-center text-slate-700 dark:text-slate-100 focus:outline-none cursor-pointer transition-colors">
-                            <option value="all" class="bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-100">Todos os períodos</option>
                         </select>
                     </div>
                     <button type="button" onclick="navigateMonth(1)" aria-label="Próximo mês" title="Próximo mês" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700/80 hover:text-brand-600 dark:hover:text-brand-400 active:scale-95 transition-all shrink-0">
@@ -220,6 +219,17 @@
                     </div>
                 </div>
             </div>
+        </section>
+
+        <section id="monthly-forecast" class="mb-4 rounded-2xl border border-indigo-200/70 dark:border-indigo-500/20 bg-indigo-50/70 dark:bg-indigo-500/10 px-4 py-3 flex items-center justify-between gap-3">
+            <div><p class="text-[10px] uppercase tracking-wide font-semibold text-indigo-600 dark:text-indigo-300">Previsão de saldo no fim do mês</p><p id="forecast-month-label" class="text-xs text-slate-500 dark:text-slate-400"></p></div>
+            <strong id="estimated-balance" class="text-lg font-bold tabular-nums text-slate-900 dark:text-white">R$ 0,00</strong>
+        </section>
+        <section id="pending-section" class="hidden mb-7 rounded-3xl border border-amber-200/80 dark:border-amber-500/20 bg-white dark:bg-slate-900/90 p-4 sm:p-5 shadow-soft">
+            <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
+                <div><h2 class="text-base font-bold text-slate-900 dark:text-white">Pendências do período</h2><p id="pending-summary" class="text-xs text-slate-500 dark:text-slate-400 mt-1"></p></div>
+            </div>
+            <div id="pending-list" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
         </section>
 
         <!-- Bank Accounts Section -->
@@ -471,6 +481,11 @@
                     </div>
                 </div>
 
+                <label id="tx-pending-wrap" class="flex items-start gap-2 rounded-xl border border-amber-200 dark:border-amber-500/20 bg-amber-50/70 dark:bg-amber-500/10 p-3 text-xs text-slate-600 dark:text-slate-300">
+                    <input type="checkbox" id="tx-pending" class="mt-0.5 accent-amber-500">
+                    <span><strong class="block text-slate-800 dark:text-slate-100">Ainda está pendente</strong>Não altera o saldo até você confirmar a efetivação.</span>
+                </label>
+
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label id="tx-amount-label" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Valor (R$)</label>
@@ -642,6 +657,11 @@
                         <div>
                             <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Dia de Vencimento</label>
                             <input type="number" id="bank-card-due" inputmode="numeric" min="1" max="31" placeholder="10" class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Dia de Fechamento</label>
+                            <input type="number" id="bank-card-closing" inputmode="numeric" min="1" max="31" placeholder="25" class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <p class="mt-1 text-[10px] text-slate-400">Compras no fechamento passam para a próxima fatura.</p>
                         </div>
                     </div>
                 </div>
@@ -895,7 +915,8 @@
             { id: 'tx_8', desc: 'Posto Leste Oeste', amount: 285.37, type: 'expense', paymentMethod: 'account', category: 'Transporte', bankId: 'b_mp', date: '2026-12-15' }
         ];
 
-        const TODAY_STR = '2026-12-16';
+        const LOCAL_TODAY = new Date();
+        const TODAY_STR = `${LOCAL_TODAY.getFullYear()}-${String(LOCAL_TODAY.getMonth() + 1).padStart(2, '0')}-${String(LOCAL_TODAY.getDate()).padStart(2, '0')}`;
         let banks = JSON.parse(localStorage.getItem('finflow_banks_v6')) || DEFAULT_BANKS;
         let transactions = JSON.parse(localStorage.getItem('finflow_tx_v6')) || DEFAULT_TRANSACTIONS;
         let monthlyBudget = parseFloat(localStorage.getItem('finflow_budget_v6')) || 4500;
@@ -964,7 +985,7 @@
 
         // Calculate current free checking/account balance (ignores credit card charges & future account entries)
         function getBankCurrentBalance(bank) {
-            const bankTxs = transactions.filter(t => (t.bankId === bank.id || t.toBankId === bank.id) && t.date <= TODAY_STR && !t.id.startsWith('tx_'));
+            const bankTxs = transactions.filter(t => (t.bankId === bank.id || t.toBankId === bank.id) && !t.id.startsWith('tx_') && t.status !== 'pending' && (t.date <= TODAY_STR || t.status === 'completed'));
             const delta = bankTxs.reduce((acc, t) => {
                 if (t.type === 'transfer') {
                     if (t.bankId === bank.id) return acc - t.amount;
@@ -976,7 +997,94 @@
                 if (t.type === 'expense' && (t.paymentMethod || 'account') === 'account') return acc - t.amount;
                 return acc;
             }, 0);
-            return bank.initialBalance + delta;
+            const paidInvoices = Object.values(bank.cardPaidInvoices || {}).reduce((sum, invoice) => sum + (typeof invoice === 'number' ? invoice : Number(invoice?.amount) || 0), 0);
+            return bank.initialBalance + delta - paidInvoices;
+        }
+
+        function getCardBillingMonth(tx, bank) {
+            const [year, month, day] = (tx.date || '').split('-').map(Number);
+            if (!year || !month || !day) return (tx.date || '').slice(0, 7);
+            const closeDay = Number(bank.closingDay) || Math.max(1, (Number(bank.dueDay) || 10) - 5);
+            const date = new Date(year, month - 1 + (day >= closeDay ? 1 : 0), 1);
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function getCardInvoiceAmount(bank, month) {
+            const purchases = transactions.filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit' && getCardBillingMonth(tx, bank) === month).reduce((sum, tx) => sum + tx.amount, 0);
+            return Math.max(0, purchases + (Number(bank.cardInvoiceAdjustments?.[month]) || 0));
+        }
+
+        function isPendingTransaction(tx) {
+            if (tx.status === 'completed') return false;
+            if (tx.status === 'pending') return true;
+            return tx.date > TODAY_STR && (tx.type === 'income' || (tx.type === 'expense' && tx.isFixed === true));
+        }
+
+        function getPendingItems(month, targetBanks = banks) {
+            const bankIds = new Set(targetBanks.map(bank => bank.id));
+            const items = transactions.filter(tx => tx.date?.startsWith(month) && bankIds.has(tx.bankId) && (tx.type === 'income' || tx.type === 'expense') && tx.paymentMethod !== 'credit' && isPendingTransaction(tx)).map(tx => ({ kind: 'transaction', tx }));
+            targetBanks.filter(bank => bank.hasCreditCard).forEach(bank => {
+                const amount = getCardInvoiceAmount(bank, month);
+                const paid = bank.cardPaidInvoices?.[month];
+                if (amount > 0 && !paid) items.push({ kind: 'card', bank, month, amount });
+            });
+            return items;
+        }
+
+        function estimateBalanceForMonth(month, targetBanks = banks) {
+            let estimate = targetBanks.reduce((sum, bank) => sum + getBankCurrentBalance(bank), 0);
+            if (includeVaultsInTotal) estimate += targetBanks.reduce((sum, bank) => sum + getBankVaultsTotal(bank), 0);
+            const lastDay = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
+            const endOfMonth = `${month}-${String(lastDay).padStart(2, '0')}`;
+            transactions.forEach(tx => {
+                if (!tx.date || tx.date > endOfMonth || tx.status === 'completed' || (tx.date <= TODAY_STR && tx.status !== 'pending')) return;
+                if (tx.paymentMethod === 'credit') return;
+                const bank = targetBanks.find(item => item.id === tx.bankId);
+                const toBank = targetBanks.find(item => item.id === tx.toBankId);
+                if (tx.type === 'income' && bank) estimate += tx.amount;
+                if (tx.type === 'expense' && bank) estimate -= tx.amount;
+                if (tx.type === 'transfer') { if (bank) estimate -= tx.amount; if (toBank) estimate += tx.amount; }
+            });
+            const startMonth = TODAY_STR.slice(0, 7);
+            if (month >= startMonth) targetBanks.filter(bank => bank.hasCreditCard).forEach(bank => {
+                const invoiceMonths = new Set(transactions.filter(tx => tx.bankId === bank.id && tx.paymentMethod === 'credit').map(tx => getCardBillingMonth(tx, bank)));
+                Object.keys(bank.cardInvoiceAdjustments || {}).forEach(invoiceMonth => invoiceMonths.add(invoiceMonth));
+                invoiceMonths.forEach(invoiceMonth => {
+                    if (invoiceMonth >= startMonth && invoiceMonth <= month && !bank.cardPaidInvoices?.[invoiceMonth]) estimate -= getCardInvoiceAmount(bank, invoiceMonth);
+                });
+            });
+            return estimate;
+        }
+
+        function completePendingTransaction(id) {
+            const tx = transactions.find(item => item.id === id);
+            if (!tx) return;
+            tx.status = 'completed'; tx.completedAt = TODAY_STR;
+            saveState(); renderApp(); showToast('Lançamento efetivado e saldo atualizado.');
+        }
+
+        function completeCardInvoice(bankId, month) {
+            const bank = banks.find(item => item.id === bankId); if (!bank) return;
+            const amount = getCardInvoiceAmount(bank, month); if (amount <= 0) return;
+            bank.cardPaidInvoices ||= {}; bank.cardPaidInvoices[month] = { amount, paidAt: TODAY_STR };
+            saveState(); renderApp(); showToast(`Fatura de ${bank.name} efetivada no saldo da conta.`);
+        }
+
+        function renderPendingSection(targetBanks) {
+            const month = document.getElementById('month-filter').value || TODAY_STR.slice(0, 7);
+            const items = getPendingItems(month, targetBanks);
+            const section = document.getElementById('pending-section');
+            section.classList.toggle('hidden', !items.length);
+            document.getElementById('estimated-balance').textContent = formatCurrency(estimateBalanceForMonth(month, targetBanks));
+            document.getElementById('forecast-month-label').textContent = document.getElementById('month-filter').selectedOptions[0]?.textContent || month;
+            if (!items.length) return;
+            const total = items.reduce((sum, item) => sum + (item.kind === 'card' ? item.amount : item.tx.amount), 0);
+            document.getElementById('pending-summary').textContent = `${items.length} pendência${items.length === 1 ? '' : 's'} • ${formatCurrency(total)} no mês selecionado`;
+            document.getElementById('pending-list').innerHTML = items.map(item => {
+                if (item.kind === 'card') return `<div class="flex flex-wrap items-center justify-between gap-3 py-3"><div class="min-w-0"><p class="text-sm font-semibold text-slate-900 dark:text-white">Fatura do cartão • ${item.bank.name}</p><p class="text-xs text-slate-500 dark:text-slate-400">Vencimento dia ${item.bank.dueDay || 10} • ${formatCurrency(item.amount)}</p></div><button onclick="completeCardInvoice('${item.bank.id}', '${item.month}')" class="shrink-0 rounded-xl bg-rose-600 px-3 py-2 text-xs font-semibold text-white">Efetivar fatura</button></div>`;
+                const tx = item.tx, label = tx.type === 'income' ? 'Receita' : 'Despesa';
+                return `<div class="flex flex-wrap items-center justify-between gap-3 py-3"><div class="min-w-0"><p class="text-sm font-semibold text-slate-900 dark:text-white">${tx.desc} <span class="text-xs font-medium ${tx.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}">${label}</span></p><p class="text-xs text-slate-500 dark:text-slate-400">${banks.find(bank => bank.id === tx.bankId)?.name || 'Conta'} • ${formatDate(tx.date)} • ${formatCurrency(tx.amount)}</p></div><button onclick="completePendingTransaction('${tx.id}')" class="shrink-0 rounded-xl ${tx.type === 'income' ? 'bg-emerald-600' : 'bg-rose-600'} px-3 py-2 text-xs font-semibold text-white">Efetivar</button></div>`;
+            }).join('');
         }
 
         // Calculate Credit Card stats for a bank (current invoice vs future installments)
@@ -985,12 +1093,10 @@
             const refMonth = getCardReferenceMonth();
 
             const cardTxs = transactions.filter(t => t.bankId === bank.id && t.type === 'expense' && t.paymentMethod === 'credit');
-            const currentInvoice = Math.max(0, cardTxs
-                .filter(t => t.date.startsWith(refMonth))
-                .reduce((acc, t) => acc + t.amount, 0) + (Number(bank.cardInvoiceAdjustments?.[refMonth]) || 0));
+            const currentInvoice = Math.max(0, getCardInvoiceAmount(bank, refMonth) - (typeof bank.cardPaidInvoices?.[refMonth] === 'number' ? bank.cardPaidInvoices[refMonth] : Number(bank.cardPaidInvoices?.[refMonth]?.amount) || 0));
 
             const futureTotal = cardTxs
-                .filter(t => t.date > `${refMonth}-31`)
+                .filter(t => getCardBillingMonth(t, bank) > refMonth)
                 .reduce((acc, t) => acc + t.amount, 0);
 
             const totalUsed = currentInvoice + futureTotal;
@@ -1001,8 +1107,7 @@
         }
 
         function getCardReferenceMonth() {
-            const selectedMonth = document.getElementById('month-filter')?.value || 'all';
-            return selectedMonth === 'all' ? TODAY_STR.slice(0, 7) : selectedMonth;
+            return document.getElementById('month-filter')?.value || TODAY_STR.slice(0, 7);
         }
 
         // --- Theme Handling ---
@@ -1010,7 +1115,6 @@
             const select = document.getElementById('month-filter');
             const monthOptions = Array.from(select.options)
                 .map(opt => opt.value)
-                .filter(val => val !== 'all')
                 .sort(); // Chronological order: ['2026-09', ..., '2026-12', '2027-01', ...]
 
             if (!monthOptions.length) {
@@ -1018,17 +1122,13 @@
                 return;
             }
 
-            if (select.value === 'all') {
-                select.value = monthOptions[monthOptions.length - 1];
+            const currentIdx = monthOptions.indexOf(select.value);
+            const nextIdx = currentIdx + direction;
+            if (nextIdx >= 0 && nextIdx < monthOptions.length) {
+                select.value = monthOptions[nextIdx];
             } else {
-                const currentIdx = monthOptions.indexOf(select.value);
-                const nextIdx = currentIdx + direction;
-                if (nextIdx >= 0 && nextIdx < monthOptions.length) {
-                    select.value = monthOptions[nextIdx];
-                } else {
-                    showToast(direction < 0 ? 'Início dos períodos disponíveis.' : 'Fim dos períodos disponíveis.', 'error');
-                    return;
-                }
+                showToast(direction < 0 ? 'Início dos meses disponíveis.' : 'Fim dos meses disponíveis.', 'error');
+                return;
             }
             renderApp();
         }
@@ -1037,16 +1137,29 @@
             const select = document.getElementById('month-filter');
             if (!select) return;
             const selectedMonth = select.value;
-            const months = [...new Set(transactions
+            const transactionMonths = [...new Set(transactions
                 .map(tx => (tx.date || '').slice(0, 7))
-                .filter(month => /^\d{4}-\d{2}$/.test(month)))].sort().reverse();
+                .filter(month => /^\d{4}-\d{2}$/.test(month)))];
+            transactions.filter(tx => tx.paymentMethod === 'credit').forEach(tx => {
+                const bank = banks.find(item => item.id === tx.bankId);
+                if (bank) transactionMonths.push(getCardBillingMonth(tx, bank));
+            });
+            banks.forEach(bank => Object.keys(bank.cardInvoiceAdjustments || {}).forEach(month => transactionMonths.push(month)));
+            const todayMonth = TODAY_STR.slice(0, 7);
+            const futureLimitDate = new Date(Number(todayMonth.slice(0, 4)), Number(todayMonth.slice(5, 7)) - 1 + 12, 1);
+            const futureLimitMonth = `${futureLimitDate.getFullYear()}-${String(futureLimitDate.getMonth() + 1).padStart(2, '0')}`;
+            const boundaries = [...transactionMonths, todayMonth, futureLimitMonth].sort();
+            const first = boundaries[0] || todayMonth, last = boundaries[boundaries.length - 1] || todayMonth;
+            const months = [];
+            const cursor = new Date(`${first}-01T12:00:00`), end = new Date(`${last}-01T12:00:00`);
+            while (cursor <= end) { months.push(`${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}`); cursor.setMonth(cursor.getMonth() + 1); }
+            months.reverse();
             const monthLabel = month => {
                 const label = new Date(`${month}-01T12:00:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).replace(' de ', ' ');
                 return label.charAt(0).toLocaleUpperCase('pt-BR') + label.slice(1);
             };
-            select.innerHTML = '<option value="all" class="bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-100">Todos os períodos</option>' +
-                months.map(month => `<option value="${month}" class="bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-100">${monthLabel(month)}</option>`).join('');
-            select.value = selectedMonth !== 'all' && months.includes(selectedMonth) ? selectedMonth : 'all';
+            select.innerHTML = months.map(month => `<option value="${month}" class="bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-100">${monthLabel(month)}</option>`).join('');
+            select.value = months.includes(selectedMonth) ? selectedMonth : todayMonth;
         }
 
         function initTheme() {
@@ -1081,7 +1194,7 @@
 
             return transactions
                 .filter(tx => {
-                    const matchMonth = monthVal === 'all' || tx.date.startsWith(monthVal);
+                    const matchMonth = tx.date.startsWith(monthVal);
                     const matchBank = bankVal === 'all' || tx.bankId === bankVal || tx.toBankId === bankVal;
                     const matchSearch = !searchVal || 
                         tx.desc.toLowerCase().includes(searchVal) || 
@@ -1107,7 +1220,7 @@
             const filtered = getFilteredTransactions().filter(tx => tx.type === activeSummaryType);
             const total = filtered.reduce((sum, tx) => sum + tx.amount, 0);
             const periodSelect = document.getElementById('month-filter');
-            const periodLabel = periodSelect.value === 'all' ? 'Todos os períodos' : periodSelect.selectedOptions[0]?.textContent;
+            const periodLabel = periodSelect.selectedOptions[0]?.textContent || periodSelect.value;
             document.getElementById('summary-modal-title').textContent = isIncome ? 'Receitas' : 'Despesas';
             document.getElementById('summary-modal-summary').textContent = `${filtered.length} lançamento${filtered.length !== 1 ? 's' : ''} • ${formatCurrency(total)} • ${periodLabel}`;
             renderTransactionsList(filtered, 'summary-modal-list');
@@ -1186,7 +1299,7 @@
                     <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-2">
                         <div class="flex items-center justify-between text-xs">
                             <span class="font-medium text-purple-600 dark:text-purple-400 flex items-center gap-1">
-                                <i class="ph-bold ph-credit-card"></i> Cartão (Venc. dia ${bank.dueDay || 10})
+                                <i class="ph-bold ph-credit-card"></i> Cartão (fecha dia ${bank.closingDay || Math.max(1, (bank.dueDay || 10) - 5)} • vence dia ${bank.dueDay || 10})
                             </span>
                             <span class="text-[11px] text-slate-500 dark:text-slate-400">Disp. no meu limite: <strong class="text-slate-700 dark:text-slate-200">${formatCurrency(cardStats.personalAvailable)}</strong></span>
                         </div>
@@ -1262,6 +1375,7 @@
             const totalFreeBalance = targetBanks.reduce((acc, b) => acc + getBankCurrentBalance(b), 0);
             const totalSavedInVaults = targetBanks.reduce((acc, b) => acc + getBankVaultsTotal(b), 0);
             const displayedBalance = includeVaultsInTotal ? (totalFreeBalance + totalSavedInVaults) : totalFreeBalance;
+            renderPendingSection(targetBanks);
 
             const balanceEl = document.getElementById('total-balance');
             balanceEl.textContent = formatCurrency(displayedBalance);
@@ -1544,11 +1658,14 @@
         function populateBankOptions(selectedBankId = '', selectedToBankId = '') {
             const bankSelect = document.getElementById('tx-bank');
             const toBankSelect = document.getElementById('tx-to-bank');
-            const optionsHtml = banks.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+            const type = document.querySelector('input[name="tx-type"]:checked')?.value;
+            const method = document.querySelector('input[name="tx-method"]:checked')?.value;
+            const eligibleBanks = type === 'expense' && method === 'credit' ? banks.filter(bank => bank.hasCreditCard) : banks;
+            const optionsHtml = eligibleBanks.length ? eligibleBanks.map(b => `<option value="${b.id}">${b.name}</option>`).join('') : '<option value="">Nenhuma conta com cartão</option>';
             bankSelect.innerHTML = optionsHtml;
-            toBankSelect.innerHTML = optionsHtml;
+            toBankSelect.innerHTML = banks.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
 
-            if (selectedBankId && banks.some(b => b.id === selectedBankId)) {
+            if (selectedBankId && eligibleBanks.some(b => b.id === selectedBankId)) {
                 bankSelect.value = selectedBankId;
             }
             if (selectedToBankId && banks.some(b => b.id === selectedToBankId)) {
@@ -1568,6 +1685,7 @@
             const toBankGroup = document.getElementById('tx-to-bank-group');
             const bankLabel = document.getElementById('tx-bank-label');
             const descInput = document.getElementById('tx-desc');
+            document.getElementById('tx-pending-wrap').classList.toggle('hidden', type === 'transfer');
 
             populateCategoryOptions(type);
 
@@ -1600,6 +1718,7 @@
                 descInput.required = false;
                 descInput.placeholder = 'Opcional (Ex: Transferência entre contas)';
             }
+            populateBankOptions(document.getElementById('tx-bank').value, document.getElementById('tx-to-bank').value);
         }
 
         function populateInstallmentSelect(maxCount = 12) {
@@ -1692,6 +1811,7 @@
             const method = document.querySelector('input[name="tx-method"]:checked').value;
             const installmentsGroup = document.getElementById('installments-group');
             const txId = document.getElementById('tx-id').value;
+            populateBankOptions(document.getElementById('tx-bank').value, document.getElementById('tx-to-bank').value);
             if (method === 'credit' && !txId) {
                 installmentsGroup.classList.remove('hidden');
                 document.getElementById('tx-amount-label').textContent = 'Valor Total da Compra (R$)';
@@ -1731,6 +1851,7 @@
                 document.getElementById('tx-desc').value = tx.desc;
                 document.getElementById('tx-amount').value = tx.amount;
                 document.getElementById('tx-date').value = tx.date;
+                document.getElementById('tx-pending').checked = tx.status === 'pending';
                 populateCategoryOptions(tx.type, tx.category);
                 populateBankOptions(tx.bankId, tx.toBankId || '');
             } else {
@@ -1758,6 +1879,7 @@
             const type = document.querySelector('input[name="tx-type"]:checked').value;
             const paymentMethod = (type === 'income' || type === 'transfer') ? 'account' : document.querySelector('input[name="tx-method"]:checked').value;
             const isFixed = type !== 'transfer' && document.querySelector('input[name="tx-stability"]:checked').value === 'fixed';
+            const checkedPending = type !== 'transfer' && document.getElementById('tx-pending').checked;
             const descInputVal = document.getElementById('tx-desc').value.trim();
             const amount = parseFloat(document.getElementById('tx-amount').value);
             const date = document.getElementById('tx-date').value;
@@ -1771,6 +1893,10 @@
 
             if (isNaN(amount) || amount <= 0) return;
 
+            if (type === 'expense' && paymentMethod === 'credit' && !banks.find(bank => bank.id === bankId)?.hasCreditCard) {
+                showToast('Selecione uma conta com cartão de crédito cadastrado.', 'error'); return;
+            }
+
             if (type === 'transfer' && bankId === toBankId) {
                 showToast('Selecione contas diferentes para origem e destino.', 'error');
                 return;
@@ -1782,7 +1908,8 @@
             if (id) {
                 const idx = transactions.findIndex(t => t.id === id);
                 if (idx !== -1) {
-                    transactions[idx] = { ...transactions[idx], type, paymentMethod, isFixed, desc, amount, date, category, bankId, toBankId };
+                    const automaticallyPending = date > TODAY_STR && (type === 'income' || (type === 'expense' && isFixed));
+                    transactions[idx] = { ...transactions[idx], type, paymentMethod, isFixed, desc, amount, date, category, bankId, toBankId, status: checkedPending || automaticallyPending ? 'pending' : (transactions[idx].status === 'completed' ? 'completed' : undefined) };
                 }
                 showToast('Transação atualizada com sucesso!');
             } else if (type === 'expense' && paymentMethod === 'credit' && installments > 1) {
@@ -1801,6 +1928,7 @@
                         type,
                         paymentMethod,
                         isFixed,
+                        status: checkedPending || (date > TODAY_STR && isFixed) ? 'pending' : undefined,
                         category,
                         bankId,
                         toBankId: null,
@@ -1816,6 +1944,7 @@
                     type,
                     paymentMethod,
                     isFixed,
+                    status: checkedPending || (date > TODAY_STR && (type === 'income' || (type === 'expense' && isFixed))) ? 'pending' : undefined,
                     category,
                     bankId,
                     toBankId,
@@ -1925,7 +2054,7 @@
             if (mode === 'card') {
                 const month = document.getElementById('balance-adjustment-month').value;
                 const loggedInvoice = transactions
-                    .filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit' && tx.date.startsWith(month))
+                    .filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit' && getCardBillingMonth(tx, bank) === month)
                     .reduce((sum, tx) => sum + tx.amount, 0);
                 if (!bank.cardInvoiceAdjustments) bank.cardInvoiceAdjustments = {};
                 bank.cardInvoiceAdjustments[month] = target - loggedInvoice;
@@ -1982,6 +2111,7 @@
             document.getElementById('bank-card-limit').value = '';
             document.getElementById('bank-card-spend-limit').value = '';
             document.getElementById('bank-card-due').value = '10';
+            document.getElementById('bank-card-closing').value = '5';
             toggleCardFields();
 
             if (bankId) {
@@ -1996,6 +2126,7 @@
                 document.getElementById('bank-card-limit').value = bank.creditLimit || '';
                 document.getElementById('bank-card-spend-limit').value = bank.personalCreditLimit ?? bank.creditLimit ?? '';
                 document.getElementById('bank-card-due').value = bank.dueDay || 10;
+                document.getElementById('bank-card-closing').value = bank.closingDay || Math.max(1, (bank.dueDay || 10) - 5);
                 toggleCardFields();
 
                 const colorRadio = document.querySelector(`input[name="bank-color"][value="${bank.color}"]`);
@@ -2027,6 +2158,7 @@
                 ? Math.min(Number.isFinite(enteredPersonalLimit) ? enteredPersonalLimit : creditLimit, creditLimit)
                 : 0;
             const dueDay = hasCreditCard ? (parseInt(document.getElementById('bank-card-due').value) || 10) : 10;
+            const closingDay = hasCreditCard ? Math.min(31, Math.max(1, parseInt(document.getElementById('bank-card-closing').value) || Math.max(1, dueDay - 5))) : 1;
             const color = document.querySelector('input[name="bank-color"]:checked')?.value || '#8b5cf6';
 
             if (!name) return;
@@ -2034,7 +2166,7 @@
             if (id) {
                 const idx = banks.findIndex(b => b.id === id);
                 if (idx !== -1) {
-                    banks[idx] = { ...banks[idx], name, initialBalance, type, hasCreditCard, creditLimit, personalCreditLimit, dueDay, color };
+                    banks[idx] = { ...banks[idx], name, initialBalance, type, hasCreditCard, creditLimit, personalCreditLimit, dueDay, closingDay, color };
                 }
                 showToast('Conta atualizada!');
             } else {
@@ -2048,6 +2180,7 @@
                     creditLimit,
                     personalCreditLimit,
                     dueDay,
+                    closingDay,
                     vaults: []
                 });
                 showToast('Banco adicionado!');
