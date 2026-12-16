@@ -1,5 +1,5 @@
 import { auth, db, firebaseConfigured } from './firebase-config.js';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import { doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 
 let mode = 'login';
@@ -7,6 +7,7 @@ let activeUid = null;
 let cloudReady = false;
 let writeTimer;
 const screen = document.getElementById('auth-screen');
+const loading = document.getElementById('app-loading');
 const showError = message => { const el=document.getElementById('auth-error'); el.textContent=message; el.classList.remove('hidden'); };
 window.setAuthMode = next => {
   mode=next; document.getElementById('auth-error').classList.add('hidden');
@@ -22,6 +23,7 @@ document.getElementById('auth-form').addEventListener('submit', async e => {
   e.preventDefault(); if (!firebaseConfigured) { showError('Configure firebase-config.js e publique o app em um servidor HTTPS.'); return; }
   const button=document.getElementById('auth-submit'); button.disabled=true;
   try {
+    await setPersistence(auth, browserLocalPersistence);
     const email=document.getElementById('auth-email').value.trim(); const password=document.getElementById('auth-password').value;
     if(mode==='register') { const cred=await createUserWithEmailAndPassword(auth,email,password); const name=document.getElementById('auth-name').value.trim(); if(name) await updateProfile(cred.user,{displayName:name}); }
     else await signInWithEmailAndPassword(auth,email,password);
@@ -29,11 +31,21 @@ document.getElementById('auth-form').addEventListener('submit', async e => {
   finally { button.disabled=false; }
 });
 
-if (!firebaseConfigured) document.getElementById('firebase-setup-notice').classList.remove('hidden');
+if (!firebaseConfigured) {
+  loading.classList.add('hidden');
+  screen.classList.remove('hidden'); screen.classList.add('flex');
+  document.getElementById('firebase-setup-notice').classList.remove('hidden');
+}
 else onAuthStateChanged(auth, async user => {
   activeUid=user?.uid||null; cloudReady=false;
   document.getElementById('sign-out').classList.toggle('hidden',!user);
-  if (!user) { screen.classList.remove('hidden'); return; }
+  if (!user) {
+    loading.classList.add('hidden');
+    screen.classList.remove('hidden'); screen.classList.add('flex');
+    return;
+  }
+  screen.classList.add('hidden'); screen.classList.remove('flex');
+  loading.classList.remove('hidden'); loading.classList.add('flex');
   try {
     const ref=doc(db,'users',user.uid); const snap=await getDoc(ref);
     if(snap.exists()) {
@@ -51,8 +63,15 @@ else onAuthStateChanged(auth, async user => {
       localStorage.setItem('finflow_migrated_uid_v1',user.uid);
       await setDoc(ref,{banks:window.banks,transactions:window.transactions,monthlyBudget:window.monthlyBudget,includeVaultsInTotal:window.includeVaultsInTotal,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
     }
-    cloudReady=true; screen.classList.add('hidden'); window.renderApp();
-  } catch(err) { console.error(err); showError('Não foi possível carregar seus dados. Confira as regras do Firestore e tente entrar novamente.'); await signOut(auth); }
+    cloudReady=true;
+    loading.classList.add('hidden'); loading.classList.remove('flex');
+    window.renderApp();
+  } catch(err) {
+    console.error(err);
+    loading.classList.add('hidden'); loading.classList.remove('flex');
+    window.renderApp();
+    window.showToast('Não foi possível atualizar os dados agora. Sua sessão continua ativa; confira a conexão.', 'error');
+  }
 });
 
 window.persistFinflowState = data => {

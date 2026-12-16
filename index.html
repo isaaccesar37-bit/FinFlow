@@ -52,7 +52,7 @@
 </head>
 <body class="bg-[#f6f8fc] text-slate-800 dark:bg-[#090d16] dark:text-slate-100 font-sans antialiased transition-colors duration-200 selection:bg-brand-500 selection:text-white overflow-x-hidden pb-24 sm:pb-10">
 
-    <section id="auth-screen" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950 p-4">
+    <section id="auth-screen" class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-950 p-4">
       <div class="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl">
         <div class="mb-6 flex items-center gap-3"><div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500 to-teal-500 text-white text-xl">◈</div><div><h1 class="text-xl font-bold text-slate-900">FinFlow</h1><p class="text-sm text-slate-500">Suas finanças, em todos os dispositivos</p></div></div>
         <div id="firebase-setup-notice" class="mb-4 hidden rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Configure o projeto Firebase em <b>firebase-config.js</b> para ativar sua conta.</div>
@@ -66,6 +66,10 @@
         </form>
         <p class="mt-5 text-center text-xs text-slate-400">Seus dados financeiros ficam privados na sua conta.</p>
       </div>
+    </section>
+    <section id="app-loading" aria-live="polite" class="fixed inset-0 z-[110] flex flex-col items-center justify-center gap-3 bg-slate-950 text-white">
+      <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500 to-teal-500 text-xl">◈</div>
+      <p class="text-sm font-medium text-slate-300">Atualizando suas informações…</p>
     </section>
     <button id="install-app" class="fixed bottom-4 right-4 z-40 hidden rounded-full bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-lg">Instalar FinFlow</button>
 
