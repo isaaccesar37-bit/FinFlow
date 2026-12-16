@@ -45,11 +45,9 @@ else onAuthStateChanged(auth, async user => {
       localStorage.setItem('finflow_banks_v6',JSON.stringify(window.banks)); localStorage.setItem('finflow_tx_v6',JSON.stringify(window.transactions)); localStorage.setItem('finflow_budget_v6',String(window.monthlyBudget)); localStorage.setItem('finflow_include_vaults_v6',String(window.includeVaultsInTotal));
       localStorage.setItem('finflow_migrated_uid_v1',user.uid);
     } else {
-      // Transfer browser data once on this device. Additional accounts start with a clean ledger.
-      if(localStorage.getItem('finflow_migrated_uid_v1')) {
-        window.banks=[{id:'bank_initial',name:'Minha conta',type:'Conta Corrente',initialBalance:0,color:'#8b5cf6',hasCreditCard:false,creditLimit:0,dueDay:10,vaults:[]}];
-        window.transactions=[]; window.monthlyBudget=4500; window.includeVaultsInTotal=false;
-      }
+      // Every account starts with an empty ledger, independent of browser-local demo data.
+      window.banks=[];
+      window.transactions=[]; window.monthlyBudget=0; window.includeVaultsInTotal=false;
       localStorage.setItem('finflow_migrated_uid_v1',user.uid);
       await setDoc(ref,{banks:window.banks,transactions:window.transactions,monthlyBudget:window.monthlyBudget,includeVaultsInTotal:window.includeVaultsInTotal,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
     }

@@ -1,6 +1,6 @@
 # FinFlow
 
-Versão web com login e cadastro por e-mail/senha, sincronização privada pelo Cloud Firestore e suporte para instalação como PWA em celulares.
+Versão web com login e cadastro por e-mail/senha, sincronização privada pelo Cloud Firestore e suporte para instalação como PWA em celulares. Cada conta nova começa sem lançamentos, bancos ou cartões, com saldo e meta de gastos zerados. Contas já existentes mantêm os dados salvos.
 
 ## Ativar o Firebase
 

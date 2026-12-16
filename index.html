@@ -119,13 +119,6 @@
                         <i class="ph-duotone ph-calendar-blank absolute left-2.5 top-1/2 -translate-y-1/2 text-brand-500 text-base pointer-events-none"></i>
                         <select id="month-filter" onchange="renderApp()" aria-label="Selecionar mês" class="w-full appearance-none bg-transparent dark:bg-slate-800/90 rounded-lg pl-8 pr-3 py-1.5 text-xs sm:text-sm font-semibold text-center text-slate-700 dark:text-slate-100 focus:outline-none cursor-pointer transition-colors">
                             <option value="all" class="bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-100">Todos os períodos</option>
-                            <option value="2027-03" class="bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-100">Março 2027</option>
-                            <option value="2027-02" class="bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-100">Fevereiro 2027</option>
-                            <option value="2027-01" class="bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-100">Janeiro 2027</option>
-                            <option value="2026-12" selected class="bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-100">Dezembro 2026</option>
-                            <option value="2026-11" class="bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-100">Novembro 2026</option>
-                            <option value="2026-10" class="bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-100">Outubro 2026</option>
-                            <option value="2026-09" class="bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-100">Setembro 2026</option>
                         </select>
                     </div>
                     <button type="button" onclick="navigateMonth(1)" aria-label="Próximo mês" title="Próximo mês" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700/80 hover:text-brand-600 dark:hover:text-brand-400 active:scale-95 transition-all shrink-0">
@@ -404,19 +397,15 @@
 
     <!-- Mobile Fixed Bottom Action Bar -->
     <div class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-4 py-2.5 flex items-center justify-between gap-3">
-        <button onclick="openBankModal()" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 active:scale-95 transition-transform">
-            <i class="ph-bold ph-bank text-base text-brand-500"></i>
-            <span>+ Banco</span>
-        </button>
-        <button onclick="openModal()" class="flex-[2] flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-semibold bg-brand-600 text-white shadow-lg shadow-brand-600/25 active:scale-95 transition-transform">
+        <button onclick="openModal()" class="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-semibold bg-brand-600 text-white shadow-lg shadow-brand-600/25 active:scale-95 transition-transform">
             <i class="ph-bold ph-plus text-base"></i>
             <span>Nova Transação</span>
         </button>
     </div>
 
     <!-- Modal: Add / Edit Transaction -->
-    <div id="transaction-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-sm p-0 sm:p-4 transition-opacity">
-        <div class="bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl w-full max-w-md p-5 sm:p-6 shadow-2xl transform transition-all max-h-[92vh] overflow-y-auto">
+    <div id="transaction-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4 transition-opacity">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl sm:rounded-2xl w-full max-w-md p-5 sm:p-6 shadow-2xl transform transition-all max-h-[92vh] overflow-y-auto">
             <div class="w-10 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mb-4 sm:hidden"></div>
             <div class="flex items-center justify-between mb-5">
                 <h3 id="modal-title" class="text-lg font-bold text-slate-900 dark:text-white">Nova Transação</h3>
@@ -543,7 +532,7 @@
             <form onsubmit="saveBudget(event)" class="space-y-4">
                 <div>
                     <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Limite máximo de despesas (R$)</label>
-                    <input type="number" id="budget-input" inputmode="decimal" step="10" min="1" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <input type="number" id="budget-input" inputmode="decimal" step="10" min="0" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" onclick="closeBudgetModal()" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancelar</button>
@@ -947,8 +936,13 @@
                 .filter(val => val !== 'all')
                 .sort(); // Chronological order: ['2026-09', ..., '2026-12', '2027-01', ...]
 
+            if (!monthOptions.length) {
+                showToast('Os meses aparecerão após registrar lançamentos.', 'error');
+                return;
+            }
+
             if (select.value === 'all') {
-                select.value = '2026-12';
+                select.value = monthOptions[monthOptions.length - 1];
             } else {
                 const currentIdx = monthOptions.indexOf(select.value);
                 const nextIdx = currentIdx + direction;
@@ -960,6 +954,22 @@
                 }
             }
             renderApp();
+        }
+
+        function updateMonthFilterOptions() {
+            const select = document.getElementById('month-filter');
+            if (!select) return;
+            const selectedMonth = select.value;
+            const months = [...new Set(transactions
+                .map(tx => (tx.date || '').slice(0, 7))
+                .filter(month => /^\d{4}-\d{2}$/.test(month)))].sort().reverse();
+            const monthLabel = month => {
+                const label = new Date(`${month}-01T12:00:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).replace(' de ', ' ');
+                return label.charAt(0).toLocaleUpperCase('pt-BR') + label.slice(1);
+            };
+            select.innerHTML = '<option value="all" class="bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-100">Todos os períodos</option>' +
+                months.map(month => `<option value="${month}" class="bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-100">${monthLabel(month)}</option>`).join('');
+            select.value = selectedMonth !== 'all' && months.includes(selectedMonth) ? selectedMonth : 'all';
         }
 
         function initTheme() {
@@ -1078,6 +1088,11 @@
                 banks.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
             bankFilter.value = banks.some(b => b.id === currentFilter) ? currentFilter : 'all';
 
+            if (!banks.length) {
+                grid.innerHTML = `<div class="col-span-full rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/70 dark:bg-slate-900/50 px-5 py-8 text-center"><i class="ph-duotone ph-bank text-3xl text-brand-500"></i><p class="mt-2 text-sm font-semibold text-slate-700 dark:text-slate-200">Nenhum banco ou cartão cadastrado</p><p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Use “Adicionar Banco” para configurar sua primeira conta.</p></div>`;
+                return;
+            }
+
             grid.innerHTML = banks.map(bank => {
                 const currentBalance = getBankCurrentBalance(bank);
                 const vaultsTotal = getBankVaultsTotal(bank);
@@ -1180,6 +1195,7 @@
 
         // --- Main Render Orchestrator ---
         function renderApp() {
+            updateMonthFilterOptions();
             renderBanks();
             updateTransactionsPanelHeader();
             const filtered = getFilteredTransactions();
@@ -1628,6 +1644,10 @@
         }
 
         function openModal(txId = null) {
+            if (!banks.length) {
+                showToast('Cadastre um banco antes de adicionar uma transação.', 'error');
+                return;
+            }
             const modal = document.getElementById('transaction-modal');
             const form = document.getElementById('transaction-form');
             form.reset();
@@ -1768,7 +1788,7 @@
         function saveBudget(e) {
             e.preventDefault();
             const val = parseFloat(document.getElementById('budget-input').value);
-            if (!isNaN(val) && val > 0) {
+            if (!isNaN(val) && val >= 0) {
                 monthlyBudget = val;
                 saveState();
                 closeBudgetModal();
