@@ -226,10 +226,11 @@
             <strong id="estimated-balance" class="text-lg font-bold tabular-nums text-slate-900 dark:text-white">R$ 0,00</strong>
         </section>
         <section id="pending-section" class="hidden mb-7 rounded-3xl border border-amber-200/80 dark:border-amber-500/20 bg-white dark:bg-slate-900/90 p-4 sm:p-5 shadow-soft">
-            <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
-                <div><h2 class="text-base font-bold text-slate-900 dark:text-white">Pendências do período</h2><p id="pending-summary" class="text-xs text-slate-500 dark:text-slate-400 mt-1"></p></div>
+            <div class="flex min-h-44 flex-col items-center justify-center text-center py-4">
+                <div id="pending-icons" class="flex items-center justify-center -space-x-1.5 mb-3"></div>
+                <p id="pending-summary" class="max-w-sm text-base font-medium text-slate-800 dark:text-slate-100"></p>
+                <button type="button" onclick="openPendingModal()" class="mt-4 rounded-full bg-rose-50 dark:bg-rose-500/10 px-5 py-2.5 text-sm font-semibold tracking-wide text-rose-600 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/20">Verificar</button>
             </div>
-            <div id="pending-list" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
         </section>
 
         <!-- Bank Accounts Section -->
@@ -237,7 +238,7 @@
             <div class="flex items-center justify-between gap-2 mb-4">
                 <div>
                     <h2 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white">Contas, Cartões & Reservas</h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Toque em uma instituição para filtrar o painel</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Saldo, cartões e reservas por instituição</p>
                 </div>
                 <button onclick="openBankModal()" class="flex items-center gap-1.5 text-xs font-semibold text-brand-600 dark:text-brand-300 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-brand-300 dark:hover:border-brand-700 px-3.5 py-2.5 rounded-xl shadow-soft active:scale-95 transition-all shrink-0">
                     <i class="ph-bold ph-plus text-brand-500"></i>
@@ -388,10 +389,6 @@
                             <input type="text" id="search-input" oninput="renderApp()" placeholder="Buscar lançamento..." class="w-full bg-slate-100/70 dark:bg-slate-800/70 border border-transparent focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm focus:outline-none transition-colors">
                         </div>
 
-                        <!-- Internal bank filter, controlled by selecting a bank card -->
-                        <select id="bank-filter" onchange="renderApp()" class="hidden">
-                            <option value="all">Todos os bancos</option>
-                        </select>
                     </div>
                 </div>
 
@@ -539,6 +536,17 @@
                     <button type="submit" class="flex-1 sm:flex-initial px-5 py-3 sm:py-2.5 rounded-xl text-sm font-medium bg-brand-600 hover:bg-brand-700 text-white shadow-md shadow-brand-600/20">Salvar</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Modal: Pending entries -->
+    <div id="pending-modal" onclick="if(event.target===this) closePendingModal()" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-5">
+        <div onclick="event.stopPropagation()" class="w-full max-w-2xl rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-2xl max-h-[88vh] flex flex-col">
+            <div class="flex items-start justify-between gap-4 mb-4">
+                <div><h3 class="text-lg font-bold text-slate-900 dark:text-white">Pendências do período</h3><p id="pending-modal-summary" class="mt-1 text-sm text-slate-500 dark:text-slate-400"></p></div>
+                <button type="button" onclick="closePendingModal()" aria-label="Fechar" class="shrink-0 p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x text-lg"></i></button>
+            </div>
+            <div id="pending-list" class="overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60 pr-1"></div>
         </div>
     </div>
 
@@ -1070,6 +1078,15 @@
             saveState(); renderApp(); showToast(`Fatura de ${bank.name} efetivada no saldo da conta.`);
         }
 
+        function openPendingModal() {
+            const modal = document.getElementById('pending-modal');
+            modal.classList.remove('hidden'); modal.classList.add('flex');
+        }
+        function closePendingModal() {
+            const modal = document.getElementById('pending-modal');
+            modal.classList.add('hidden'); modal.classList.remove('flex');
+        }
+
         function renderPendingSection(targetBanks) {
             const month = document.getElementById('month-filter').value || TODAY_STR.slice(0, 7);
             const items = getPendingItems(month, targetBanks);
@@ -1077,14 +1094,26 @@
             section.classList.toggle('hidden', !items.length);
             document.getElementById('estimated-balance').textContent = formatCurrency(estimateBalanceForMonth(month, targetBanks));
             document.getElementById('forecast-month-label').textContent = document.getElementById('month-filter').selectedOptions[0]?.textContent || month;
-            if (!items.length) return;
             const total = items.reduce((sum, item) => sum + (item.kind === 'card' ? item.amount : item.tx.amount), 0);
-            document.getElementById('pending-summary').textContent = `${items.length} pendência${items.length === 1 ? '' : 's'} • ${formatCurrency(total)} no mês selecionado`;
-            document.getElementById('pending-list').innerHTML = items.map(item => {
-                if (item.kind === 'card') return `<div class="flex flex-wrap items-center justify-between gap-3 py-3"><div class="min-w-0"><p class="text-sm font-semibold text-slate-900 dark:text-white">Fatura do cartão • ${item.bank.name}</p><p class="text-xs text-slate-500 dark:text-slate-400">Vencimento dia ${item.bank.dueDay || 10} • ${formatCurrency(item.amount)}</p></div><button onclick="completeCardInvoice('${item.bank.id}', '${item.month}')" class="shrink-0 rounded-xl bg-rose-600 px-3 py-2 text-xs font-semibold text-white">Efetivar fatura</button></div>`;
-                const tx = item.tx, label = tx.type === 'income' ? 'Receita' : 'Despesa';
-                return `<div class="flex flex-wrap items-center justify-between gap-3 py-3"><div class="min-w-0"><p class="text-sm font-semibold text-slate-900 dark:text-white">${tx.desc} <span class="text-xs font-medium ${tx.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}">${label}</span></p><p class="text-xs text-slate-500 dark:text-slate-400">${banks.find(bank => bank.id === tx.bankId)?.name || 'Conta'} • ${formatDate(tx.date)} • ${formatCurrency(tx.amount)}</p></div><button onclick="completePendingTransaction('${tx.id}')" class="shrink-0 rounded-xl ${tx.type === 'income' ? 'bg-emerald-600' : 'bg-rose-600'} px-3 py-2 text-xs font-semibold text-white">Efetivar</button></div>`;
-            }).join('');
+            const expenses = items.filter(item => item.kind === 'card' || item.tx.type === 'expense').length;
+            const incomes = items.filter(item => item.kind === 'transaction' && item.tx.type === 'income').length;
+            let summary = '';
+            if (expenses && incomes) summary = `Você tem <strong>${expenses} despesas e ${incomes} receitas pendentes</strong> no total de <strong>${formatCurrency(total)}</strong>`;
+            else if (incomes) summary = `Você tem <strong>${incomes} receita${incomes === 1 ? '' : 's'} pendente${incomes === 1 ? '' : 's'}</strong> no total de <strong>${formatCurrency(total)}</strong>`;
+            else if (expenses) summary = `Você tem <strong>${expenses} despesa${expenses === 1 ? '' : 's'} pendente${expenses === 1 ? '' : 's'}</strong> no total de <strong>${formatCurrency(total)}</strong>`;
+            document.getElementById('pending-summary').innerHTML = summary;
+            document.getElementById('pending-modal-summary').textContent = `${items.length} pendência${items.length === 1 ? '' : 's'} • ${formatCurrency(total)} no mês selecionado`;
+            const uniqueBanks = new Map();
+            items.forEach(item => {
+                const tx = item.tx, bank = item.kind === 'card' ? item.bank : banks.find(entry => entry.id === tx.bankId);
+                if (bank && !uniqueBanks.has(bank.id)) uniqueBanks.set(bank.id, bank);
+            });
+            document.getElementById('pending-icons').innerHTML = [...uniqueBanks.values()].slice(0, 4).map(bank => `<span class="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white dark:border-slate-900 text-white shadow-sm" style="background:${bank.color}"><i class="ph-bold ph-bank text-lg"></i></span>`).join('');
+            document.getElementById('pending-list').innerHTML = items.length ? items.map(item => {
+                if (item.kind === 'card') return `<div class="flex items-center gap-3 py-3"><button type="button" onclick="completeCardInvoice('${item.bank.id}', '${item.month}')" aria-label="Confirmar pagamento da fatura ${item.bank.name}" title="Confirmar pagamento" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-rose-600"><i class="ph ph-clock text-3xl"></i></button><div class="min-w-0 flex-1"><p class="break-words text-sm font-semibold text-slate-900 dark:text-white">Fatura do cartão • ${item.bank.name}</p><p class="text-xs text-slate-500 dark:text-slate-400">Vencimento dia ${item.bank.dueDay || 10} • ${formatCurrency(item.amount)}</p></div><span class="shrink-0 text-right text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400">${formatCurrency(item.amount)}</span></div>`;
+                const tx = item.tx, bank = banks.find(entry => entry.id === tx.bankId), income = tx.type === 'income';
+                return `<div class="flex items-center gap-3 py-3"><button type="button" onclick="completePendingTransaction('${tx.id}')" aria-label="Confirmar ${income ? 'recebimento' : 'pagamento'} de ${tx.desc}" title="Confirmar lançamento" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-brand-600"><i class="ph ph-clock text-3xl"></i></button><div class="min-w-0 flex-1"><p class="break-words text-sm font-semibold text-slate-900 dark:text-white">${tx.desc}</p><p class="mt-0.5 break-words text-xs text-slate-500 dark:text-slate-400">${bank?.name || 'Conta'} • ${formatDate(tx.date)} • ${income ? 'Receita' : 'Despesa'}</p></div><span class="shrink-0 text-right text-sm font-bold tabular-nums ${income ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${formatCurrency(tx.amount)}</span></div>`;
+            }).join('') : '<p class="py-8 text-center text-sm text-slate-500">Nenhuma pendência neste mês.</p>';
         }
 
         // Calculate Credit Card stats for a bank (current invoice vs future installments)
@@ -1189,17 +1218,15 @@
         // --- Filtering & Data Calculation ---
         function getFilteredTransactions() {
             const monthVal = document.getElementById('month-filter').value;
-            const bankVal = document.getElementById('bank-filter').value;
             const searchVal = document.getElementById('search-input').value.toLowerCase().trim();
 
             return transactions
                 .filter(tx => {
                     const matchMonth = tx.date.startsWith(monthVal);
-                    const matchBank = bankVal === 'all' || tx.bankId === bankVal || tx.toBankId === bankVal;
                     const matchSearch = !searchVal || 
                         tx.desc.toLowerCase().includes(searchVal) || 
                         tx.category.toLowerCase().includes(searchVal);
-                    return matchMonth && matchBank && matchSearch;
+                    return matchMonth && matchSearch;
                 })
                 .sort((a, b) => new Date(b.date) - new Date(a.date));
         }
@@ -1233,20 +1260,8 @@
             activeSummaryType = null;
         }
 
-        function selectBankFilter(bankId) {
-            const filterEl = document.getElementById('bank-filter');
-            filterEl.value = filterEl.value === bankId ? 'all' : bankId;
-            renderApp();
-        }
-
         function renderBanks() {
             const grid = document.getElementById('banks-grid');
-            const bankFilter = document.getElementById('bank-filter');
-            const currentFilter = bankFilter.value;
-
-            bankFilter.innerHTML = `<option value="all">Todos os bancos</option>` + 
-                banks.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
-            bankFilter.value = banks.some(b => b.id === currentFilter) ? currentFilter : 'all';
 
             if (!banks.length) {
                 grid.innerHTML = `<div class="col-span-full rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/70 dark:bg-slate-900/50 px-5 py-8 text-center"><i class="ph-duotone ph-bank text-3xl text-brand-500"></i><p class="mt-2 text-sm font-semibold text-slate-700 dark:text-slate-200">Nenhum banco ou cartão cadastrado</p><p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Use “Adicionar Banco” para configurar sua primeira conta.</p></div>`;
@@ -1260,7 +1275,6 @@
                 const currentBalance = getBankCurrentBalance(bank);
                 const vaultsTotal = getBankVaultsTotal(bank);
                 const vaultsCount = (bank.vaults || []).length;
-                const isSelected = bankFilter.value === bank.id;
                 const cardStats = getBankCreditStats(bank);
                 const limitPct = bank.hasCreditCard && cardStats.personalLimit > 0
                     ? Math.min(Math.round((cardStats.totalUsed / cardStats.personalLimit) * 100), 100)
@@ -1322,7 +1336,7 @@
                 ` : '';
 
                 return `
-                    <div onclick="selectBankFilter('${bank.id}')" class="group cursor-pointer bg-white dark:bg-slate-900 rounded-2xl p-4 border transition-all shadow-sm flex flex-col justify-between ${isSelected ? 'border-brand-500 ring-2 ring-brand-500/20' : 'border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'}">
+                    <div class="group bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
                         <div>
                             <div class="flex items-start justify-between gap-2">
                                 <div class="flex items-center gap-3">
@@ -1332,7 +1346,6 @@
                                     <div>
                                         <div class="flex items-center gap-1.5">
                                             <h3 class="text-sm font-bold text-slate-900 dark:text-white">${bank.name}</h3>
-                                            ${isSelected ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-brand-100 dark:bg-brand-500/20 text-brand-600 dark:text-brand-300">Filtrado</span>' : ''}
                                         </div>
                                         <p class="text-xs text-slate-500 dark:text-slate-400">${bank.type}</p>
                                     </div>
@@ -1366,12 +1379,10 @@
             updateMonthFilterOptions();
             renderBanks();
             const filtered = getFilteredTransactions();
-            const bankFilterVal = document.getElementById('bank-filter').value;
-
             const income = filtered.filter(t => t.type === 'income').reduce((acc, t) => acc + t.amount, 0);
             const expense = filtered.filter(t => t.type === 'expense').reduce((acc, t) => acc + t.amount, 0);
 
-            const targetBanks = bankFilterVal === 'all' ? banks : banks.filter(b => b.id === bankFilterVal);
+            const targetBanks = banks;
             const totalFreeBalance = targetBanks.reduce((acc, b) => acc + getBankCurrentBalance(b), 0);
             const totalSavedInVaults = targetBanks.reduce((acc, b) => acc + getBankVaultsTotal(b), 0);
             const displayedBalance = includeVaultsInTotal ? (totalFreeBalance + totalSavedInVaults) : totalFreeBalance;
@@ -1510,20 +1521,20 @@
                 const amountPrefix = isTransfer ? '⇄ ' : (isIncome ? '+ ' : '- ');
 
                 return `
-                    <div class="py-3.5 flex items-center justify-between gap-3 group hover:bg-slate-50/80 dark:hover:bg-slate-800/40 px-2 rounded-2xl transition-colors">
-                        <div class="flex items-center gap-3 min-w-0">
+                    <div class="py-3.5 grid grid-cols-[2.5rem_minmax(0,1fr)] sm:flex sm:items-center sm:justify-between gap-x-3 gap-y-1 group hover:bg-slate-50/80 dark:hover:bg-slate-800/40 px-2 rounded-2xl transition-colors">
+                        <div class="col-span-2 flex min-w-0 items-center gap-3 sm:col-span-1">
                             <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-white shrink-0 shadow-sm" style="background-color: ${catObj.color}">
                                 <i class="ph-fill ${catObj.icon} text-lg"></i>
                             </div>
-                            <div class="min-w-0">
+                            <div class="min-w-0 flex-1">
                                 <div class="flex items-center gap-1.5 flex-wrap">
-                                    <p class="text-sm font-semibold text-slate-900 dark:text-white truncate">${tx.desc}</p>
+                                    <p class="min-w-0 max-w-full break-words whitespace-normal text-sm font-semibold text-slate-900 dark:text-white">${tx.desc}</p>
                                     ${isTransfer ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300">Transferência</span>' : ''}
                                     ${isCredit ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300">Crédito</span>' : ''}
                                     ${tx.type !== 'transfer' && typeof tx.isFixed === 'boolean' ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${tx.isFixed ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">${tx.isFixed ? 'Fixa' : 'Variável'}</span>` : ''}
                                     ${isFuture ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300">Futuro</span>' : ''}
                                 </div>
-                                <div class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex-wrap">
+                                <div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-1.5 break-words text-xs text-slate-500 dark:text-slate-400">
                                     ${bankTrailHtml}
                                     <span>•</span>
                                     <span>${formatDate(tx.date)}</span>
@@ -1531,8 +1542,8 @@
                             </div>
                         </div>
 
-                        <div class="flex items-center gap-2 shrink-0">
-                            <span class="text-sm font-bold tabular-nums ${amountClass}">
+                        <div class="col-start-2 flex w-full min-w-0 items-center justify-between gap-2 sm:col-auto sm:w-auto sm:shrink-0 sm:justify-end">
+                            <span class="shrink-0 whitespace-nowrap text-sm font-bold tabular-nums ${amountClass}">
                                 ${amountPrefix}${formatCurrency(tx.amount)}
                             </span>
                             <div class="flex items-center gap-0.5 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
