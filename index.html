@@ -122,7 +122,7 @@
                     </button>
                     <div class="relative flex-1 sm:min-w-[165px]">
                         <i class="ph-duotone ph-calendar-blank absolute left-2.5 top-1/2 -translate-y-1/2 text-brand-500 text-base pointer-events-none"></i>
-                        <select id="month-filter" onchange="renderApp()" aria-label="Selecionar mês" class="w-full appearance-none bg-transparent dark:bg-slate-800/90 rounded-lg pl-8 pr-3 py-1.5 text-xs sm:text-sm font-semibold text-center text-slate-700 dark:text-slate-100 focus:outline-none cursor-pointer transition-colors">
+                        <select id="month-filter" onpointerdown="handleMonthPickerPointer(event)" onchange="renderApp()" aria-label="Selecionar mês" class="w-full appearance-none bg-transparent dark:bg-slate-800/90 rounded-lg pl-8 pr-3 py-1.5 text-xs sm:text-sm font-semibold text-center text-slate-700 dark:text-slate-100 focus:outline-none cursor-pointer transition-colors">
                         </select>
                     </div>
                     <button type="button" onclick="navigateMonth(1)" aria-label="Próximo mês" title="Próximo mês" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700/80 hover:text-brand-600 dark:hover:text-brand-400 active:scale-95 transition-all shrink-0">
@@ -929,6 +929,7 @@
         let transactions = JSON.parse(localStorage.getItem('finflow_tx_v6')) || DEFAULT_TRANSACTIONS;
         let monthlyBudget = parseFloat(localStorage.getItem('finflow_budget_v6')) || 4500;
         let includeVaultsInTotal = localStorage.getItem('finflow_include_vaults_v6') === 'true';
+        let hideReserveAmounts = localStorage.getItem('finflow_hide_reserve_amounts') === 'true';
         let chartInstance = null;
         // Shared with the Firebase module so cloud data replaces this page's state.
         Object.defineProperties(window, {
@@ -947,6 +948,31 @@
             const [year, month, day] = dateStr.split('-');
             return `${day}/${month}/${year}`;
         };
+
+        function getInstitutionLogoUrl(bank) {
+            if (bank.logoUrl) return bank.logoUrl;
+            const name = (bank.name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            const matches = [
+                [/banco do brasil|^bb$/, '00000000'],
+                [/caixa/, '00360305'],
+                [/mercado\s*pago|mercadopago/, '10573521'],
+                [/nubank|nu pagamentos/, '18236120'],
+                [/itau/, '60701190'],
+                [/bradesco/, '60746948'],
+                [/santander/, '90400888'],
+                [/banco inter|^inter$/, '00416968'],
+                [/pagbank|pagseguro/, '08561701'],
+                [/banco pan|^pan$/, '59285411']
+            ];
+            const institution = matches.find(([pattern]) => pattern.test(name));
+            return institution ? `https://cdn.jsdelivr.net/npm/logos-bancos-br@0/logos/svg/${institution[1]}.svg` : '';
+        }
+
+        function bankLogoMarkup(bank, classes = 'h-10 w-10 rounded-xl', iconSize = 'text-lg') {
+            const logoUrl = getInstitutionLogoUrl(bank);
+            const logoSize = classes.includes('h-4 w-4') ? 'h-3 w-3' : 'h-8 w-8';
+            return `<span class="relative inline-flex shrink-0 items-center justify-center overflow-hidden ${classes} text-white" style="background-color:${bank.color || '#64748b'}"><i class="ph-bold ph-bank ${iconSize}"></i>${logoUrl ? `<img src="${logoUrl}" alt="" loading="lazy" class="absolute inset-1 ${logoSize} object-contain" onerror="this.remove()">` : ''}</span>`;
+        }
 
         const showToast = (message, type = 'success') => {
             const container = document.getElementById('toast-container');
@@ -975,6 +1001,13 @@
             localStorage.setItem('finflow_include_vaults_v6', includeVaultsInTotal.toString());
             if (window.persistFinflowState) window.persistFinflowState({ banks, transactions, monthlyBudget, includeVaultsInTotal });
         };
+
+        function toggleReserveVisibility() {
+            hideReserveAmounts = !hideReserveAmounts;
+            localStorage.setItem('finflow_hide_reserve_amounts', String(hideReserveAmounts));
+            renderBanks();
+        }
+        function reserveAmountText(value) { return hideReserveAmounts ? '••••••' : formatCurrency(value); }
 
         function toggleIncludeVaults() {
             includeVaultsInTotal = !includeVaultsInTotal;
@@ -1025,16 +1058,26 @@
         function isPendingTransaction(tx) {
             if (tx.status === 'completed') return false;
             if (tx.status === 'pending') return true;
-            return tx.date > TODAY_STR && (tx.type === 'income' || (tx.type === 'expense' && tx.isFixed === true));
+            const futureIncome = tx.date > TODAY_STR && tx.type === 'income';
+            const futureFixedExpense = tx.date > TODAY_STR && tx.type === 'expense' && tx.isFixed === true;
+            if (futureFixedExpense) { tx.status = 'pending'; saveState(); }
+            return futureIncome || futureFixedExpense;
         }
 
         function getPendingItems(month, targetBanks = banks) {
             const bankIds = new Set(targetBanks.map(bank => bank.id));
-            const items = transactions.filter(tx => tx.date?.startsWith(month) && bankIds.has(tx.bankId) && (tx.type === 'income' || tx.type === 'expense') && tx.paymentMethod !== 'credit' && isPendingTransaction(tx)).map(tx => ({ kind: 'transaction', tx }));
+            const items = transactions.filter(tx => {
+                if (!bankIds.has(tx.bankId) || (tx.type !== 'income' && tx.type !== 'expense') || tx.paymentMethod === 'credit' || !isPendingTransaction(tx)) return false;
+                if (tx.date?.startsWith(month)) return true;
+                return tx.type === 'expense' && tx.status === 'pending' && tx.date?.slice(0, 7) < month;
+            }).map(tx => ({ kind: 'transaction', tx }));
             targetBanks.filter(bank => bank.hasCreditCard).forEach(bank => {
-                const amount = getCardInvoiceAmount(bank, month);
-                const paid = bank.cardPaidInvoices?.[month];
-                if (amount > 0 && !paid) items.push({ kind: 'card', bank, month, amount });
+                const invoiceMonths = new Set(transactions.filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit').map(tx => getCardBillingMonth(tx, bank)));
+                Object.keys(bank.cardInvoiceAdjustments || {}).forEach(invoiceMonth => invoiceMonths.add(invoiceMonth));
+                [...invoiceMonths].sort().forEach(invoiceMonth => {
+                    const amount = getCardInvoiceAmount(bank, invoiceMonth);
+                    if (invoiceMonth <= month && amount > 0 && !bank.cardPaidInvoices?.[invoiceMonth]) items.push({ kind: 'card', bank, month: invoiceMonth, amount, overdue: invoiceMonth < month });
+                });
             });
             return items;
         }
@@ -1058,7 +1101,7 @@
                 const invoiceMonths = new Set(transactions.filter(tx => tx.bankId === bank.id && tx.paymentMethod === 'credit').map(tx => getCardBillingMonth(tx, bank)));
                 Object.keys(bank.cardInvoiceAdjustments || {}).forEach(invoiceMonth => invoiceMonths.add(invoiceMonth));
                 invoiceMonths.forEach(invoiceMonth => {
-                    if (invoiceMonth >= startMonth && invoiceMonth <= month && !bank.cardPaidInvoices?.[invoiceMonth]) estimate -= getCardInvoiceAmount(bank, invoiceMonth);
+                    if (invoiceMonth <= month && !bank.cardPaidInvoices?.[invoiceMonth]) estimate -= getCardInvoiceAmount(bank, invoiceMonth);
                 });
             });
             return estimate;
@@ -1098,21 +1141,26 @@
             const expenses = items.filter(item => item.kind === 'card' || item.tx.type === 'expense').length;
             const incomes = items.filter(item => item.kind === 'transaction' && item.tx.type === 'income').length;
             let summary = '';
-            if (expenses && incomes) summary = `Você tem <strong>${expenses} despesas e ${incomes} receitas pendentes</strong> no total de <strong>${formatCurrency(total)}</strong>`;
+            if (expenses && incomes) summary = `Você tem <strong>${expenses} despesas acumuladas e ${incomes} receitas pendentes</strong> no total de <strong>${formatCurrency(total)}</strong>`;
             else if (incomes) summary = `Você tem <strong>${incomes} receita${incomes === 1 ? '' : 's'} pendente${incomes === 1 ? '' : 's'}</strong> no total de <strong>${formatCurrency(total)}</strong>`;
-            else if (expenses) summary = `Você tem <strong>${expenses} despesa${expenses === 1 ? '' : 's'} pendente${expenses === 1 ? '' : 's'}</strong> no total de <strong>${formatCurrency(total)}</strong>`;
+            else if (expenses) summary = `Você tem <strong>${expenses} despesa${expenses === 1 ? '' : 's'} pendente${expenses === 1 ? '' : 's'} acumulada${expenses === 1 ? '' : 's'}</strong> no total de <strong>${formatCurrency(total)}</strong>`;
             document.getElementById('pending-summary').innerHTML = summary;
-            document.getElementById('pending-modal-summary').textContent = `${items.length} pendência${items.length === 1 ? '' : 's'} • ${formatCurrency(total)} no mês selecionado`;
+            document.getElementById('pending-modal-summary').textContent = `${items.length} pendência${items.length === 1 ? '' : 's'} acumulada${items.length === 1 ? '' : 's'} até ${document.getElementById('month-filter').selectedOptions[0]?.textContent || month} • ${formatCurrency(total)}`;
             const uniqueBanks = new Map();
             items.forEach(item => {
                 const tx = item.tx, bank = item.kind === 'card' ? item.bank : banks.find(entry => entry.id === tx.bankId);
                 if (bank && !uniqueBanks.has(bank.id)) uniqueBanks.set(bank.id, bank);
             });
-            document.getElementById('pending-icons').innerHTML = [...uniqueBanks.values()].slice(0, 4).map(bank => `<span class="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white dark:border-slate-900 text-white shadow-sm" style="background:${bank.color}"><i class="ph-bold ph-bank text-lg"></i></span>`).join('');
+            document.getElementById('pending-icons').innerHTML = [...uniqueBanks.values()].slice(0, 4).map(bank => bankLogoMarkup(bank, 'h-10 w-10 rounded-full border-2 border-white dark:border-slate-900 shadow-sm')).join('');
             document.getElementById('pending-list').innerHTML = items.length ? items.map(item => {
-                if (item.kind === 'card') return `<div class="flex items-center gap-3 py-3"><button type="button" onclick="completeCardInvoice('${item.bank.id}', '${item.month}')" aria-label="Confirmar pagamento da fatura ${item.bank.name}" title="Confirmar pagamento" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-rose-600"><i class="ph ph-clock text-3xl"></i></button><div class="min-w-0 flex-1"><p class="break-words text-sm font-semibold text-slate-900 dark:text-white">Fatura do cartão • ${item.bank.name}</p><p class="text-xs text-slate-500 dark:text-slate-400">Vencimento dia ${item.bank.dueDay || 10} • ${formatCurrency(item.amount)}</p></div><span class="shrink-0 text-right text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400">${formatCurrency(item.amount)}</span></div>`;
+                if (item.kind === 'card') {
+                    const dueDay = Number(item.bank.dueDay) || 10, lastDay = new Date(Number(item.month.slice(0, 4)), Number(item.month.slice(5, 7)), 0).getDate();
+                    const dueDate = `${item.month}-${String(Math.min(dueDay, lastDay)).padStart(2, '0')}`;
+                    return `<div class="flex items-center gap-3 py-3"><button type="button" onclick="completeCardInvoice('${item.bank.id}', '${item.month}')" aria-label="Confirmar pagamento da fatura ${item.bank.name}" title="Confirmar pagamento" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-rose-600"><i class="ph ph-clock text-3xl"></i></button><div class="min-w-0 flex-1"><p class="break-words text-sm font-semibold text-slate-900 dark:text-white">${item.overdue ? 'Fatura em atraso' : 'Fatura do cartão'} • ${item.bank.name}</p><p class="text-xs text-slate-500 dark:text-slate-400">${item.overdue ? 'Em atraso desde ' : 'Vencimento em '}${formatDate(dueDate)} • ${formatCurrency(item.amount)}</p></div><span class="shrink-0 text-right text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400">${formatCurrency(item.amount)}</span></div>`;
+                }
                 const tx = item.tx, bank = banks.find(entry => entry.id === tx.bankId), income = tx.type === 'income';
-                return `<div class="flex items-center gap-3 py-3"><button type="button" onclick="completePendingTransaction('${tx.id}')" aria-label="Confirmar ${income ? 'recebimento' : 'pagamento'} de ${tx.desc}" title="Confirmar lançamento" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-brand-600"><i class="ph ph-clock text-3xl"></i></button><div class="min-w-0 flex-1"><p class="break-words text-sm font-semibold text-slate-900 dark:text-white">${tx.desc}</p><p class="mt-0.5 break-words text-xs text-slate-500 dark:text-slate-400">${bank?.name || 'Conta'} • ${formatDate(tx.date)} • ${income ? 'Receita' : 'Despesa'}</p></div><span class="shrink-0 text-right text-sm font-bold tabular-nums ${income ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${formatCurrency(tx.amount)}</span></div>`;
+                const isOverdue = !income && tx.date.slice(0, 7) < month;
+                return `<div class="flex items-center gap-3 py-3"><button type="button" onclick="completePendingTransaction('${tx.id}')" aria-label="Confirmar ${income ? 'recebimento' : 'pagamento'} de ${tx.desc}" title="Confirmar lançamento" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-brand-600"><i class="ph ph-clock text-3xl"></i></button><div class="min-w-0 flex-1"><p class="break-words text-sm font-semibold text-slate-900 dark:text-white">${tx.desc}</p><p class="mt-0.5 break-words text-xs text-slate-500 dark:text-slate-400">${bank?.name || 'Conta'} • ${isOverdue ? 'Em atraso desde ' : ''}${formatDate(tx.date)} • ${income ? 'Receita' : 'Despesa'}</p></div><span class="shrink-0 text-right text-sm font-bold tabular-nums ${income ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${formatCurrency(tx.amount)}</span></div>`;
             }).join('') : '<p class="py-8 text-center text-sm text-slate-500">Nenhuma pendência neste mês.</p>';
         }
 
@@ -1121,14 +1169,16 @@
             if (!bank.hasCreditCard) return { currentInvoice: 0, futureTotal: 0, totalUsed: 0, available: 0, personalLimit: 0, personalAvailable: 0 };
             const refMonth = getCardReferenceMonth();
 
-            const cardTxs = transactions.filter(t => t.bankId === bank.id && t.type === 'expense' && t.paymentMethod === 'credit');
             const currentInvoice = Math.max(0, getCardInvoiceAmount(bank, refMonth) - (typeof bank.cardPaidInvoices?.[refMonth] === 'number' ? bank.cardPaidInvoices[refMonth] : Number(bank.cardPaidInvoices?.[refMonth]?.amount) || 0));
-
-            const futureTotal = cardTxs
-                .filter(t => getCardBillingMonth(t, bank) > refMonth)
-                .reduce((acc, t) => acc + t.amount, 0);
-
-            const totalUsed = currentInvoice + futureTotal;
+            const invoiceMonths = new Set(transactions.filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit').map(tx => getCardBillingMonth(tx, bank)));
+            Object.keys(bank.cardInvoiceAdjustments || {}).forEach(month => invoiceMonths.add(month));
+            let overdueTotal = 0, futureTotal = 0;
+            invoiceMonths.forEach(month => {
+                if (bank.cardPaidInvoices?.[month]) return;
+                if (month < refMonth) overdueTotal += getCardInvoiceAmount(bank, month);
+                if (month > refMonth) futureTotal += getCardInvoiceAmount(bank, month);
+            });
+            const totalUsed = currentInvoice + overdueTotal + futureTotal;
             const available = Math.max((bank.creditLimit || 0) - totalUsed, 0);
             const personalLimit = Number.isFinite(Number(bank.personalCreditLimit)) ? Number(bank.personalCreditLimit) : (bank.creditLimit || 0);
             const personalAvailable = Math.max(personalLimit - totalUsed, 0);
@@ -1162,6 +1212,15 @@
             renderApp();
         }
 
+        function handleMonthPickerPointer(event) {
+            const currentMonth = TODAY_STR.slice(0, 7);
+            if (event.currentTarget.value === currentMonth) {
+                event.preventDefault();
+                event.currentTarget.value = currentMonth;
+                renderApp();
+            }
+        }
+
         function updateMonthFilterOptions() {
             const select = document.getElementById('month-filter');
             if (!select) return;
@@ -1189,6 +1248,7 @@
             };
             select.innerHTML = months.map(month => `<option value="${month}" class="bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-100">${monthLabel(month)}</option>`).join('');
             select.value = months.includes(selectedMonth) ? selectedMonth : todayMonth;
+            select.title = select.value === todayMonth ? 'Você está no mês atual. Use as setas para navegar.' : 'Selecione outro mês';
         }
 
         function initTheme() {
@@ -1285,7 +1345,7 @@
                     ? `<div class="flex flex-wrap gap-1.5 mt-2">
                         ${bank.vaults.slice(0, 3).map(v => `
                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[11px] font-medium">
-                                <i class="ph-fill ph-piggy-bank"></i> ${v.name}: <strong>${formatCurrency(v.balance)}</strong>
+                                <i class="ph-fill ph-piggy-bank"></i> ${v.name}: <strong>${reserveAmountText(v.balance)}</strong>
                             </span>
                         `).join('')}
                         ${vaultsCount > 3 ? `<span class="text-[11px] text-slate-400 self-center">+${vaultsCount - 3}</span>` : ''}
@@ -1298,8 +1358,9 @@
                             <div>
                                 <span class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
                                     <i class="ph-duotone ph-piggy-bank text-emerald-500 text-sm"></i> Reservas
+                                    <button type="button" onclick="toggleReserveVisibility()" aria-label="${hideReserveAmounts ? 'Exibir valores das reservas' : 'Ocultar valores das reservas'}" title="${hideReserveAmounts ? 'Exibir valores' : 'Ocultar valores'}" class="ml-1 rounded-md p-1 text-slate-400 hover:text-emerald-600"><i class="ph ${hideReserveAmounts ? 'ph-eye-slash' : 'ph-eye'} text-sm"></i></button>
                                 </span>
-                                <span class="text-sm font-bold text-emerald-600 dark:text-emerald-400">${formatCurrency(vaultsTotal)}</span>
+                                <span class="text-sm font-bold text-emerald-600 dark:text-emerald-400">${reserveAmountText(vaultsTotal)}</span>
                             </div>
                             <button onclick="openVaultModal('${bank.id}')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-colors flex items-center gap-1">
                                 <i class="ph-bold ph-piggy-bank"></i> Gerenciar (${vaultsCount})
@@ -1340,9 +1401,7 @@
                         <div>
                             <div class="flex items-start justify-between gap-2">
                                 <div class="flex items-center gap-3">
-                                    <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0" style="background-color: ${bank.color}">
-                                        <i class="ph-bold ph-bank text-lg"></i>
-                                    </div>
+                                    ${bankLogoMarkup(bank, 'h-10 w-10 rounded-xl shadow-sm')}
                                     <div>
                                         <div class="flex items-center gap-1.5">
                                             <h3 class="text-sm font-bold text-slate-900 dark:text-white">${bank.name}</h3>
@@ -1496,17 +1555,17 @@
                 const toBankObj = isTransfer ? (banks.find(b => b.id === tx.toBankId) || { name: 'Destino', color: '#0ea5e9' }) : null;
 
                 const bankTrailHtml = isTransfer
-                    ? `<span class="inline-flex items-center gap-1 font-medium" style="color: ${bankObj.color}">
-                           <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${bankObj.color}"></span>
+                    ? `<span class="inline-flex max-w-full items-center gap-1 font-medium break-words" style="color: ${bankObj.color}">
+                           ${bankLogoMarkup(bankObj, 'h-4 w-4 rounded', 'text-[9px]')}
                            ${bankObj.name}
                        </span>
                        <i class="ph-bold ph-arrow-right text-[10px] text-slate-400"></i>
-                       <span class="inline-flex items-center gap-1 font-medium" style="color: ${toBankObj.color}">
-                           <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${toBankObj.color}"></span>
+                       <span class="inline-flex max-w-full items-center gap-1 font-medium break-words" style="color: ${toBankObj.color}">
+                           ${bankLogoMarkup(toBankObj, 'h-4 w-4 rounded', 'text-[9px]')}
                            ${toBankObj.name}
                        </span>`
-                    : `<span class="inline-flex items-center gap-1 font-medium" style="color: ${bankObj.color}">
-                           <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${bankObj.color}"></span>
+                    : `<span class="inline-flex max-w-full items-center gap-1 font-medium break-words" style="color: ${bankObj.color}">
+                           ${bankLogoMarkup(bankObj, 'h-4 w-4 rounded', 'text-[9px]')}
                            ${bankObj.name}
                        </span>
                        <span>•</span>
