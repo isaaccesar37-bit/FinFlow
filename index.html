@@ -124,7 +124,7 @@
                         <i class="ph-duotone ph-calendar-blank absolute left-2.5 top-1/2 -translate-y-1/2 text-brand-500 text-base pointer-events-none"></i>
                         <select id="month-filter" onchange="renderApp()" aria-label="Selecionar mês" class="hidden"></select>
                         <button type="button" id="month-display" onclick="handleMonthDisplayClick()" aria-label="Selecionar mês" class="w-full rounded-lg bg-transparent dark:bg-slate-800/90 pl-8 pr-3 py-1.5 text-xs sm:text-sm font-semibold text-center text-slate-700 dark:text-slate-100 focus:outline-none transition-colors"></button>
-                        <div id="month-picker-panel" class="hidden absolute left-1/2 top-full z-[80] mt-2 w-72 max-w-[calc(100vw-1rem)] -translate-x-1/2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 shadow-2xl sm:w-80">
+                        <div id="month-picker-panel" class="hidden absolute left-1/2 top-full z-[80] mt-2 w-72 -translate-x-1/2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 shadow-2xl sm:w-80">
                             <div class="flex items-center justify-between mb-2"><span class="text-xs font-bold text-slate-700 dark:text-slate-200">Escolha o mês</span><button type="button" onclick="closeMonthPicker()" aria-label="Fechar" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x"></i></button></div>
                             <div id="month-picker-grid" class="grid max-h-[65vh] grid-cols-3 gap-2 overflow-y-auto"></div>
                         </div>
@@ -186,8 +186,13 @@
             <div onclick="openIncomeExpenseModal('income')" role="button" tabindex="0" title="Ver receitas do período" class="col-span-1 md:col-span-6 lg:col-span-3 group cursor-pointer bg-white dark:bg-slate-900/90 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 border border-slate-200/70 dark:border-slate-800/80 hover:border-emerald-300 dark:hover:border-emerald-700/80 shadow-soft hover:shadow-md active:scale-[0.99] transition-all flex flex-col justify-between min-w-0">
                 <div class="flex items-center justify-between gap-1.5 mb-2.5 sm:mb-4">
                     <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate">Receitas</span>
-                    <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 group-hover:scale-105 transition-transform flex items-center justify-center shrink-0">
-                        <i class="ph-bold ph-trend-up text-base sm:text-lg"></i>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" id="income-eye-toggle" onclick="event.stopPropagation(); toggleIncomeAmountVisibility()" aria-label="Ocultar valores das receitas" title="Ocultar valores das receitas" class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-colors flex items-center justify-center">
+                            <i id="income-eye-icon" class="ph ph-eye text-base sm:text-lg"></i>
+                        </button>
+                        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 group-hover:scale-105 transition-transform flex items-center justify-center">
+                            <i class="ph-bold ph-trend-up text-base sm:text-lg"></i>
+                        </div>
                     </div>
                 </div>
                 <div class="min-w-0">
@@ -481,11 +486,6 @@
                         <label class="cursor-pointer"><input type="radio" name="tx-stability" value="fixed" class="peer sr-only"><span class="block rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-center text-xs font-medium text-slate-600 dark:text-slate-300 peer-checked:border-brand-500 peer-checked:bg-brand-50 peer-checked:text-brand-700 dark:peer-checked:bg-brand-500/10 dark:peer-checked:text-brand-300">Fixa</span></label>
                     </div>
                 </div>
-
-                <label id="tx-pending-wrap" class="flex items-start gap-2 rounded-xl border border-amber-200 dark:border-amber-500/20 bg-amber-50/70 dark:bg-amber-500/10 p-3 text-xs text-slate-600 dark:text-slate-300">
-                    <input type="checkbox" id="tx-pending" class="mt-0.5 accent-amber-500">
-                    <span><strong class="block text-slate-800 dark:text-slate-100">Ainda está pendente</strong>Não altera o saldo até você confirmar a efetivação.</span>
-                </label>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
@@ -968,6 +968,7 @@
         let monthlyBudget = parseFloat(localStorage.getItem('finflow_budget_v6')) || 4500;
         let includeVaultsInTotal = localStorage.getItem('finflow_include_vaults_v6') === 'true';
         let hideReserveAmounts = localStorage.getItem('finflow_hide_reserve_amounts') !== 'false';
+        let hideIncomeAmounts = localStorage.getItem('finflow_hide_income_amounts') === 'true';
         let chartInstance = null;
         // Shared with the Firebase module so cloud data replaces this page's state.
         Object.defineProperties(window, {
@@ -1144,6 +1145,12 @@
         }
         function reserveAmountText(value) { return hideReserveAmounts ? '••••••' : formatCurrency(value); }
 
+        function toggleIncomeAmountVisibility() {
+            hideIncomeAmounts = !hideIncomeAmounts;
+            localStorage.setItem('finflow_hide_income_amounts', String(hideIncomeAmounts));
+            renderApp();
+        }
+
         function toggleIncludeVaults() {
             includeVaultsInTotal = !includeVaultsInTotal;
             saveState();
@@ -1161,7 +1168,7 @@
 
         // Calculate current free checking/account balance (ignores credit card charges & future account entries)
         function getBankCurrentBalance(bank) {
-            const bankTxs = transactions.filter(t => (t.bankId === bank.id || t.toBankId === bank.id) && !t.id.startsWith('tx_') && t.status !== 'pending' && (t.date <= TODAY_STR || t.status === 'completed'));
+            const bankTxs = transactions.filter(t => (t.bankId === bank.id || t.toBankId === bank.id) && !t.id.startsWith('tx_') && (t.status !== 'pending' || (t.type === 'expense' && (t.paymentMethod || 'account') === 'account' && t.isFixed !== true && t.date <= TODAY_STR)) && (t.date <= TODAY_STR || t.status === 'completed'));
             const delta = bankTxs.reduce((acc, t) => {
                 if (t.type === 'transfer') {
                     if (t.bankId === bank.id) return acc - t.amount;
@@ -1190,13 +1197,38 @@
             return Math.max(0, purchases + (Number(bank.cardInvoiceAdjustments?.[month]) || 0));
         }
 
+        function getCardPaidAmount(bank, month) {
+            const payment = bank.cardPaidInvoices?.[month];
+            return typeof payment === 'number' ? payment : Number(payment?.amount) || 0;
+        }
+
+        function getCardInvoiceOutstanding(bank, month) {
+            return Math.max(0, getCardInvoiceAmount(bank, month) - getCardPaidAmount(bank, month));
+        }
+
+        function getAccountTransactionStatus(type, isFixed, date) {
+            if (type === 'income') return date > TODAY_STR ? 'pending' : 'completed';
+            if (type === 'transfer') return date > TODAY_STR ? undefined : 'completed';
+            if (isFixed) return 'pending';
+            return date > TODAY_STR ? undefined : 'completed';
+        }
+
+        function getCardTransactionStatus(bankId, date, preservePaid = false) {
+            const bank = banks.find(item => item.id === bankId);
+            if (!bank) return 'pending';
+            const invoiceMonth = getCardBillingMonth({ date }, bank);
+            if (preservePaid && getCardInvoiceOutstanding(bank, invoiceMonth) === 0 && bank.cardPaidInvoices?.[invoiceMonth]) return 'completed';
+            return 'pending';
+        }
+
         function isPendingTransaction(tx) {
+            if (tx.type === 'expense' && (tx.paymentMethod || 'account') === 'account' && tx.isFixed !== true && tx.date <= TODAY_STR) return false;
             if (tx.status === 'completed') return false;
             if (tx.status === 'pending') return true;
             const futureIncome = tx.date > TODAY_STR && tx.type === 'income';
-            const futureFixedExpense = tx.date > TODAY_STR && tx.type === 'expense' && tx.isFixed === true;
-            if (futureFixedExpense) { tx.status = 'pending'; saveState(); }
-            return futureIncome || futureFixedExpense;
+            const fixedAccountExpense = tx.type === 'expense' && tx.paymentMethod !== 'credit' && tx.isFixed === true;
+            if (fixedAccountExpense) { tx.status = 'pending'; saveState(); }
+            return futureIncome || fixedAccountExpense;
         }
 
         function getPendingItems(month, targetBanks = banks) {
@@ -1210,8 +1242,8 @@
                 const invoiceMonths = new Set(transactions.filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit').map(tx => getCardBillingMonth(tx, bank)));
                 Object.keys(bank.cardInvoiceAdjustments || {}).forEach(invoiceMonth => invoiceMonths.add(invoiceMonth));
                 [...invoiceMonths].sort().forEach(invoiceMonth => {
-                    const amount = getCardInvoiceAmount(bank, invoiceMonth);
-                    if (invoiceMonth <= month && amount > 0 && !bank.cardPaidInvoices?.[invoiceMonth]) items.push({ kind: 'card', bank, month: invoiceMonth, amount, overdue: invoiceMonth < month });
+                    const amount = getCardInvoiceOutstanding(bank, invoiceMonth);
+                    if (invoiceMonth <= month && amount > 0) items.push({ kind: 'card', bank, month: invoiceMonth, amount, overdue: invoiceMonth < month });
                 });
             });
             return items;
@@ -1236,7 +1268,7 @@
                 const invoiceMonths = new Set(transactions.filter(tx => tx.bankId === bank.id && tx.paymentMethod === 'credit').map(tx => getCardBillingMonth(tx, bank)));
                 Object.keys(bank.cardInvoiceAdjustments || {}).forEach(invoiceMonth => invoiceMonths.add(invoiceMonth));
                 invoiceMonths.forEach(invoiceMonth => {
-                    if (invoiceMonth <= month && !bank.cardPaidInvoices?.[invoiceMonth]) estimate -= getCardInvoiceAmount(bank, invoiceMonth);
+                    if (invoiceMonth <= month) estimate -= getCardInvoiceOutstanding(bank, invoiceMonth);
                 });
             });
             return estimate;
@@ -1251,8 +1283,15 @@
 
         function completeCardInvoice(bankId, month) {
             const bank = banks.find(item => item.id === bankId); if (!bank) return;
-            const amount = getCardInvoiceAmount(bank, month); if (amount <= 0) return;
-            bank.cardPaidInvoices ||= {}; bank.cardPaidInvoices[month] = { amount, paidAt: TODAY_STR };
+            const amount = getCardInvoiceOutstanding(bank, month); if (amount <= 0) return;
+            bank.cardPaidInvoices ||= {};
+            bank.cardPaidInvoices[month] = { amount: getCardPaidAmount(bank, month) + amount, paidAt: TODAY_STR };
+            transactions.forEach(tx => {
+                if (tx.bankId === bankId && tx.type === 'expense' && tx.paymentMethod === 'credit' && getCardBillingMonth(tx, bank) === month) {
+                    tx.status = 'completed';
+                    tx.completedAt = TODAY_STR;
+                }
+            });
             saveState(); renderApp(); showToast(`Fatura de ${bank.name} efetivada no saldo da conta.`);
         }
 
@@ -1304,14 +1343,14 @@
             if (!bank.hasCreditCard) return { currentInvoice: 0, futureTotal: 0, totalUsed: 0, available: 0, personalLimit: 0, personalAvailable: 0 };
             const refMonth = getCardReferenceMonth();
 
-            const currentInvoice = Math.max(0, getCardInvoiceAmount(bank, refMonth) - (typeof bank.cardPaidInvoices?.[refMonth] === 'number' ? bank.cardPaidInvoices[refMonth] : Number(bank.cardPaidInvoices?.[refMonth]?.amount) || 0));
+            const currentInvoice = getCardInvoiceOutstanding(bank, refMonth);
             const invoiceMonths = new Set(transactions.filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit').map(tx => getCardBillingMonth(tx, bank)));
             Object.keys(bank.cardInvoiceAdjustments || {}).forEach(month => invoiceMonths.add(month));
             let overdueTotal = 0, futureTotal = 0;
             invoiceMonths.forEach(month => {
                 if (bank.cardPaidInvoices?.[month]) return;
-                if (month < refMonth) overdueTotal += getCardInvoiceAmount(bank, month);
-                if (month > refMonth) futureTotal += getCardInvoiceAmount(bank, month);
+                if (month < refMonth) overdueTotal += getCardInvoiceOutstanding(bank, month);
+                if (month > refMonth) futureTotal += getCardInvoiceOutstanding(bank, month);
             });
             const totalUsed = currentInvoice + overdueTotal + futureTotal;
             const available = Math.max((bank.creditLimit || 0) - totalUsed, 0);
@@ -1361,11 +1400,11 @@
             if (!bank || !month) return;
             const entries = transactions.filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit' && getCardBillingMonth(tx, bank) === month).sort((a, b) => a.date.localeCompare(b.date));
             const total = getCardInvoiceAmount(bank, month);
-            const paidRecord = bank.cardPaidInvoices?.[month];
-            const paidAmount = typeof paidRecord === 'number' ? paidRecord : Number(paidRecord?.amount) || 0;
+            const paidAmount = getCardPaidAmount(bank, month);
+            const outstanding = getCardInvoiceOutstanding(bank, month);
             const adjustment = Number(bank.cardInvoiceAdjustments?.[month]) || 0;
             const status = isCardInvoiceClosed(bank, month) ? 'Fechada' : 'Aberta';
-            document.getElementById('card-invoice-summary').textContent = `${entries.length} lançamento${entries.length === 1 ? '' : 's'} • ${status}${paidAmount > 0 ? ' • pagamento registrado' : ''}`;
+            document.getElementById('card-invoice-summary').textContent = `${entries.length} lançamento${entries.length === 1 ? '' : 's'} • ${status}${paidAmount > 0 ? ` • ${formatCurrency(outstanding)} pendente` : ''}`;
             document.getElementById('card-invoice-total').textContent = formatCurrency(total);
             const rows = entries.map(tx => `<div class="flex items-start justify-between gap-3 py-3"><div class="min-w-0"><p class="break-words text-sm font-semibold text-slate-900 dark:text-white">${tx.desc}</p><p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Compra em ${formatDate(tx.date)}${tx.category ? ` • ${tx.category}` : ''}</p></div><strong class="shrink-0 whitespace-nowrap text-sm tabular-nums text-slate-800 dark:text-slate-200">${formatCurrency(tx.amount)}</strong></div>`);
             if (adjustment) rows.push(`<div class="flex items-center justify-between gap-3 py-3 text-xs text-slate-500 dark:text-slate-400"><span>Ajuste manual da fatura</span><strong class="tabular-nums">${formatCurrency(adjustment)}</strong></div>`);
@@ -1413,7 +1452,19 @@
             const panel = document.getElementById('month-picker-panel');
             const willOpen = panel.classList.contains('hidden');
             panel.classList.toggle('hidden', !willOpen);
-            if (willOpen) renderMonthPicker();
+            if (willOpen) {
+                const anchor = document.getElementById('month-display').getBoundingClientRect();
+                const panelWidth = Math.min(320, window.innerWidth - 16);
+                const left = Math.max(8, Math.min(anchor.left + (anchor.width - panelWidth) / 2, window.innerWidth - panelWidth - 8));
+                panel.style.position = 'fixed';
+                panel.style.left = `${left}px`;
+                panel.style.right = 'auto';
+                panel.style.top = `${anchor.bottom + 8}px`;
+                panel.style.width = `${panelWidth}px`;
+                panel.style.maxWidth = `calc(100vw - 16px)`;
+                panel.style.transform = 'none';
+                renderMonthPicker();
+            }
         }
 
         function closeMonthPicker() {
@@ -1703,7 +1754,11 @@
             // Ensure hero balance remains bright white on the dark gradient card
             balanceEl.className = 'text-3xl sm:text-4xl font-extrabold tracking-tight text-white tabular-nums break-words';
 
-            document.getElementById('total-income').textContent = formatCurrency(income);
+            document.getElementById('total-income').textContent = hideIncomeAmounts ? '••••••' : formatCurrency(income);
+            const incomeEye = document.getElementById('income-eye-toggle');
+            incomeEye.setAttribute('aria-label', `${hideIncomeAmounts ? 'Exibir' : 'Ocultar'} valores das receitas`);
+            incomeEye.title = `${hideIncomeAmounts ? 'Exibir' : 'Ocultar'} valores das receitas`;
+            document.getElementById('income-eye-icon').className = `ph ${hideIncomeAmounts ? 'ph-eye-slash' : 'ph-eye'} text-base sm:text-lg`;
             document.getElementById('total-expense').textContent = formatCurrency(expense);
 
             const incomeCount = filtered.filter(t => t.type === 'income').length;
@@ -1780,7 +1835,9 @@
                 const isFuture = tx.date > TODAY_STR;
                 const catList = CATEGORIES[tx.type] || CATEGORIES.expense;
                 const catObj = catList.find(c => c.id === tx.category.split(' · ')[0]) || { icon: 'ph-tag', color: '#64748b' };
-                const bankObj = banks.find(b => b.id === tx.bankId) || { name: 'Conta', color: '#64748b' };
+                const transactionBank = banks.find(b => b.id === tx.bankId);
+                const bankObj = transactionBank || { name: 'Conta', color: '#64748b' };
+                const isCreditPending = isCredit && transactionBank && getCardInvoiceOutstanding(transactionBank, getCardBillingMonth(tx, transactionBank)) > 0;
                 const toBankObj = isTransfer ? (banks.find(b => b.id === tx.toBankId) || { name: 'Destino', color: '#0ea5e9' }) : null;
 
                 const bankTrailHtml = isTransfer
@@ -1819,6 +1876,7 @@
                                     <p class="min-w-0 max-w-full break-words whitespace-normal text-sm font-semibold text-slate-900 dark:text-white">${tx.desc}</p>
                                     ${isTransfer ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300">Transferência</span>' : ''}
                                     ${isCredit ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300">Crédito</span>' : ''}
+                                    ${isCreditPending ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300">Pendente</span>' : ''}
                                     ${tx.type !== 'transfer' && typeof tx.isFixed === 'boolean' ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${tx.isFixed ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">${tx.isFixed ? 'Fixa' : 'Variável'}</span>` : ''}
                                     ${isFuture ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300">Futuro</span>' : ''}
                                 </div>
@@ -2006,8 +2064,6 @@
             const toBankGroup = document.getElementById('tx-to-bank-group');
             const bankLabel = document.getElementById('tx-bank-label');
             const descInput = document.getElementById('tx-desc');
-            document.getElementById('tx-pending-wrap').classList.toggle('hidden', type === 'transfer');
-
             populateCategoryOptions(type);
 
             if (type === 'expense') {
@@ -2173,7 +2229,6 @@
                 document.getElementById('tx-desc').value = tx.desc;
                 document.getElementById('tx-amount').value = tx.amount;
                 document.getElementById('tx-date').value = tx.date;
-                document.getElementById('tx-pending').checked = tx.status === 'pending';
                 populateCategoryOptions(tx.type, tx.category);
                 populateBankOptions(tx.bankId, tx.toBankId || '');
             } else {
@@ -2201,7 +2256,6 @@
             const type = document.querySelector('input[name="tx-type"]:checked').value;
             const paymentMethod = (type === 'income' || type === 'transfer') ? 'account' : document.querySelector('input[name="tx-method"]:checked').value;
             const isFixed = type !== 'transfer' && document.querySelector('input[name="tx-stability"]:checked').value === 'fixed';
-            const checkedPending = type !== 'transfer' && document.getElementById('tx-pending').checked;
             const descInputVal = document.getElementById('tx-desc').value.trim();
             const amount = parseFloat(document.getElementById('tx-amount').value);
             const date = document.getElementById('tx-date').value;
@@ -2232,8 +2286,13 @@
             if (id) {
                 const idx = transactions.findIndex(t => t.id === id);
                 if (idx !== -1) {
-                    const automaticallyPending = date > TODAY_STR && (type === 'income' || (type === 'expense' && isFixed));
-                    transactions[idx] = { ...transactions[idx], type, paymentMethod, isFixed, desc, amount, date, category, bankId, toBankId, status: checkedPending || automaticallyPending ? 'pending' : (transactions[idx].status === 'completed' ? 'completed' : undefined) };
+                    const previous = transactions[idx];
+                    const samePaidCardCharge = previous.paymentMethod === 'credit' && paymentMethod === 'credit' && previous.bankId === bankId && previous.date === date && Number(previous.amount) === amount;
+                    const preserveEffectiveStatus = previous.status === 'completed' && date <= TODAY_STR;
+                    const status = type === 'expense' && paymentMethod === 'credit'
+                        ? getCardTransactionStatus(bankId, date, samePaidCardCharge)
+                        : preserveEffectiveStatus ? 'completed' : getAccountTransactionStatus(type, isFixed, date);
+                    transactions[idx] = { ...previous, type, paymentMethod, isFixed, desc, amount, date, category, bankId, toBankId, status, completedAt: status === 'completed' ? (previous.completedAt || TODAY_STR) : undefined };
                 }
                 showToast('Transação atualizada com sucesso!');
             } else if (type === 'expense' && paymentMethod === 'credit' && installments > 1) {
@@ -2245,6 +2304,7 @@
                     const yStr = targetDate.getFullYear();
                     const mStr = String(targetDate.getMonth() + 1).padStart(2, '0');
                     const dStr = String(targetDate.getDate()).padStart(2, '0');
+                    const installmentDate = `${yStr}-${mStr}-${dStr}`;
                     transactions.push({
                         id: `user_tx_${Date.now()}_${i}`,
                         desc: `${desc} (${i + 1}/${installments})`,
@@ -2252,11 +2312,11 @@
                         type,
                         paymentMethod,
                         isFixed,
-                        status: checkedPending || (date > TODAY_STR && isFixed) ? 'pending' : undefined,
+                        status: getCardTransactionStatus(bankId, installmentDate),
                         category,
                         bankId,
                         toBankId: null,
-                        date: `${yStr}-${mStr}-${dStr}`
+                        date: installmentDate
                     });
                 }
                 showToast(`Compra parcelada em ${installments}x lançada!`);
@@ -2268,7 +2328,9 @@
                     type,
                     paymentMethod,
                     isFixed,
-                    status: checkedPending || (date > TODAY_STR && (type === 'income' || (type === 'expense' && isFixed))) ? 'pending' : undefined,
+                    status: type === 'expense' && paymentMethod === 'credit'
+                        ? getCardTransactionStatus(bankId, date)
+                        : getAccountTransactionStatus(type, isFixed, date),
                     category,
                     bankId,
                     toBankId,
