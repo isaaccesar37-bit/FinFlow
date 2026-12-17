@@ -544,6 +544,22 @@
         </div>
     </div>
 
+    <!-- Modal: Delete fixed recurring expense -->
+    <div id="fixed-expense-delete-modal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-5">
+        <div class="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-2xl">
+            <div class="flex items-start justify-between gap-4">
+                <div><h3 class="text-lg font-bold text-slate-900 dark:text-white">Excluir despesa fixa?</h3><p id="fixed-expense-delete-description" class="mt-1 text-sm text-slate-500 dark:text-slate-400"></p></div>
+                <button type="button" onclick="closeFixedExpenseDeleteModal()" aria-label="Fechar" class="shrink-0 p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x text-lg"></i></button>
+            </div>
+            <div class="mt-5 grid gap-2">
+                <button type="button" onclick="confirmDeleteFixedExpense('all')" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-3 text-left text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">Excluir todas as ocorrências</button>
+                <button type="button" onclick="confirmDeleteFixedExpense('month')" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-3 text-left text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">Excluir apenas deste mês</button>
+                <button type="button" onclick="confirmDeleteFixedExpense('fromMonth')" class="w-full rounded-xl border border-rose-200 dark:border-rose-500/30 px-4 py-3 text-left text-sm font-semibold text-rose-600 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/10">Excluir deste mês em diante</button>
+            </div>
+            <button type="button" onclick="closeFixedExpenseDeleteModal()" class="mt-3 w-full rounded-xl px-4 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800">Cancelar</button>
+        </div>
+    </div>
+
     <!-- Modal: Pending entries -->
     <div id="pending-modal" onclick="if(event.target===this) closePendingModal()" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-5">
         <div onclick="event.stopPropagation()" class="w-full max-w-2xl rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-2xl max-h-[88vh] flex flex-col">
@@ -1729,6 +1745,8 @@
 
         // --- Main Render Orchestrator ---
         function renderApp() {
+            const selectedMonthBeforeRefresh = document.getElementById('month-filter')?.value || TODAY_STR.slice(0, 7);
+            ensureFixedExpenseOccurrencesThrough(selectedMonthBeforeRefresh);
             updateMonthFilterOptions();
             renderBanks();
             const filtered = getFilteredTransactions();
@@ -2274,6 +2292,120 @@
             modal.classList.remove('flex');
         }
 
+        function addMonthsToKey(month, offset) {
+            const [year, monthNumber] = month.split('-').map(Number);
+            const date = new Date(year, monthNumber - 1 + offset, 1);
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function recurringDateForMonth(anchorDay, month) {
+            const [year, monthNumber] = month.split('-').map(Number);
+            const lastDay = new Date(year, monthNumber, 0).getDate();
+            return `${month}-${String(Math.min(anchorDay, lastDay)).padStart(2, '0')}`;
+        }
+
+        function isRecurringFixedExpense(tx) {
+            return tx?.type === 'expense' && tx.isFixed === true && !(Number(tx.installments) > 1);
+        }
+
+        function ensureFixedExpenseOccurrencesThrough(untilMonth) {
+            if (!/^\d{4}-\d{2}$/.test(untilMonth || '')) return;
+            let changed = false;
+            const recurringRows = transactions.filter(isRecurringFixedExpense);
+            recurringRows.forEach(tx => {
+                if (!tx.recurrenceId) { tx.recurrenceId = tx.id; changed = true; }
+                if (!tx.recurrenceMonth) { tx.recurrenceMonth = tx.date.slice(0, 7); changed = true; }
+                if (!tx.recurrenceStartMonth) { tx.recurrenceStartMonth = tx.recurrenceMonth; changed = true; }
+                if (!tx.recurrenceAnchorDay) { tx.recurrenceAnchorDay = Number(tx.date.slice(8, 10)); changed = true; }
+            });
+
+            const seriesIds = [...new Set(recurringRows.map(tx => tx.recurrenceId))];
+            seriesIds.forEach(seriesId => {
+                const rows = transactions.filter(tx => tx.recurrenceId === seriesId).sort((a, b) => (a.recurrenceMonth || a.date.slice(0, 7)).localeCompare(b.recurrenceMonth || b.date.slice(0, 7)));
+                if (!rows.length) return;
+                const template = rows.find(tx => tx.id === seriesId) || rows[0];
+                const startMonth = template.recurrenceStartMonth || rows[0].recurrenceStartMonth || rows[0].recurrenceMonth || rows[0].date.slice(0, 7);
+                const endMonth = rows.find(tx => tx.recurrenceEndMonth)?.recurrenceEndMonth || null;
+                const skippedMonths = [...new Set(rows.flatMap(tx => tx.recurrenceSkippedMonths || []))];
+                const lastMonth = endMonth && endMonth < untilMonth ? endMonth : untilMonth;
+                if (lastMonth < startMonth) return;
+                const anchorDay = Number(template.recurrenceAnchorDay) || Number(template.date.slice(8, 10));
+                for (let month = startMonth; month <= lastMonth; month = addMonthsToKey(month, 1)) {
+                    if (skippedMonths.includes(month) || rows.some(tx => (tx.recurrenceMonth || tx.date.slice(0, 7)) === month)) continue;
+                    const date = recurringDateForMonth(anchorDay, month);
+                    const occurrence = {
+                        id: `fixed_${seriesId}_${month}`,
+                        desc: template.desc,
+                        amount: Number(template.amount),
+                        type: 'expense',
+                        paymentMethod: template.paymentMethod || 'account',
+                        isFixed: true,
+                        category: template.category,
+                        bankId: template.bankId,
+                        toBankId: null,
+                        date,
+                        status: template.paymentMethod === 'credit'
+                            ? getCardTransactionStatus(template.bankId, date)
+                            : getAccountTransactionStatus('expense', true, date),
+                        recurrenceId: seriesId,
+                        recurrenceMonth: month,
+                        recurrenceStartMonth: startMonth,
+                        recurrenceAnchorDay: anchorDay,
+                        recurrenceEndMonth: endMonth || undefined,
+                        recurrenceSkippedMonths: skippedMonths
+                    };
+                    transactions.push(occurrence);
+                    rows.push(occurrence);
+                    changed = true;
+                }
+            });
+            if (changed) saveState();
+        }
+
+        function truncateFixedExpenseSeriesFrom(seriesId, fromMonth, keepId = null) {
+            const rows = transactions.filter(tx => tx.recurrenceId === seriesId);
+            const endMonth = addMonthsToKey(fromMonth, -1);
+            const earlierRows = rows.filter(tx => (tx.recurrenceMonth || tx.date.slice(0, 7)) < fromMonth);
+            earlierRows.forEach(tx => { tx.recurrenceEndMonth = endMonth; });
+            transactions = transactions.filter(tx => {
+                if (tx.recurrenceId !== seriesId) return true;
+                const month = tx.recurrenceMonth || tx.date.slice(0, 7);
+                return month < fromMonth || tx.id === keepId;
+            });
+        }
+
+        let pendingFixedExpenseDeleteId = null;
+
+        function closeFixedExpenseDeleteModal() {
+            const modal = document.getElementById('fixed-expense-delete-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingFixedExpenseDeleteId = null;
+        }
+
+        function confirmDeleteFixedExpense(scope) {
+            const tx = transactions.find(item => item.id === pendingFixedExpenseDeleteId);
+            if (!tx) { closeFixedExpenseDeleteModal(); return; }
+            const seriesId = tx.recurrenceId || tx.id;
+            const month = tx.recurrenceMonth || tx.date.slice(0, 7);
+            if (scope === 'all') {
+                transactions = transactions.filter(item => item.recurrenceId !== seriesId && item.id !== seriesId);
+            } else if (scope === 'month') {
+                ensureFixedExpenseOccurrencesThrough(addMonthsToKey(month, 1));
+                const skippedMonths = [...new Set(transactions.filter(item => item.recurrenceId === seriesId).flatMap(item => item.recurrenceSkippedMonths || []))];
+                if (!skippedMonths.includes(month)) skippedMonths.push(month);
+                const remaining = transactions.filter(item => item.recurrenceId === seriesId && (item.recurrenceMonth || item.date.slice(0, 7)) !== month);
+                remaining.forEach(item => { item.recurrenceSkippedMonths = skippedMonths; });
+                transactions = transactions.filter(item => item.recurrenceId !== seriesId || (item.recurrenceMonth || item.date.slice(0, 7)) !== month);
+            } else {
+                truncateFixedExpenseSeriesFrom(seriesId, month);
+            }
+            saveState();
+            closeFixedExpenseDeleteModal();
+            renderApp();
+            showToast(scope === 'all' ? 'Todas as ocorrências foram excluídas.' : scope === 'month' ? 'Despesa excluída apenas deste mês.' : 'Despesa excluída deste mês em diante.');
+        }
+
         function saveTransaction(e) {
             e.preventDefault();
             const id = document.getElementById('tx-id').value;
@@ -2292,6 +2424,7 @@
             const installments = isCustomInstallments
                 ? (parseInt(document.getElementById('tx-custom-installments').value, 10) || 1)
                 : (parseInt(document.getElementById('tx-installments').value, 10) || 1);
+            const repeatsMonthly = type === 'expense' && isFixed && !(paymentMethod === 'credit' && installments > 1);
 
             if (isNaN(amount) || amount <= 0) return;
 
@@ -2311,12 +2444,21 @@
                 const idx = transactions.findIndex(t => t.id === id);
                 if (idx !== -1) {
                     const previous = transactions[idx];
+                    const recurrenceId = repeatsMonthly ? (previous.recurrenceId || previous.id) : null;
+                    if (previous.recurrenceId && !repeatsMonthly) truncateFixedExpenseSeriesFrom(previous.recurrenceId, date.slice(0, 7), previous.id);
                     const samePaidCardCharge = previous.paymentMethod === 'credit' && paymentMethod === 'credit' && previous.bankId === bankId && previous.date === date && Number(previous.amount) === amount;
                     const preserveEffectiveStatus = previous.status === 'completed' && date <= TODAY_STR;
                     const status = type === 'expense' && paymentMethod === 'credit'
                         ? getCardTransactionStatus(bankId, date, samePaidCardCharge)
                         : preserveEffectiveStatus ? 'completed' : getAccountTransactionStatus(type, isFixed, date);
-                    transactions[idx] = { ...previous, type, paymentMethod, isFixed, desc, amount, date, category, bankId, toBankId, status, completedAt: status === 'completed' ? (previous.completedAt || TODAY_STR) : undefined };
+                    transactions[idx] = {
+                        ...previous, type, paymentMethod, isFixed, desc, amount, date, category, bankId, toBankId, status,
+                        completedAt: status === 'completed' ? (previous.completedAt || TODAY_STR) : undefined,
+                        recurrenceId: recurrenceId || undefined,
+                        recurrenceMonth: repeatsMonthly ? date.slice(0, 7) : undefined,
+                        recurrenceStartMonth: repeatsMonthly ? (previous.recurrenceStartMonth || date.slice(0, 7)) : undefined,
+                        recurrenceAnchorDay: repeatsMonthly ? (previous.recurrenceAnchorDay || Number(date.slice(8, 10))) : undefined
+                    };
                 }
                 showToast('Transação atualizada com sucesso!');
             } else if (type === 'expense' && paymentMethod === 'credit' && installments > 1) {
@@ -2347,8 +2489,9 @@
                 }
                 showToast(`Compra parcelada em ${installments}x lançada!`);
             } else {
+                const newId = `user_tx_${Date.now()}`;
                 transactions.push({
-                    id: `user_tx_${Date.now()}`,
+                    id: newId,
                     desc,
                     amount,
                     type,
@@ -2360,7 +2503,11 @@
                     category,
                     bankId,
                     toBankId,
-                    date
+                    date,
+                    recurrenceId: repeatsMonthly ? newId : undefined,
+                    recurrenceMonth: repeatsMonthly ? date.slice(0, 7) : undefined,
+                    recurrenceStartMonth: repeatsMonthly ? date.slice(0, 7) : undefined,
+                    recurrenceAnchorDay: repeatsMonthly ? Number(date.slice(8, 10)) : undefined
                 });
                 showToast(type === 'transfer' ? 'Transferência realizada com sucesso!' : 'Transação registrada com sucesso!');
             }
@@ -2371,6 +2518,15 @@
         }
 
         function deleteTransaction(id) {
+            const tx = transactions.find(item => item.id === id);
+            if (isRecurringFixedExpense(tx)) {
+                const modal = document.getElementById('fixed-expense-delete-modal');
+                pendingFixedExpenseDeleteId = id;
+                document.getElementById('fixed-expense-delete-description').textContent = `${tx.desc} • a partir de ${formatDate(tx.date)}`;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                return;
+            }
             transactions = transactions.filter(t => t.id !== id);
             saveState();
             renderApp();
