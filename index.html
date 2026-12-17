@@ -1201,6 +1201,11 @@
             return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
         }
 
+        function isCardInstallment(tx) {
+            if (Number(tx.installments) > 1) return true;
+            return /(?:parcela\s*)?\d+\s*\/\s*\d+/i.test(String(tx.desc || ''));
+        }
+
         function getCardInvoiceAmount(bank, month) {
             const purchases = transactions.filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit' && getCardBillingMonth(tx, bank) === month).reduce((sum, tx) => sum + tx.amount, 0);
             return Math.max(0, purchases + (Number(bank.cardInvoiceAdjustments?.[month]) || 0));
@@ -1355,12 +1360,21 @@
             const currentInvoice = getCardInvoiceOutstanding(bank, refMonth);
             const invoiceMonths = new Set(transactions.filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit').map(tx => getCardBillingMonth(tx, bank)));
             Object.keys(bank.cardInvoiceAdjustments || {}).forEach(month => invoiceMonths.add(month));
-            let overdueTotal = 0, futureTotal = 0;
+            let overdueTotal = 0;
             invoiceMonths.forEach(month => {
                 if (bank.cardPaidInvoices?.[month]) return;
                 if (month < refMonth) overdueTotal += getCardInvoiceOutstanding(bank, month);
-                if (month > refMonth) futureTotal += getCardInvoiceOutstanding(bank, month);
             });
+            // Monthly invoice estimates belong in the invoice view, but they do not
+            // occupy the card limit before those charges are actually posted. Only
+            // confirmed future installments count as future card commitments.
+            const futureTotal = transactions
+                .filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit' && isCardInstallment(tx))
+                .filter(tx => {
+                    const month = getCardBillingMonth(tx, bank);
+                    return month > refMonth && !bank.cardPaidInvoices?.[month];
+                })
+                .reduce((sum, tx) => sum + tx.amount, 0);
             const totalUsed = currentInvoice + overdueTotal + futureTotal;
             const available = Math.max((bank.creditLimit || 0) - totalUsed, 0);
             const personalLimit = Number.isFinite(Number(bank.personalCreditLimit)) ? Number(bank.personalCreditLimit) : (bank.creditLimit || 0);
@@ -2326,6 +2340,8 @@
                         type,
                         paymentMethod,
                         isFixed,
+                        installmentNumber: i + 1,
+                        installments,
                         status: getCardTransactionStatus(bankId, installmentDate),
                         category,
                         bankId,
