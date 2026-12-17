@@ -1685,10 +1685,12 @@
                 const currentBalance = isFutureProjection || isHistoricalMonth ? estimateBankBalanceForMonth(bank, selectedMonth) : getBankCurrentBalance(bank);
                 const vaultsTotal = getBankVaultsTotal(bank);
                 const vaultsCount = (bank.vaults || []).length;
-                const invoiceMonth = selectedMonth;
+                // The bank card always shows the active statement cycle. The period
+                // selector still drives the account balance and income/expense cards.
+                const invoiceMonth = getActiveCardInvoiceMonth(bank);
                 const cardStats = getBankCreditStats(bank, invoiceMonth);
                 const invoiceClosed = isCardInvoiceClosed(bank, invoiceMonth);
-                const liveCardStats = bank.hasCreditCard ? getBankCreditStats(bank, getActiveCardInvoiceMonth(bank)) : cardStats;
+                const liveCardStats = cardStats;
                 const limitPct = bank.hasCreditCard && liveCardStats.personalLimit > 0
                     ? Math.min(Math.round((liveCardStats.totalUsed / liveCardStats.personalLimit) * 100), 100)
                     : 0;
