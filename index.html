@@ -1738,7 +1738,13 @@
             const targetBanks = banks;
             const totalFreeBalance = targetBanks.reduce((acc, b) => acc + getBankCurrentBalance(b), 0);
             const totalSavedInVaults = targetBanks.reduce((acc, b) => acc + getBankVaultsTotal(b), 0);
-            const displayedBalance = includeVaultsInTotal ? (totalFreeBalance + totalSavedInVaults) : totalFreeBalance;
+            const actualMonth = TODAY_STR.slice(0, 7);
+            const selectedMonth = document.getElementById('month-filter').value || actualMonth;
+            const isFutureProjection = selectedMonth > actualMonth;
+            const projectedBalance = isFutureProjection ? estimateBalanceForMonth(selectedMonth, targetBanks) : totalFreeBalance;
+            const displayedBalance = isFutureProjection
+                ? projectedBalance
+                : (includeVaultsInTotal ? (totalFreeBalance + totalSavedInVaults) : totalFreeBalance);
             renderPendingSection(targetBanks);
 
             const balanceEl = document.getElementById('total-balance');
@@ -1752,17 +1758,21 @@
             const toggleLabel = document.getElementById('toggle-vaults-label');
 
             if (includeVaultsInTotal) {
-                balanceCardTitle.textContent = 'Patrimônio Total (Bancos)';
+                balanceCardTitle.textContent = isFutureProjection ? 'Patrimônio Previsto' : 'Patrimônio Total (Bancos)';
                 toggleBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/30 active:scale-95 transition-all';
                 toggleIcon.className = 'ph-bold ph-eye';
                 toggleLabel.textContent = 'Com reservas';
-                document.getElementById('balance-subtitle').innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span> Livre (${formatCurrency(totalFreeBalance)}) + Reservas (${formatCurrency(totalSavedInVaults)})`;
+                document.getElementById('balance-subtitle').innerHTML = isFutureProjection
+                    ? `<span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span> Projeção acumulada até ${document.getElementById('forecast-month-label').textContent} com reservas`
+                    : `<span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span> Livre (${formatCurrency(totalFreeBalance)}) + Reservas (${formatCurrency(totalSavedInVaults)})`;
             } else {
-                balanceCardTitle.textContent = 'Saldo Livre em Conta';
+                balanceCardTitle.textContent = isFutureProjection ? 'Saldo Livre Previsto' : 'Saldo Livre em Conta';
                 toggleBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/15 text-white border border-white/15 backdrop-blur-md active:scale-95 transition-all';
                 toggleIcon.className = 'ph-bold ph-eye-slash';
                 toggleLabel.textContent = 'Sem reservas';
-                document.getElementById('balance-subtitle').innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-slate-400"></span> Reservas ocultas do saldo total`;
+                document.getElementById('balance-subtitle').innerHTML = isFutureProjection
+                    ? `<span class="inline-block w-2 h-2 rounded-full bg-slate-400"></span> Projeção acumulada até ${document.getElementById('forecast-month-label').textContent}`
+                    : `<span class="inline-block w-2 h-2 rounded-full bg-slate-400"></span> Reservas ocultas do saldo total`;
             }
 
             // Ensure hero balance remains bright white on the dark gradient card
