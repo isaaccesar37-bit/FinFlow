@@ -41,6 +41,7 @@ const withTimeout = (promise, timeoutMs = 12000) => Promise.race([
 
 async function loadUserData(user) {
   const generation = ++loadGeneration;
+  let remoteCategoriesNeedMigration = false;
   activeUid = user.uid;
   cloudReady = false;
   screen.classList.add('hidden'); screen.classList.remove('flex');
@@ -53,7 +54,9 @@ async function loadUserData(user) {
     if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid) return;
     if (snap.exists()) {
       const data = snap.data();
-      cloudSnapshot = { banks: data.banks || [], transactions: data.transactions || [], monthlyBudget: data.monthlyBudget || 0, includeVaultsInTotal: !!data.includeVaultsInTotal, categories: data.categories || null };
+      const mergedCategories = window.mergeFinflowCategories?.(data.categories || null) || data.categories || null;
+      remoteCategoriesNeedMigration = JSON.stringify(data.categories || null) !== JSON.stringify(mergedCategories);
+      cloudSnapshot = { banks: data.banks || [], transactions: data.transactions || [], monthlyBudget: data.monthlyBudget || 0, includeVaultsInTotal: !!data.includeVaultsInTotal, categories: mergedCategories };
       if (!localSnapshot || !localSnapshot.banks?.length && !localSnapshot.transactions?.length) {
         applyData(cloudSnapshot);
       } else if (JSON.stringify(localSnapshot) === JSON.stringify(cloudSnapshot)) {
@@ -72,6 +75,9 @@ async function loadUserData(user) {
       if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid) return;
     }
     cloudReady = true;
+    if (remoteCategoriesNeedMigration && JSON.stringify(currentLocalData().categories || null) === JSON.stringify(cloudSnapshot?.categories || null)) {
+      window.persistFinflowState({ categories: cloudSnapshot.categories });
+    }
     window.refreshFinflowConflicts?.();
   } catch (err) {
     if (generation !== loadGeneration) return;

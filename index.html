@@ -913,15 +913,19 @@
 
     <script>
         // --- State & Categories Configuration ---
-        let CATEGORIES = JSON.parse(localStorage.getItem('finflow_categories_v1') || 'null') || {
+        const CATEGORY_DEFAULTS = {
             expense: [
-                { id: 'Alimentação', icon: 'ph-fork-knife', color: '#f97316' },
-                { id: 'Moradia', icon: 'ph-house-line', color: '#6366f1' },
-                { id: 'Transporte', icon: 'ph-car', color: '#06b6d4', subcategories: ['Combustível', 'Manutenção', 'Aplicativos'] },
-                { id: 'Lazer', icon: 'ph-game-controller', color: '#ec4899' },
-                { id: 'Saúde', icon: 'ph-heartbeat', color: '#ef4444' },
-                { id: 'Educação', icon: 'ph-graduation-cap', color: '#8b5cf6' },
-                { id: 'Outros', icon: 'ph-dots-three-circle', color: '#64748b' }
+                { id: 'Alimentação', icon: 'ph-fork-knife', color: '#f97316', subcategories: ['Almoço', 'Assinaturas', 'Jantar', 'Lanche', 'Outros', 'Supermercado'] },
+                { id: 'Cartões de crédito', icon: 'ph-credit-card', color: '#60a5fa', subcategories: ['Adiantamento fatura', 'Ajustes', 'Desconto por antecipação', 'Estornos', 'Outros'] },
+                { id: 'Educação', icon: 'ph-graduation-cap', color: '#8b5cf6', subcategories: ['Estudos', 'Outros', 'Taxas', 'Xerox'] },
+                { id: 'Investimentos', icon: 'ph-trend-up', color: '#3b82f6', subcategories: ['Bolsa De Valores', 'Outros'] },
+                { id: 'Lazer', icon: 'ph-game-controller', color: '#ec4899', subcategories: ['Assinaturas', 'Cinema', 'Forró', 'Outros', 'Parque', 'Teatro', 'Viagens'] },
+                { id: 'Moradia', icon: 'ph-house-line', color: '#6366f1', subcategories: ['Aluguel+Cond.+Seguros', 'Energia', 'Outros'] },
+                { id: 'Outros', icon: 'ph-dots-three-circle', color: '#64748b', subcategories: ['Ajustes', 'Others'] },
+                { id: 'Pagamentos E Contas', icon: 'ph-receipt', color: '#0ea5e9', subcategories: ['Boleto', 'Cartão De Crédito', 'Cartão De Débito', 'Outros', 'Pix'] },
+                { id: 'Saúde', icon: 'ph-heartbeat', color: '#ef4444', subcategories: ['Academia', 'Consulta', 'Outros', 'Plano De Saúde', 'Remédios'] },
+                { id: 'Serviços', icon: 'ph-wifi-high', color: '#38bdf8', subcategories: ['Assinaturas', 'Intranet', 'Música', 'Outros', 'Streaming'] },
+                { id: 'Transporte', icon: 'ph-car', color: '#06b6d4', subcategories: ['Aplicativos', 'Combustível', 'Estacionamento', 'Manutenção', 'Outros', 'Seguro'] }
             ],
             income: [
                 { id: 'Salário', icon: 'ph-briefcase', color: '#10b981' },
@@ -933,7 +937,26 @@
                 { id: 'Transferência', icon: 'ph-arrows-left-right', color: '#0ea5e9' }
             ]
         };
-        window.setFinflowCategories = value => { CATEGORIES = value || CATEGORIES; localStorage.setItem('finflow_categories_v1', JSON.stringify(CATEGORIES)); };
+        function mergeFinflowCategories(saved) {
+            const merged = {};
+            ['expense', 'income', 'transfer'].forEach(type => {
+                const existing = Array.isArray(saved?.[type]) ? saved[type] : [];
+                const defaults = CATEGORY_DEFAULTS[type] || [];
+                merged[type] = defaults.map(def => {
+                    const match = existing.find(item => String(item.id).trim().toLocaleLowerCase('pt-BR') === def.id.toLocaleLowerCase('pt-BR'));
+                    const subcategories = [...new Map([...(def.subcategories || []), ...(match?.subcategories || [])].map(name => [String(name).trim().toLocaleLowerCase('pt-BR'), String(name).trim()])).values()];
+                    return { ...def, ...(match || {}), subcategories };
+                });
+                existing.filter(item => !defaults.some(def => def.id.toLocaleLowerCase('pt-BR') === String(item.id).trim().toLocaleLowerCase('pt-BR')))
+                    .forEach(item => merged[type].push({ ...item, subcategories: Array.isArray(item.subcategories) ? item.subcategories : [] }));
+            });
+            return merged;
+        }
+        let CATEGORIES = mergeFinflowCategories(JSON.parse(localStorage.getItem('finflow_categories_v1') || 'null'));
+        localStorage.setItem('finflow_categories_v1', JSON.stringify(CATEGORIES));
+        window.mergeFinflowCategories = mergeFinflowCategories;
+        window.getFinflowCategories = () => CATEGORIES;
+        window.setFinflowCategories = value => { CATEGORIES = mergeFinflowCategories(value); localStorage.setItem('finflow_categories_v1', JSON.stringify(CATEGORIES)); };
 
         // Default Banks
         const DEFAULT_BANKS = [
@@ -3087,6 +3110,7 @@
                 data: {
                     banks,
                     transactions,
+                    categories: CATEGORIES,
                     monthlyBudget,
                     includeVaultsInTotal
                 }
@@ -3291,6 +3315,10 @@
                     }
                     if (typeof payload.includeVaultsInTotal === 'boolean') {
                         includeVaultsInTotal = payload.includeVaultsInTotal;
+                    }
+                    if (payload.categories && typeof payload.categories === 'object') {
+                        window.setFinflowCategories(payload.categories);
+                        if (window.persistFinflowState) window.persistFinflowState({ categories: CATEGORIES });
                     }
 
                     saveState();
