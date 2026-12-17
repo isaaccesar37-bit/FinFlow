@@ -1116,7 +1116,11 @@
         function bankLogoMarkup(bank, classes = 'h-10 w-10 rounded-xl', iconSize = 'text-lg') {
             const logoUrl = getInstitutionLogoUrl(bank);
             const logoSize = classes.includes('h-4 w-4') ? 'h-3 w-3' : 'h-8 w-8';
-            return `<span class="relative inline-flex shrink-0 items-center justify-center overflow-hidden ${classes} ${logoUrl ? '' : 'text-white'}" style="background-color:${logoUrl ? 'transparent' : (bank.color || '#64748b')}">${logoUrl ? `<i class="ph-bold ph-bank ${iconSize} hidden"></i><img src="${logoUrl}" alt="" loading="lazy" class="absolute inset-1 ${logoSize} object-contain" onerror="this.remove();this.parentElement.style.backgroundColor='${bank.color || '#64748b'}';this.parentElement.classList.add('text-white');this.parentElement.querySelector('i')?.classList.remove('hidden')">` : `<i class="ph-bold ph-bank ${iconSize}"></i>`}</span>`;
+            const iconClasses = classes.replace(/\brounded(?:-[a-z0-9-]+)?\b/g, 'rounded-full');
+            const icon = `<span class="relative inline-flex shrink-0 items-center justify-center overflow-hidden ${iconClasses} ${logoUrl ? '' : 'text-white'}" style="background-color:${logoUrl ? '#ffffff' : (bank.color || '#64748b')}">${logoUrl ? `<i class="ph-bold ph-bank ${iconSize} hidden"></i><img src="${logoUrl}" alt="" loading="lazy" class="absolute inset-1 ${logoSize} object-contain" onerror="this.remove();this.parentElement.style.backgroundColor='${bank.color || '#64748b'}';this.parentElement.classList.add('text-white');this.parentElement.querySelector('i')?.classList.remove('hidden')">` : `<i class="ph-bold ph-bank ${iconSize}"></i>`}</span>`;
+            return bank.id
+                ? `<button type="button" onclick="event.stopPropagation(); launchBankApp('${bank.id}')" aria-label="Abrir app ${bank.name}" title="Abrir app ${bank.name}" class="inline-flex shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">${icon}</button>`
+                : icon;
         }
 
         function launchBankApp(bankId) {
@@ -1814,7 +1818,7 @@
                         <div>
                             <div class="flex items-start justify-between gap-2">
                                 <div class="flex items-center gap-3">
-                                    <button type="button" onclick="event.stopPropagation(); launchBankApp('${bank.id}')" aria-label="Abrir app ${bank.name}" title="Abrir app ${bank.name}" class="shrink-0 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">${bankLogoMarkup(bank, 'h-10 w-10 rounded-xl shadow-sm')}</button>
+                                    ${bankLogoMarkup(bank, 'h-10 w-10 rounded-xl shadow-sm')}
                                     <div>
                                     <div class="flex items-center gap-1.5">
                                             <h3 class="text-sm font-bold text-slate-900 dark:text-white">${bank.name}</h3>
