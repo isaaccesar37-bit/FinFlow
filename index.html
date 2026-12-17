@@ -9,15 +9,16 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
     <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <!-- Phosphor Icons -->
-    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script defer src="https://unpkg.com/@phosphor-icons/web"></script>
     <!-- Chart.js for clean responsive charts -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
-        tailwind.config = {
+        window.tailwind = window.tailwind || {};
+        window.tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
@@ -179,14 +180,14 @@
             </div>
 
             <!-- Receitas -->
-            <div onclick="openIncomeExpenseModal('income')" role="button" tabindex="0" title="Ver receitas do período" class="col-span-1 md:col-span-6 lg:col-span-3 group cursor-pointer bg-white dark:bg-slate-900/90 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 border border-slate-200/70 dark:border-slate-800/80 hover:border-emerald-300 dark:hover:border-emerald-700/80 shadow-soft hover:shadow-md active:scale-[0.99] transition-all flex flex-col justify-between min-w-0">
-                <div class="flex items-center justify-between gap-1.5 mb-2.5 sm:mb-4">
-                    <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate">Receitas</span>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" id="income-eye-toggle" onclick="event.stopPropagation(); toggleIncomeAmountVisibility()" aria-label="Ocultar valores das receitas" title="Ocultar valores das receitas" class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-colors flex items-center justify-center">
+            <div onclick="openIncomeExpenseModal('income')" role="button" tabindex="0" title="Ver receitas do período" class="col-span-1 md:col-span-6 lg:col-span-3 group cursor-pointer bg-white dark:bg-slate-900/90 rounded-2xl sm:rounded-3xl p-2.5 sm:p-6 border border-slate-200/70 dark:border-slate-800/80 hover:border-emerald-300 dark:hover:border-emerald-700/80 shadow-soft hover:shadow-md active:scale-[0.99] transition-all flex flex-col justify-between min-w-0">
+                <div class="flex items-center justify-between gap-1 mb-2.5 sm:mb-4">
+                    <span class="min-w-0 flex-1 text-[10px] sm:text-xs font-semibold uppercase tracking-normal sm:tracking-wider text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate">Receitas</span>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" id="income-eye-toggle" onclick="event.stopPropagation(); toggleIncomeAmountVisibility()" aria-label="Ocultar valores das receitas" title="Ocultar valores das receitas" class="w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-colors flex items-center justify-center">
                             <i id="income-eye-icon" class="ph ph-eye text-base sm:text-lg"></i>
                         </button>
-                        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 group-hover:scale-105 transition-transform flex items-center justify-center">
+                        <div class="w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 group-hover:scale-105 transition-transform flex items-center justify-center">
                             <i class="ph-bold ph-trend-up text-base sm:text-lg"></i>
                         </div>
                     </div>
@@ -194,7 +195,7 @@
                 <div class="min-w-0">
                     <div id="total-income" class="text-base sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white tabular-nums truncate">R$ 0,00</div>
                     <div class="flex items-center justify-between gap-1 mt-1 sm:mt-1.5">
-                        <p class="text-[10px] sm:text-xs text-emerald-600 dark:text-emerald-400 font-medium truncate" id="income-count">
+                        <p class="text-[9px] sm:text-xs text-emerald-600 dark:text-emerald-400 font-medium truncate" id="income-count">
                             0 entradas registradas
                         </p>
                         <span class="hidden sm:flex text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 items-center gap-0.5 opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0">
@@ -205,7 +206,7 @@
             </div>
 
             <!-- Despesas -->
-            <div onclick="openIncomeExpenseModal('expense')" role="button" tabindex="0" title="Ver despesas do período" class="col-span-1 md:col-span-6 lg:col-span-3 group cursor-pointer bg-white dark:bg-slate-900/90 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 border border-slate-200/70 dark:border-slate-800/80 hover:border-rose-300 dark:hover:border-rose-700/80 shadow-soft hover:shadow-md active:scale-[0.99] transition-all flex flex-col justify-between min-w-0">
+            <div onclick="openIncomeExpenseModal('expense')" role="button" tabindex="0" title="Ver despesas do período" class="col-span-1 md:col-span-6 lg:col-span-3 group cursor-pointer bg-white dark:bg-slate-900/90 rounded-2xl sm:rounded-3xl p-2.5 sm:p-6 border border-slate-200/70 dark:border-slate-800/80 hover:border-rose-300 dark:hover:border-rose-700/80 shadow-soft hover:shadow-md active:scale-[0.99] transition-all flex flex-col justify-between min-w-0">
                 <div class="flex items-center justify-between gap-1.5 mb-2.5 sm:mb-4">
                     <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400 group-hover:text-rose-600 dark:group-hover:text-rose-400 transition-colors truncate">Despesas</span>
                     <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 group-hover:scale-105 transition-transform flex items-center justify-center shrink-0">
@@ -227,8 +228,8 @@
         </section>
 
         <section id="monthly-forecast" class="mb-4 rounded-2xl border border-indigo-200/70 dark:border-indigo-500/20 bg-indigo-50/70 dark:bg-indigo-500/10 px-4 py-3 flex items-center justify-between gap-3">
-            <div><p class="text-[10px] uppercase tracking-wide font-semibold text-indigo-600 dark:text-indigo-300">Previsão de saldo no fim do mês</p><p id="forecast-month-label" class="text-xs text-slate-500 dark:text-slate-400"></p></div>
-            <strong id="estimated-balance" class="text-lg font-bold tabular-nums text-slate-900 dark:text-white">R$ 0,00</strong>
+            <div class="min-w-0 flex-1"><p class="text-[10px] uppercase tracking-wide font-semibold text-indigo-600 dark:text-indigo-300">Previsão de saldo no fim do mês</p><p id="forecast-month-label" class="text-xs text-slate-500 dark:text-slate-400"></p></div>
+            <strong id="estimated-balance" class="shrink-0 whitespace-nowrap text-right text-lg font-bold tabular-nums text-slate-900 dark:text-white">R$ 0,00</strong>
         </section>
         <section id="pending-section" class="hidden mb-7 rounded-3xl border border-amber-200/80 dark:border-amber-500/20 bg-white dark:bg-slate-900/90 p-4 sm:p-5 shadow-soft">
             <div class="flex min-h-44 flex-col items-center justify-center text-center py-4">
@@ -1307,6 +1308,48 @@
             return estimate;
         }
 
+        function estimateBankBalanceForMonth(bank, month) {
+            if (!bank) return 0;
+            let estimate = getBankCurrentBalance(bank);
+            const lastDay = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
+            const endOfMonth = `${month}-${String(lastDay).padStart(2, '0')}`;
+            if (month < TODAY_STR.slice(0, 7)) {
+                transactions.forEach(tx => {
+                    if (!tx.date || tx.date <= endOfMonth || tx.date > TODAY_STR) return;
+                    const wasIncludedInBalance = !tx.id.startsWith('tx_') && (tx.status !== 'pending' || (tx.type === 'expense' && (tx.paymentMethod || 'account') === 'account' && tx.isFixed !== true && tx.date <= TODAY_STR));
+                    if (!wasIncludedInBalance) return;
+                    if (tx.type === 'transfer') {
+                        if (tx.bankId === bank.id) estimate += tx.amount;
+                        if (tx.toBankId === bank.id) estimate -= tx.amount;
+                    } else if (tx.bankId === bank.id && tx.type === 'income') estimate -= tx.amount;
+                    else if (tx.bankId === bank.id && tx.type === 'expense' && (tx.paymentMethod || 'account') === 'account') estimate += tx.amount;
+                });
+                Object.values(bank.cardPaidInvoices || {}).forEach(payment => {
+                    const paidAt = typeof payment === 'object' ? payment.paidAt : null;
+                    if (paidAt && paidAt > endOfMonth) estimate += typeof payment === 'number' ? payment : Number(payment.amount) || 0;
+                });
+                return estimate;
+            }
+            transactions.forEach(tx => {
+                if (!tx.date || tx.date > endOfMonth || tx.status === 'completed' || (tx.date <= TODAY_STR && tx.status !== 'pending')) return;
+                if (tx.paymentMethod === 'credit') return;
+                if (tx.type === 'income' && tx.bankId === bank.id) estimate += tx.amount;
+                if (tx.type === 'expense' && tx.bankId === bank.id) estimate -= tx.amount;
+                if (tx.type === 'transfer') {
+                    if (tx.bankId === bank.id) estimate -= tx.amount;
+                    if (tx.toBankId === bank.id) estimate += tx.amount;
+                }
+            });
+            if (bank.hasCreditCard) {
+                const invoiceMonths = new Set(transactions.filter(tx => tx.bankId === bank.id && tx.paymentMethod === 'credit').map(tx => getCardBillingMonth(tx, bank)));
+                Object.keys(bank.cardInvoiceAdjustments || {}).forEach(invoiceMonth => invoiceMonths.add(invoiceMonth));
+                invoiceMonths.forEach(invoiceMonth => {
+                    if (invoiceMonth <= month) estimate -= getCardInvoiceOutstanding(bank, invoiceMonth);
+                });
+            }
+            return estimate;
+        }
+
         function completePendingTransaction(id) {
             const tx = transactions.find(item => item.id === id);
             if (!tx) return;
@@ -1636,14 +1679,18 @@
                 getBankCurrentBalance(b) - getBankCurrentBalance(a) || a.name.localeCompare(b.name, 'pt-BR')
             );
             grid.innerHTML = orderedBanks.map(bank => {
-                const currentBalance = getBankCurrentBalance(bank);
+                const selectedMonth = getCardReferenceMonth();
+                const isFutureProjection = selectedMonth > TODAY_STR.slice(0, 7);
+                const isHistoricalMonth = selectedMonth < TODAY_STR.slice(0, 7);
+                const currentBalance = isFutureProjection || isHistoricalMonth ? estimateBankBalanceForMonth(bank, selectedMonth) : getBankCurrentBalance(bank);
                 const vaultsTotal = getBankVaultsTotal(bank);
                 const vaultsCount = (bank.vaults || []).length;
-                const invoiceMonth = getActiveCardInvoiceMonth(bank);
+                const invoiceMonth = selectedMonth;
                 const cardStats = getBankCreditStats(bank, invoiceMonth);
                 const invoiceClosed = isCardInvoiceClosed(bank, invoiceMonth);
-                const limitPct = bank.hasCreditCard && cardStats.personalLimit > 0
-                    ? Math.min(Math.round((cardStats.totalUsed / cardStats.personalLimit) * 100), 100)
+                const liveCardStats = bank.hasCreditCard ? getBankCreditStats(bank, getActiveCardInvoiceMonth(bank)) : cardStats;
+                const limitPct = bank.hasCreditCard && liveCardStats.personalLimit > 0
+                    ? Math.min(Math.round((liveCardStats.totalUsed / liveCardStats.personalLimit) * 100), 100)
                     : 0;
 
                 // Reservas summary block inside bank card
@@ -1682,7 +1729,7 @@
                             <span class="min-w-0 font-medium text-xs text-purple-600 dark:text-purple-400 flex items-center gap-1">
                                 <i class="ph-bold ph-credit-card shrink-0"></i><span>Cartão de crédito</span>
                             </span>
-                            <span class="row-span-2 text-right text-[10px] leading-tight text-slate-500 dark:text-slate-400">Disponível<br><strong class="whitespace-nowrap text-xs text-slate-700 dark:text-slate-200">${formatCurrency(cardStats.personalAvailable)}</strong></span>
+                            <span class="row-span-2 text-right text-[10px] leading-tight text-slate-500 dark:text-slate-400">Disponível<br><strong class="whitespace-nowrap text-xs text-slate-700 dark:text-slate-200">${formatCurrency(liveCardStats.personalAvailable)}</strong></span>
                             <span class="text-[10px] leading-tight text-slate-500 dark:text-slate-400">Fecha dia ${bank.closingDay || Math.max(1, (bank.dueDay || 10) - 5)} <span class="px-0.5">·</span> vence dia ${bank.dueDay || 10}</span>
                         </div>
                         <div class="grid grid-cols-2 gap-2 text-[10px] text-slate-500 dark:text-slate-400"><span class="min-w-0">Limite total<br><strong class="whitespace-nowrap text-slate-700 dark:text-slate-200">${formatCurrency(bank.creditLimit || 0)}</strong></span><span class="min-w-0 text-right">Meu limite<br><strong class="whitespace-nowrap text-slate-700 dark:text-slate-200">${formatCurrency(cardStats.personalLimit)}</strong></span></div>
@@ -1732,7 +1779,7 @@
                                 </div>
                             </div>
                             <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-baseline justify-between">
-                                <span class="text-xs text-slate-400">Saldo livre em conta</span>
+                                <span class="text-xs text-slate-400">${isFutureProjection ? 'Saldo previsto' : isHistoricalMonth ? 'Saldo no fim do mês' : 'Saldo livre em conta'}</span>
                                 <span class="text-base font-bold ${currentBalance >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'}">${formatCurrency(currentBalance)}</span>
                             </div>
                         </div>
@@ -1954,6 +2001,14 @@
             const canvas = document.getElementById('categoryChart');
             const emptyMsg = document.getElementById('empty-chart-msg');
             const topCard = document.getElementById('top-category-card');
+
+            if (typeof Chart === 'undefined') {
+                canvas.classList.add('hidden');
+                emptyMsg.classList.remove('hidden');
+                emptyMsg.textContent = 'Gráfico indisponível sem conexão.';
+                topCard.classList.add('hidden');
+                return;
+            }
 
             if (!expenses.length) {
                 canvas.classList.add('hidden');
@@ -3275,16 +3330,25 @@
     </script>
     <script>
       setTimeout(() => {
-        const hasOfflineAccount = localStorage.getItem('finflow_migrated_uid_v1') && localStorage.getItem('finflow_banks_v6');
-        if (hasOfflineAccount && document.getElementById('app-loading') && !document.getElementById('app-loading').classList.contains('hidden')) {
-          document.getElementById('app-loading').classList.add('hidden');
-          document.getElementById('app-loading').classList.remove('flex');
-          document.getElementById('auth-screen').classList.add('hidden');
-          document.getElementById('auth-screen').classList.remove('flex');
-          renderApp();
-          showToast('Modo offline: exibindo os últimos dados salvos neste dispositivo.');
+        const loading = document.getElementById('app-loading');
+        const auth = document.getElementById('auth-screen');
+        if (!loading || loading.classList.contains('hidden')) return;
+        let hasLocalData = false;
+        try {
+          hasLocalData = !!(localStorage.getItem('finflow_banks_v6') || localStorage.getItem('finflow_tx_v6'));
+        } catch (error) { console.warn('Não foi possível ler os dados locais.', error); }
+        loading.classList.add('hidden');
+        loading.classList.remove('flex');
+        if (hasLocalData) {
+          auth.classList.add('hidden');
+          auth.classList.remove('flex');
+          try { renderApp(); } catch (error) { console.error('Falha ao abrir os dados locais.', error); }
+          showToast('Sem conexão com a nuvem: exibindo os últimos dados salvos neste dispositivo.');
+        } else {
+          auth.classList.remove('hidden');
+          auth.classList.add('flex');
         }
-      }, 4500);
+      }, 5000);
     </script>
     <script type="module" src="firebase-auth.js"></script>
     <script>
