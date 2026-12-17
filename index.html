@@ -1119,6 +1119,37 @@
             return `<span class="relative inline-flex shrink-0 items-center justify-center overflow-hidden ${classes} ${logoUrl ? '' : 'text-white'}" style="background-color:${logoUrl ? 'transparent' : (bank.color || '#64748b')}">${logoUrl ? `<i class="ph-bold ph-bank ${iconSize} hidden"></i><img src="${logoUrl}" alt="" loading="lazy" class="absolute inset-1 ${logoSize} object-contain" onerror="this.remove();this.parentElement.style.backgroundColor='${bank.color || '#64748b'}';this.parentElement.classList.add('text-white');this.parentElement.querySelector('i')?.classList.remove('hidden')">` : `<i class="ph-bold ph-bank ${iconSize}"></i>`}</span>`;
         }
 
+        function launchBankApp(bankId) {
+            const bank = banks.find(item => item.id === bankId);
+            if (!bank) return;
+            const name = (bank.name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            const apps = [
+                { match: /nubank|nu pagamentos|^nu$/, packageId: 'com.nu.production' },
+                { match: /mercado\s*pago|mercadopago/, packageId: 'com.mercadopago.wallet' },
+                { match: /banco do brasil|^bb$/, packageId: 'br.com.bb.android' },
+                { match: /caixa/, packageId: 'br.gov.caixa.superapp' },
+                { match: /itau/, packageId: 'com.itau' },
+                { match: /banco inter|^inter$/, packageId: 'br.com.intermedium' },
+                { match: /santander/, packageId: 'com.santander.app' },
+                { match: /bradesco/, packageId: 'com.bradesco' }
+            ];
+            const app = apps.find(item => item.match.test(name));
+            if (!app) {
+                showToast(`Atalho do app ${bank.name} ainda não está disponível.`);
+                return;
+            }
+            const playUrl = `https://play.google.com/store/apps/details?id=${app.packageId}`;
+            if (/android/i.test(navigator.userAgent)) {
+                const fallback = encodeURIComponent(playUrl);
+                window.location.href = `intent://launch/#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${app.packageId};S.browser_fallback_url=${fallback};end`;
+                return;
+            }
+            const fallbackUrl = /iphone|ipad|ipod/i.test(navigator.userAgent)
+                ? `https://apps.apple.com/br/search?term=${encodeURIComponent(bank.name)}`
+                : playUrl;
+            window.open(fallbackUrl, '_blank', 'noopener');
+        }
+
         function renderBankDirectory() {
             const list = document.getElementById('bank-directory-list');
             if (!list) return;
@@ -1783,7 +1814,7 @@
                         <div>
                             <div class="flex items-start justify-between gap-2">
                                 <div class="flex items-center gap-3">
-                                    ${bankLogoMarkup(bank, 'h-10 w-10 rounded-xl shadow-sm')}
+                                    <button type="button" onclick="event.stopPropagation(); launchBankApp('${bank.id}')" aria-label="Abrir app ${bank.name}" title="Abrir app ${bank.name}" class="shrink-0 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">${bankLogoMarkup(bank, 'h-10 w-10 rounded-xl shadow-sm')}</button>
                                     <div>
                                     <div class="flex items-center gap-1.5">
                                             <h3 class="text-sm font-bold text-slate-900 dark:text-white">${bank.name}</h3>
