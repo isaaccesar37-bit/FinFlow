@@ -971,7 +971,6 @@
         // Amounts that support privacy toggles always start hidden on a fresh app open.
         let hideReserveAmounts = true;
         let hideIncomeAmounts = true;
-        let hideBankAmounts = true;
         let chartInstance = null;
         // Shared with the Firebase module so cloud data replaces this page's state.
         Object.defineProperties(window, {
@@ -1148,12 +1147,6 @@
         }
         function reserveAmountText(value) { return hideReserveAmounts ? '••••••' : formatCurrency(value); }
 
-        function bankAmountText(value) { return hideBankAmounts ? '••••••' : formatCurrency(value); }
-
-        function toggleBankAmountVisibility() {
-            hideBankAmounts = !hideBankAmounts;
-            renderBanks();
-        }
 
         function toggleIncomeAmountVisibility() {
             hideIncomeAmounts = !hideIncomeAmounts;
@@ -1673,21 +1666,21 @@
                             <span class="min-w-0 font-medium text-xs text-purple-600 dark:text-purple-400 flex items-center gap-1">
                                 <i class="ph-bold ph-credit-card shrink-0"></i><span>Cartão de crédito</span>
                             </span>
-                            <span class="row-span-2 text-right text-[10px] leading-tight text-slate-500 dark:text-slate-400">Disponível<br><strong class="whitespace-nowrap text-xs text-slate-700 dark:text-slate-200">${bankAmountText(cardStats.personalAvailable)}</strong></span>
+                            <span class="row-span-2 text-right text-[10px] leading-tight text-slate-500 dark:text-slate-400">Disponível<br><strong class="whitespace-nowrap text-xs text-slate-700 dark:text-slate-200">${formatCurrency(cardStats.personalAvailable)}</strong></span>
                             <span class="text-[10px] leading-tight text-slate-500 dark:text-slate-400">Fecha dia ${bank.closingDay || Math.max(1, (bank.dueDay || 10) - 5)} <span class="px-0.5">·</span> vence dia ${bank.dueDay || 10}</span>
                         </div>
-                        <div class="grid grid-cols-2 gap-2 text-[10px] text-slate-500 dark:text-slate-400"><span class="min-w-0">Limite total<br><strong class="whitespace-nowrap text-slate-700 dark:text-slate-200">${bankAmountText(bank.creditLimit || 0)}</strong></span><span class="min-w-0 text-right">Meu limite<br><strong class="whitespace-nowrap text-slate-700 dark:text-slate-200">${bankAmountText(cardStats.personalLimit)}</strong></span></div>
+                        <div class="grid grid-cols-2 gap-2 text-[10px] text-slate-500 dark:text-slate-400"><span class="min-w-0">Limite total<br><strong class="whitespace-nowrap text-slate-700 dark:text-slate-200">${formatCurrency(bank.creditLimit || 0)}</strong></span><span class="min-w-0 text-right">Meu limite<br><strong class="whitespace-nowrap text-slate-700 dark:text-slate-200">${formatCurrency(cardStats.personalLimit)}</strong></span></div>
                         <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                            <div class="h-full bg-purple-500 rounded-full transition-all duration-300" style="width: ${hideBankAmounts ? 0 : limitPct}%"></div>
+                            <div class="h-full bg-purple-500 rounded-full transition-all duration-300" style="width: ${limitPct}%"></div>
                         </div>
                         <div class="grid grid-cols-2 gap-2 text-[11px]">
                             <div class="bg-slate-50 dark:bg-slate-800/60 px-2.5 py-1.5 rounded-lg">
                                 <span class="text-slate-400 block">Fatura ${formatInvoiceMonth(invoiceMonth)}</span>
-                                <span class="font-semibold text-slate-800 dark:text-slate-200">${bankAmountText(cardStats.currentInvoice)}</span>
+                                <span class="font-semibold text-slate-800 dark:text-slate-200">${formatCurrency(cardStats.currentInvoice)}</span>
                             </div>
                             <div class="bg-slate-50 dark:bg-slate-800/60 px-2.5 py-1.5 rounded-lg">
                                 <span class="text-slate-400 block">Lanç. Futuros</span>
-                                <span class="font-semibold text-amber-600 dark:text-amber-400">${bankAmountText(cardStats.futureTotal)}</span>
+                                <span class="font-semibold text-amber-600 dark:text-amber-400">${formatCurrency(cardStats.futureTotal)}</span>
                             </div>
                         </div>
                         <div class="flex items-center justify-between gap-2">
@@ -1711,9 +1704,6 @@
                                     </div>
                                 </div>
                                 <div class="flex items-center gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity" onclick="event.stopPropagation()">
-                                    <button type="button" onclick="toggleBankAmountVisibility()" aria-label="${hideBankAmounts ? 'Exibir valores das contas e cartões' : 'Ocultar valores das contas e cartões'}" title="${hideBankAmounts ? 'Exibir valores' : 'Ocultar valores'}" class="p-1.5 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-slate-100 dark:hover:bg-slate-800">
-                                        <i class="ph ${hideBankAmounts ? 'ph-eye-slash' : 'ph-eye'} text-sm"></i>
-                                    </button>
                                     <button onclick="openBalanceAdjustmentModal('${bank.id}', 'account')" title="Ajustar saldo da conta" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10">
                                         <i class="ph ph-arrows-counter-clockwise text-sm"></i>
                                     </button>
@@ -1727,7 +1717,7 @@
                             </div>
                             <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-baseline justify-between">
                                 <span class="text-xs text-slate-400">Saldo livre em conta</span>
-                                <span class="text-base font-bold ${currentBalance >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'}">${bankAmountText(currentBalance)}</span>
+                                <span class="text-base font-bold ${currentBalance >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'}">${formatCurrency(currentBalance)}</span>
                             </div>
                         </div>
                         ${vaultsSection}
