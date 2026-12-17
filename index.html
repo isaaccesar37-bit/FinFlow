@@ -1339,9 +1339,9 @@
         }
 
         // Calculate Credit Card stats for a bank (current invoice vs future installments)
-        function getBankCreditStats(bank) {
+        function getBankCreditStats(bank, referenceMonth = getCardReferenceMonth()) {
             if (!bank.hasCreditCard) return { currentInvoice: 0, futureTotal: 0, totalUsed: 0, available: 0, personalLimit: 0, personalAvailable: 0 };
-            const refMonth = getCardReferenceMonth();
+            const refMonth = referenceMonth;
 
             const currentInvoice = getCardInvoiceOutstanding(bank, refMonth);
             const invoiceMonths = new Set(transactions.filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit').map(tx => getCardBillingMonth(tx, bank)));
@@ -1363,6 +1363,10 @@
             return document.getElementById('month-filter')?.value || TODAY_STR.slice(0, 7);
         }
 
+        function getActiveCardInvoiceMonth(bank) {
+            return getCardBillingMonth({ date: TODAY_STR }, bank);
+        }
+
         function isCardInvoiceClosed(bank, month) {
             const currentMonth = TODAY_STR.slice(0, 7);
             if (month < currentMonth) return true;
@@ -1378,10 +1382,11 @@
             document.getElementById('card-invoice-title').textContent = `Fatura • ${bank.name}`;
             const months = new Set(transactions.filter(tx => tx.bankId === bankId && tx.type === 'expense' && tx.paymentMethod === 'credit').map(tx => getCardBillingMonth(tx, bank)));
             Object.keys(bank.cardInvoiceAdjustments || {}).forEach(month => months.add(month));
-            months.add(getCardReferenceMonth());
+            const activeInvoiceMonth = getActiveCardInvoiceMonth(bank);
+            months.add(activeInvoiceMonth);
             const monthSelect = document.getElementById('card-invoice-month');
             monthSelect.innerHTML = [...months].sort().reverse().map(month => `<option value="${month}">${formatInvoiceMonth(month)}</option>`).join('');
-            monthSelect.value = getCardReferenceMonth();
+            monthSelect.value = activeInvoiceMonth;
             renderCardInvoiceDetails();
             const modal = document.getElementById('card-invoice-modal');
             modal.classList.remove('hidden');
@@ -1609,8 +1614,8 @@
                 const currentBalance = getBankCurrentBalance(bank);
                 const vaultsTotal = getBankVaultsTotal(bank);
                 const vaultsCount = (bank.vaults || []).length;
-                const cardStats = getBankCreditStats(bank);
-                const invoiceMonth = getCardReferenceMonth();
+                const invoiceMonth = getActiveCardInvoiceMonth(bank);
+                const cardStats = getBankCreditStats(bank, invoiceMonth);
                 const invoiceClosed = isCardInvoiceClosed(bank, invoiceMonth);
                 const limitPct = bank.hasCreditCard && cardStats.personalLimit > 0
                     ? Math.min(Math.round((cardStats.totalUsed / cardStats.personalLimit) * 100), 100)
