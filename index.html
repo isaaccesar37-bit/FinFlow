@@ -1185,8 +1185,17 @@
         }
 
         function getCardBillingMonth(tx, bank) {
+            // Consolidated statement entries from the previous app used the due date
+            // as their transaction date (e.g. "Mercado Pago" on the 7th). Keep those
+            // entries in the statement month instead of treating them as purchases
+            // made after the closing date. New entries can also carry an explicit month.
+            if (tx.invoiceMonth && /^\d{4}-\d{2}$/.test(tx.invoiceMonth)) return tx.invoiceMonth;
             const [year, month, day] = (tx.date || '').split('-').map(Number);
             if (!year || !month || !day) return (tx.date || '').slice(0, 7);
+            const dueDay = Number(bank.dueDay) || 10;
+            if (String(tx.desc || '').trim().toLocaleLowerCase() === String(bank.name || '').trim().toLocaleLowerCase() && day === dueDay) {
+                return `${year}-${String(month).padStart(2, '0')}`;
+            }
             const closeDay = Number(bank.closingDay) || Math.max(1, (Number(bank.dueDay) || 10) - 5);
             const date = new Date(year, month - 1 + (day >= closeDay ? 1 : 0), 1);
             return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
@@ -2912,6 +2921,34 @@
                         renderApp();
                         closeSettingsModal();
                         showToast(`${updated} saldo${updated === 1 ? '' : 's'} atualizado${updated === 1 ? '' : 's'}${unmatched ? ` • ${unmatched} conta${unmatched === 1 ? '' : 's'} não encontrada${unmatched === 1 ? '' : 's'}` : ''}.`);
+                        return;
+                    }
+
+                    if ((parsed?.type === 'card-invoice-update' || payload?.type === 'card-invoice-update') && Array.isArray(payload?.invoices)) {
+                        const normalizeAccountName = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                        let updated = 0;
+                        let unmatched = 0;
+                        payload.invoices.forEach(entry => {
+                            const total = Number(entry.total);
+                            if (!entry.accountName || !/^\d{4}-\d{2}$/.test(entry.invoiceMonth || '') || !Number.isFinite(total) || total < 0) { unmatched++; return; }
+                            const accountName = normalizeAccountName(entry.accountName);
+                            const bank = banks.find(item => normalizeAccountName(item.name) === accountName && item.hasCreditCard);
+                            if (!bank) { unmatched++; return; }
+                            const purchases = transactions
+                                .filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit' && getCardBillingMonth(tx, bank) === entry.invoiceMonth)
+                                .reduce((sum, tx) => sum + tx.amount, 0);
+                            bank.cardInvoiceAdjustments ||= {};
+                            bank.cardInvoiceAdjustments[entry.invoiceMonth] = total - purchases;
+                            updated++;
+                        });
+                        if (!updated) {
+                            showToast('Nenhuma fatura do arquivo corresponde aos cartões cadastrados.', 'error');
+                            return;
+                        }
+                        saveState();
+                        renderApp();
+                        closeSettingsModal();
+                        showToast(`${updated} fatura${updated === 1 ? '' : 's'} atualizada${updated === 1 ? '' : 's'}${unmatched ? ` • ${unmatched} registro${unmatched === 1 ? '' : 's'} ignorado${unmatched === 1 ? '' : 's'}` : ''}.`);
                         return;
                     }
 
