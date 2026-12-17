@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
     <!-- Tailwind CSS -->
-    <script defer src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <!-- Phosphor Icons -->
@@ -19,7 +19,7 @@
     <script>
         window.tailwind = window.tailwind || {};
         window.tailwind.config = {
-            darkMode: 'class',
+            darkMode: 'selector',
             theme: {
                 extend: {
                     fontFamily: {
@@ -1655,24 +1655,25 @@
         function initTheme() {
             const savedTheme = localStorage.getItem('finflow_theme');
             const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
-                document.documentElement.classList.add('dark');
-                const iconClass = 'ph ph-sun text-lg text-amber-400';
-                const desktopIcon = document.getElementById('theme-icon');
-                const mobileIcon = document.getElementById('theme-icon-mobile');
-                if (desktopIcon) desktopIcon.className = iconClass;
-                if (mobileIcon) mobileIcon.className = iconClass;
-            }
+            const isDark = savedTheme === 'dark' || (!savedTheme && prefersDark);
+            document.documentElement.classList.toggle('dark', isDark);
+            updateThemeControls(isDark);
+        }
+
+        function updateThemeControls(isDark) {
+            const iconClass = isDark ? 'ph ph-sun text-lg text-amber-400' : 'ph ph-moon text-lg';
+            const desktopIcon = document.getElementById('theme-icon');
+            const mobileIcon = document.getElementById('theme-icon-mobile');
+            const themeColor = document.querySelector('meta[name="theme-color"]');
+            if (desktopIcon) desktopIcon.className = iconClass;
+            if (mobileIcon) mobileIcon.className = iconClass;
+            if (themeColor) themeColor.content = isDark ? '#090d16' : '#f6f8fc';
         }
 
         function toggleTheme() {
             const isDark = document.documentElement.classList.toggle('dark');
             localStorage.setItem('finflow_theme', isDark ? 'dark' : 'light');
-            const iconClass = isDark ? 'ph ph-sun text-lg text-amber-400' : 'ph ph-moon text-lg';
-            const desktopIcon = document.getElementById('theme-icon');
-            const mobileIcon = document.getElementById('theme-icon-mobile');
-            if (desktopIcon) desktopIcon.className = iconClass;
-            if (mobileIcon) mobileIcon.className = iconClass;
+            updateThemeControls(isDark);
             renderChart();
         }
 
