@@ -596,9 +596,14 @@
                 <div class="min-w-0 flex-1"><h3 id="card-invoice-title" class="text-lg font-bold text-slate-900 dark:text-white">Fatura do cartão</h3><p id="card-invoice-summary" class="mt-1 text-sm text-slate-500 dark:text-slate-400"></p></div>
                 <button type="button" onclick="closeCardInvoiceModal()" aria-label="Fechar" class="shrink-0 p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x text-lg"></i></button>
             </div>
-            <div class="mb-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <select id="card-invoice-month" onchange="renderCardInvoiceDetails()" aria-label="Mês da fatura" class="min-w-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm"></select>
-                <div class="flex items-center justify-between gap-2 rounded-xl bg-purple-50 dark:bg-purple-500/10 px-3 py-2"><span class="text-xs text-purple-700 dark:text-purple-300">Total da fatura</span><strong id="card-invoice-total" class="whitespace-nowrap text-sm text-purple-800 dark:text-purple-200"></strong></div>
+            <div class="mb-3 flex flex-col gap-3">
+                <div class="relative flex items-center justify-center px-12">
+                    <button type="button" onclick="navigateCardInvoiceMonth(-1)" aria-label="Mês anterior" class="absolute left-0 grid h-10 w-10 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"><i class="ph ph-caret-left text-xl"></i></button>
+                    <span id="card-invoice-month-label" class="text-center text-base font-semibold text-slate-900 dark:text-white"></span>
+                    <button type="button" onclick="navigateCardInvoiceMonth(1)" aria-label="Próximo mês" class="absolute right-0 grid h-10 w-10 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"><i class="ph ph-caret-right text-xl"></i></button>
+                </div>
+                <select id="card-invoice-month" aria-hidden="true" tabindex="-1" class="hidden"></select>
+                <div class="flex items-center justify-between gap-2 rounded-xl bg-purple-50 dark:bg-purple-500/10 px-3 py-2.5"><span class="text-xs text-purple-700 dark:text-purple-300">Total da fatura</span><strong id="card-invoice-total" class="whitespace-nowrap text-sm text-purple-800 dark:text-purple-200"></strong></div>
             </div>
             <div id="card-invoice-list" class="min-h-24 flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60 pr-1"></div>
             <div class="mt-4 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 border-t border-slate-100 dark:border-slate-800 pt-4">
@@ -963,8 +968,9 @@
         let transactions = JSON.parse(localStorage.getItem('finflow_tx_v6')) || DEFAULT_TRANSACTIONS;
         let monthlyBudget = parseFloat(localStorage.getItem('finflow_budget_v6')) || 4500;
         let includeVaultsInTotal = localStorage.getItem('finflow_include_vaults_v6') === 'true';
-        let hideReserveAmounts = localStorage.getItem('finflow_hide_reserve_amounts') !== 'false';
-        let hideIncomeAmounts = localStorage.getItem('finflow_hide_income_amounts') === 'true';
+        // Amounts that support privacy toggles always start hidden on a fresh app open.
+        let hideReserveAmounts = true;
+        let hideIncomeAmounts = true;
         let chartInstance = null;
         // Shared with the Firebase module so cloud data replaces this page's state.
         Object.defineProperties(window, {
@@ -1399,17 +1405,36 @@
             if (!bank) return;
             document.getElementById('card-invoice-bank-id').value = bankId;
             document.getElementById('card-invoice-title').textContent = `Fatura • ${bank.name}`;
-            const months = new Set(transactions.filter(tx => tx.bankId === bankId && tx.type === 'expense' && tx.paymentMethod === 'credit').map(tx => getCardBillingMonth(tx, bank)));
+            const months = new Set(transactions.filter(tx => tx.bankId === bankId && tx.paymentMethod === 'credit').map(tx => getCardBillingMonth(tx, bank)));
             Object.keys(bank.cardInvoiceAdjustments || {}).forEach(month => months.add(month));
             const activeInvoiceMonth = getActiveCardInvoiceMonth(bank);
             months.add(activeInvoiceMonth);
+            const sortedMonths = [...months].sort();
+            const first = sortedMonths[0];
+            const last = sortedMonths[sortedMonths.length - 1];
+            const continuousMonths = [];
+            const cursor = new Date(`${first}-01T12:00:00`);
+            const end = new Date(`${last}-01T12:00:00`);
+            while (cursor <= end) {
+                continuousMonths.push(`${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}`);
+                cursor.setMonth(cursor.getMonth() + 1);
+            }
             const monthSelect = document.getElementById('card-invoice-month');
-            monthSelect.innerHTML = [...months].sort().reverse().map(month => `<option value="${month}">${formatInvoiceMonth(month)}</option>`).join('');
+            monthSelect.innerHTML = continuousMonths.map(month => `<option value="${month}">${formatInvoiceMonth(month)}</option>`).join('');
             monthSelect.value = activeInvoiceMonth;
             renderCardInvoiceDetails();
             const modal = document.getElementById('card-invoice-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+        }
+
+        function navigateCardInvoiceMonth(direction) {
+            const monthSelect = document.getElementById('card-invoice-month');
+            const currentIndex = monthSelect.selectedIndex;
+            const nextIndex = currentIndex + direction;
+            if (nextIndex < 0 || nextIndex >= monthSelect.options.length) return;
+            monthSelect.selectedIndex = nextIndex;
+            renderCardInvoiceDetails();
         }
 
         function closeCardInvoiceModal() {
@@ -1428,6 +1453,7 @@
             const outstanding = getCardInvoiceOutstanding(bank, month);
             const adjustment = Number(bank.cardInvoiceAdjustments?.[month]) || 0;
             const status = isCardInvoiceClosed(bank, month) ? 'Fechada' : 'Aberta';
+            document.getElementById('card-invoice-month-label').textContent = formatInvoiceMonth(month);
             document.getElementById('card-invoice-summary').textContent = `${entries.length} lançamento${entries.length === 1 ? '' : 's'} • ${status}${paidAmount > 0 ? ` • ${formatCurrency(outstanding)} pendente` : ''}`;
             document.getElementById('card-invoice-total').textContent = formatCurrency(total);
             const rows = entries.map(tx => `<div class="flex items-start justify-between gap-3 py-3"><div class="min-w-0"><p class="break-words text-sm font-semibold text-slate-900 dark:text-white">${tx.desc}</p><p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Compra em ${formatDate(tx.date)}${tx.category ? ` • ${tx.category}` : ''}</p></div><strong class="shrink-0 whitespace-nowrap text-sm tabular-nums text-slate-800 dark:text-slate-200">${formatCurrency(tx.amount)}</strong></div>`);
