@@ -43,7 +43,26 @@
         }
     </script>
     <style>
+        @property --theme-reveal-radius {
+            syntax: '<length>';
+            inherits: false;
+            initial-value: 0px;
+        }
         .tabular-nums { font-variant-numeric: tabular-nums; }
+        body { transition: background-color 160ms ease-out, color 160ms ease-out; }
+        ::view-transition-old(root) { animation: none; }
+        ::view-transition-new(root) {
+            animation: finflow-theme-gradient-reveal 900ms cubic-bezier(.45, 0, .55, 1) both;
+            mask-image: radial-gradient(circle at var(--theme-x, 50vw) var(--theme-y, 50vh), #000 0, #000 var(--theme-reveal-radius), transparent calc(var(--theme-reveal-radius) + 96px));
+            mask-repeat: no-repeat;
+        }
+        @keyframes finflow-theme-gradient-reveal {
+            from { --theme-reveal-radius: 0px; }
+            to { --theme-reveal-radius: 200vmax; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            ::view-transition-new(root) { animation-duration: 1ms; }
+        }
         /* Custom subtle scrollbar */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
@@ -51,7 +70,7 @@
         ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.5); }
     </style>
 </head>
-<body class="bg-[#f6f8fc] text-slate-800 dark:bg-[#090d16] dark:text-slate-100 font-sans antialiased transition-colors duration-200 selection:bg-brand-500 selection:text-white overflow-x-hidden pb-24 sm:pb-10">
+<body class="bg-[#f6f8fc] text-slate-800 dark:bg-[#090d16] dark:text-slate-100 font-sans antialiased selection:bg-brand-500 selection:text-white overflow-x-hidden pb-24 sm:pb-10">
 
     <section id="auth-screen" class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-950 p-4">
       <div class="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl">
@@ -104,7 +123,7 @@
                 </div>
 
                 <!-- Mobile Quick Theme Toggle -->
-                <button onclick="toggleTheme()" aria-label="Alternar tema" class="sm:hidden p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 active:scale-95 transition-transform">
+                <button onclick="toggleTheme(event)" aria-label="Alternar tema" class="sm:hidden p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 active:scale-95 transition-transform">
                     <i id="theme-icon-mobile" class="ph ph-moon text-lg"></i>
                 </button>
             </div>
@@ -132,7 +151,7 @@
                 </div>
 
                 <!-- Desktop Theme Toggle -->
-                <button onclick="toggleTheme()" aria-label="Alternar tema" class="hidden sm:flex p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors">
+                <button onclick="toggleTheme(event)" aria-label="Alternar tema" class="hidden sm:flex p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors">
                     <i id="theme-icon" class="ph ph-moon text-lg"></i>
                 </button>
 
@@ -890,6 +909,11 @@
                 </div>
                 </section>
                 <section id="settings-tab-conflicts" class="settings-panel hidden space-y-3">
+                    <button id="conflict-cloud-search" type="button" onclick="window.searchFinflowCloudLatest?.()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-brand-300 dark:border-brand-700 text-brand-700 dark:text-brand-300 text-xs font-semibold hover:bg-brand-50 dark:hover:bg-brand-900/20 transition-colors">
+                        <i class="ph-bold ph-cloud-arrow-down text-sm"></i>
+                        <span>Buscar última sincronização na nuvem</span>
+                    </button>
+                    <p id="conflict-cloud-search-result" class="hidden text-[11px] text-slate-500 dark:text-slate-400"></p>
                     <div id="conflict-status" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs text-slate-600 dark:text-slate-300">Verificando diferenças…</div>
                     <div id="conflict-list" class="space-y-2"></div>
                     <div id="conflict-actions" class="hidden grid grid-cols-2 gap-2">
@@ -1012,6 +1036,8 @@
         let hideReserveAmounts = true;
         let hideIncomeAmounts = true;
         let chartInstance = null;
+        let lastRenderedMonth = null;
+        let isMonthTransition = false;
         // Shared with the Firebase module so cloud data replaces this page's state.
         Object.defineProperties(window, {
             banks: { get: () => banks, set: value => { banks = value; }, configurable: true },
@@ -1024,6 +1050,37 @@
         const formatCurrency = (val) => {
             return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         };
+
+        function setMonthCurrency(id, value, animate = isMonthTransition) {
+            const element = document.getElementById(id);
+            if (!element) return;
+            const target = Number(value) || 0;
+            const previous = element._finflowDisplayedAmount;
+            if (element._finflowAnimationFrame) cancelAnimationFrame(element._finflowAnimationFrame);
+            if (!animate || !Number.isFinite(previous) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                element.textContent = formatCurrency(target);
+                element._finflowDisplayedAmount = target;
+                return;
+            }
+
+            const start = previous;
+            const startedAt = performance.now();
+            const duration = 1250;
+            const tick = now => {
+                const progress = Math.min((now - startedAt) / duration, 1);
+                const eased = 0.5 - Math.cos(Math.PI * progress) / 2;
+                const current = start + (target - start) * eased;
+                element.textContent = formatCurrency(current);
+                element._finflowDisplayedAmount = current;
+                if (progress < 1) element._finflowAnimationFrame = requestAnimationFrame(tick);
+                else {
+                    element.textContent = formatCurrency(target);
+                    element._finflowDisplayedAmount = target;
+                    element._finflowAnimationFrame = null;
+                }
+            };
+            element._finflowAnimationFrame = requestAnimationFrame(tick);
+        }
 
         const formatDate = (dateStr) => {
             const [year, month, day] = dateStr.split('-');
@@ -1442,7 +1499,7 @@
             const items = getPendingItems(month, targetBanks);
             const section = document.getElementById('pending-section');
             section.classList.toggle('hidden', !items.length);
-            document.getElementById('estimated-balance').textContent = formatCurrency(estimateBalanceForMonth(month, targetBanks));
+            setMonthCurrency('estimated-balance', estimateBalanceForMonth(month, targetBanks));
             document.getElementById('forecast-month-label').textContent = document.getElementById('month-filter').selectedOptions[0]?.textContent || month;
             const total = items.reduce((sum, item) => sum + (item.kind === 'card' ? item.amount : item.tx.amount), 0);
             const expenses = items.filter(item => item.kind === 'card' || item.tx.type === 'expense').length;
@@ -1670,11 +1727,29 @@
             if (themeColor) themeColor.content = isDark ? '#090d16' : '#f6f8fc';
         }
 
-        function toggleTheme() {
-            const isDark = document.documentElement.classList.toggle('dark');
-            localStorage.setItem('finflow_theme', isDark ? 'dark' : 'light');
-            updateThemeControls(isDark);
-            renderChart();
+        function toggleTheme(event) {
+            const root = document.documentElement;
+            const applyTheme = () => {
+                const isDark = root.classList.toggle('dark');
+                localStorage.setItem('finflow_theme', isDark ? 'dark' : 'light');
+                updateThemeControls(isDark);
+                if (chartInstance) {
+                    chartInstance.data.datasets.forEach(dataset => {
+                        dataset.borderColor = isDark ? '#0f172a' : '#ffffff';
+                    });
+                    chartInstance.update('none');
+                }
+            };
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (document.startViewTransition && !reduceMotion) {
+                const bounds = event?.currentTarget?.getBoundingClientRect();
+                root.style.setProperty('--theme-x', `${bounds ? bounds.left + bounds.width / 2 : window.innerWidth / 2}px`);
+                root.style.setProperty('--theme-y', `${bounds ? bounds.top + bounds.height / 2 : window.innerHeight / 2}px`);
+                document.startViewTransition(applyTheme).finished.finally(() => {
+                    root.style.removeProperty('--theme-x');
+                    root.style.removeProperty('--theme-y');
+                });
+            } else applyTheme();
         }
 
         // --- Filtering & Data Calculation ---
@@ -1865,6 +1940,8 @@
             const totalSavedInVaults = targetBanks.reduce((acc, b) => acc + getBankVaultsTotal(b), 0);
             const actualMonth = TODAY_STR.slice(0, 7);
             const selectedMonth = document.getElementById('month-filter').value || actualMonth;
+            isMonthTransition = lastRenderedMonth !== null && selectedMonth !== lastRenderedMonth;
+            lastRenderedMonth = selectedMonth;
             const isFutureProjection = selectedMonth > actualMonth;
             const projectedBalance = isFutureProjection ? estimateBalanceForMonth(selectedMonth, targetBanks) : totalFreeBalance;
             const displayedBalance = isFutureProjection
@@ -1873,7 +1950,7 @@
             renderPendingSection(targetBanks);
 
             const balanceEl = document.getElementById('total-balance');
-            balanceEl.textContent = formatCurrency(displayedBalance);
+            setMonthCurrency('total-balance', displayedBalance);
             balanceEl.className = `text-3xl font-bold tracking-tight ${displayedBalance >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'}`;
 
             // Update balance card label & toggle button UI
@@ -1903,12 +1980,16 @@
             // Ensure hero balance remains bright white on the dark gradient card
             balanceEl.className = 'text-3xl sm:text-4xl font-extrabold tracking-tight text-white tabular-nums break-words';
 
-            document.getElementById('total-income').textContent = hideIncomeAmounts ? '••••••' : formatCurrency(income);
+            if (hideIncomeAmounts) {
+                const incomeEl = document.getElementById('total-income');
+                if (incomeEl?._finflowAnimationFrame) cancelAnimationFrame(incomeEl._finflowAnimationFrame);
+                if (incomeEl) { incomeEl.textContent = '••••••'; incomeEl._finflowDisplayedAmount = income; incomeEl._finflowAnimationFrame = null; }
+            } else setMonthCurrency('total-income', income);
             const incomeEye = document.getElementById('income-eye-toggle');
             incomeEye.setAttribute('aria-label', `${hideIncomeAmounts ? 'Exibir' : 'Ocultar'} valores das receitas`);
             incomeEye.title = `${hideIncomeAmounts ? 'Exibir' : 'Ocultar'} valores das receitas`;
             document.getElementById('income-eye-icon').className = `ph ${hideIncomeAmounts ? 'ph-eye-slash' : 'ph-eye'} text-base sm:text-lg`;
-            document.getElementById('total-expense').textContent = formatCurrency(expense);
+            setMonthCurrency('total-expense', expense);
 
             const incomeCount = filtered.filter(t => t.type === 'income').length;
             const expenseCount = filtered.filter(t => t.type === 'expense').length;
@@ -1927,9 +2008,9 @@
             const savingsPct = income > 0 ? Math.max(Math.min(Math.round(((income - expense) / income) * 100), 100), 0) : 0;
 
             document.getElementById('savings-percent').textContent = `${savingsPct}%`;
-            document.getElementById('savings-amount').textContent = formatCurrency(income - expense);
-            document.getElementById('savings-income').textContent = formatCurrency(income);
-            document.getElementById('savings-expense').textContent = formatCurrency(expense);
+            setMonthCurrency('savings-amount', income - expense);
+            setMonthCurrency('savings-income', income);
+            setMonthCurrency('savings-expense', expense);
 
             const ring = document.getElementById('savings-ring');
             if (ring) {

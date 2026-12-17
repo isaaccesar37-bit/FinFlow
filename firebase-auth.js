@@ -120,6 +120,55 @@ window.refreshFinflowConflicts = () => {
   list.innerHTML = diffs.map(([label, key]) => `<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700"><div class="text-xs font-bold">${label}</div><div class="grid grid-cols-2 gap-2 mt-2 text-[10px]"><label class="text-slate-500"><input type="radio" name="conflict-${key}" value="local" checked> Local: ${describe(c.localData?.[key])}</label><label class="text-slate-500"><input type="radio" name="conflict-${key}" value="cloud"> Nuvem: ${describe(c.remoteData?.[key])}</label></div></div>`).join('');
   actions.classList.toggle('hidden', !diffs.length);
 };
+window.searchFinflowCloudLatest = async () => {
+  const button = document.getElementById('conflict-cloud-search');
+  const label = button?.querySelector('span');
+  const result = document.getElementById('conflict-cloud-search-result');
+  const user = auth?.currentUser;
+  if (!user || !firebaseConfigured) {
+    if (result) { result.textContent = 'Entre na sua conta para buscar a sincronização na nuvem.'; result.classList.remove('hidden'); }
+    return;
+  }
+
+  const originalLabel = label?.textContent || 'Buscar última sincronização na nuvem';
+  if (button) button.disabled = true;
+  if (label) label.textContent = 'Buscando na nuvem…';
+  if (result) { result.textContent = ''; result.classList.add('hidden'); }
+  try {
+    const snap = await withTimeout(getDoc(doc(db, 'users', user.uid)));
+    if (auth.currentUser?.uid !== user.uid) return;
+    const localData = currentLocalData();
+    localSnapshot = localData;
+    if (!snap.exists()) {
+      cloudSnapshot = null;
+      window.showFinflowConflicts?.(localData, null, 'Nenhuma sincronização foi encontrada na nuvem para esta conta.');
+      if (result) { result.textContent = 'Nenhuma sincronização encontrada na nuvem.'; result.classList.remove('hidden'); }
+      return;
+    }
+
+    const data = snap.data();
+    const categories = window.mergeFinflowCategories?.(data.categories || null) || data.categories || null;
+    cloudSnapshot = {
+      banks: data.banks || [],
+      transactions: data.transactions || [],
+      monthlyBudget: data.monthlyBudget || 0,
+      includeVaultsInTotal: !!data.includeVaultsInTotal,
+      categories
+    };
+    window.showFinflowConflicts?.(localData, cloudSnapshot);
+    const syncedAt = data.updatedAt?.toDate?.();
+    const dateText = syncedAt
+      ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(syncedAt)
+      : 'data não informada';
+    if (result) { result.textContent = `Última sincronização encontrada: ${dateText}. Os dados locais não foram alterados.`; result.classList.remove('hidden'); }
+  } catch (err) {
+    console.error(err);
+    if (result) { result.textContent = 'Não foi possível buscar agora. Verifique sua conexão e tente novamente.'; result.classList.remove('hidden'); }
+  } finally {
+    if (button) button.disabled = false;
+    if (label) label.textContent = originalLabel;
+  }
+};
 function describe(value) {
   if (Array.isArray(value)) return `${value.length} itens`;
   if (value && typeof value === 'object') return `${Object.keys(value).length} grupos`;
