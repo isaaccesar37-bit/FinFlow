@@ -246,9 +246,12 @@
             </div>
         </section>
 
-        <section id="monthly-forecast" class="mb-4 rounded-2xl border border-indigo-200/70 dark:border-indigo-500/20 bg-indigo-50/70 dark:bg-indigo-500/10 px-4 py-3 flex items-center justify-between gap-3">
-            <div class="min-w-0 flex-1"><p class="text-[10px] uppercase tracking-wide font-semibold text-indigo-600 dark:text-indigo-300">Previsão de saldo no fim do mês</p><p id="forecast-month-label" class="text-xs text-slate-500 dark:text-slate-400"></p></div>
-            <strong id="estimated-balance" class="shrink-0 whitespace-nowrap text-right text-lg font-bold tabular-nums text-slate-900 dark:text-white">R$ 0,00</strong>
+        <section id="monthly-forecast" class="mb-4 rounded-2xl border border-indigo-200/70 dark:border-indigo-500/20 bg-indigo-50/70 dark:bg-indigo-500/10 px-4 py-3">
+            <p class="mb-2 text-[10px] uppercase tracking-wide font-semibold text-indigo-600 dark:text-indigo-300">Previsão de saldo no fim do mês</p>
+            <div class="grid gap-1.5">
+                <div class="flex items-center justify-between gap-3"><span id="forecast-month-label" class="text-xs text-slate-500 dark:text-slate-400"></span><strong id="estimated-balance" class="shrink-0 whitespace-nowrap text-right text-sm font-bold tabular-nums text-slate-900 dark:text-white">R$ 0,00</strong></div>
+                <div class="flex items-center justify-between gap-3"><span id="forecast-next-month-label" class="text-xs text-slate-500 dark:text-slate-400"></span><strong id="estimated-next-balance" class="shrink-0 whitespace-nowrap text-right text-sm font-bold tabular-nums text-slate-900 dark:text-white">R$ 0,00</strong></div>
+            </div>
         </section>
         <section id="pending-section" class="hidden mb-7 rounded-3xl border border-amber-200/80 dark:border-amber-500/20 bg-white dark:bg-slate-900/90 p-4 sm:p-5 shadow-soft">
             <div class="flex min-h-44 flex-col items-center justify-center text-center py-4">
@@ -639,12 +642,12 @@
                     <button type="button" onclick="navigateCardInvoiceMonth(1)" aria-label="Próximo mês" class="absolute right-0 grid h-10 w-10 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"><i class="ph ph-caret-right text-xl"></i></button>
                 </div>
                 <select id="card-invoice-month" aria-hidden="true" tabindex="-1" class="hidden"></select>
-                <div class="flex items-center justify-between gap-2 rounded-xl bg-purple-50 dark:bg-purple-500/10 px-3 py-2.5"><span class="text-xs text-purple-700 dark:text-purple-300">Total da fatura</span><strong id="card-invoice-total" class="whitespace-nowrap text-sm text-purple-800 dark:text-purple-200"></strong></div>
+                <div class="flex items-center justify-between gap-2 rounded-xl bg-purple-50 dark:bg-purple-500/10 px-3 py-2.5"><span id="card-invoice-total-label" class="text-xs text-purple-700 dark:text-purple-300">Total da fatura</span><strong id="card-invoice-total" class="whitespace-nowrap text-sm text-purple-800 dark:text-purple-200"></strong></div>
             </div>
             <div id="card-invoice-list" class="min-h-24 flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60 pr-1"></div>
             <div class="mt-4 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 border-t border-slate-100 dark:border-slate-800 pt-4">
                 <button type="button" onclick="closeCardInvoiceModal()" class="rounded-xl px-4 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Fechar</button>
-                <button type="button" onclick="adjustCardInvoiceFromModal()" class="rounded-xl bg-purple-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-purple-700">Ajustar valor da fatura</button>
+                <button id="card-invoice-adjust-button" type="button" onclick="adjustCardInvoiceFromModal()" class="rounded-xl bg-purple-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-purple-700">Ajustar valor da fatura</button>
             </div>
         </div>
     </div>
@@ -1036,6 +1039,7 @@
         let hideReserveAmounts = true;
         let hideIncomeAmounts = true;
         let chartInstance = null;
+        let cardInvoiceViewMode = 'invoice';
         let lastRenderedMonth = null;
         let isMonthTransition = false;
         // Shared with the Firebase module so cloud data replaces this page's state.
@@ -1310,7 +1314,7 @@
                     return acc;
                 }
                 if (t.bankId !== bank.id) return acc;
-                if (t.type === 'income') return acc + t.amount;
+                if (t.type === 'income') return (t.paymentMethod || 'account') === 'account' ? acc + t.amount : acc;
                 if (t.type === 'expense' && (t.paymentMethod || 'account') === 'account') return acc - t.amount;
                 return acc;
             }, 0);
@@ -1341,7 +1345,7 @@
         }
 
         function getCardInvoiceAmount(bank, month) {
-            const purchases = transactions.filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit' && !tx.isCardInvoiceSummary && getCardBillingMonth(tx, bank) === month).reduce((sum, tx) => sum + tx.amount, 0);
+            const purchases = transactions.filter(tx => tx.bankId === bank.id && (tx.type === 'expense' || tx.type === 'income') && tx.paymentMethod === 'credit' && !tx.isCardInvoiceSummary && getCardBillingMonth(tx, bank)).filter(tx => getCardBillingMonth(tx, bank) === month).reduce((sum, tx) => sum + (tx.type === 'income' ? -tx.amount : tx.amount), 0);
             return Math.max(0, purchases + (Number(bank.cardInvoiceAdjustments?.[month]) || 0));
         }
 
@@ -1477,7 +1481,7 @@
             bank.cardPaidInvoices ||= {};
             bank.cardPaidInvoices[month] = { amount: getCardPaidAmount(bank, month) + amount, paidAt: TODAY_STR };
             transactions.forEach(tx => {
-                if (tx.bankId === bankId && tx.type === 'expense' && tx.paymentMethod === 'credit' && getCardBillingMonth(tx, bank) === month) {
+                if (tx.bankId === bankId && tx.paymentMethod === 'credit' && getCardBillingMonth(tx, bank) === month) {
                     tx.status = 'completed';
                     tx.completedAt = TODAY_STR;
                 }
@@ -1501,15 +1505,27 @@
             section.classList.toggle('hidden', !items.length);
             setMonthCurrency('estimated-balance', estimateBalanceForMonth(month, targetBanks));
             document.getElementById('forecast-month-label').textContent = document.getElementById('month-filter').selectedOptions[0]?.textContent || month;
-            const total = items.reduce((sum, item) => sum + (item.kind === 'card' ? item.amount : item.tx.amount), 0);
-            const expenses = items.filter(item => item.kind === 'card' || item.tx.type === 'expense').length;
-            const incomes = items.filter(item => item.kind === 'transaction' && item.tx.type === 'income').length;
+            const nextMonth = addMonthsToKey(month, 1);
+            document.getElementById('forecast-next-month-label').textContent = `Próximo mês • ${formatInvoiceMonth(nextMonth)}`;
+            setMonthCurrency('estimated-next-balance', estimateBalanceForMonth(nextMonth, targetBanks));
+            const expenseItems = items.filter(item => item.kind === 'card' || item.tx.type === 'expense');
+            const incomeItems = items.filter(item => item.kind === 'transaction' && item.tx.type === 'income');
+            const expenses = expenseItems.length;
+            const incomes = incomeItems.length;
+            const expenseTotal = expenseItems.reduce((sum, item) => sum + (item.kind === 'card' ? item.amount : item.tx.amount), 0);
+            const incomeTotal = incomeItems.reduce((sum, item) => sum + item.tx.amount, 0);
             let summary = '';
-            if (expenses && incomes) summary = `Você tem <strong>${expenses} despesas acumuladas e ${incomes} receitas pendentes</strong> no total de <strong>${formatCurrency(total)}</strong>`;
-            else if (incomes) summary = `Você tem <strong>${incomes} receita${incomes === 1 ? '' : 's'} pendente${incomes === 1 ? '' : 's'}</strong> no total de <strong>${formatCurrency(total)}</strong>`;
-            else if (expenses) summary = `Você tem <strong>${expenses} despesa${expenses === 1 ? '' : 's'} pendente${expenses === 1 ? '' : 's'} acumulada${expenses === 1 ? '' : 's'}</strong> no total de <strong>${formatCurrency(total)}</strong>`;
+            const expenseSummary = `${expenses} despesa${expenses === 1 ? '' : 's'} pendente${expenses === 1 ? '' : 's'} • ${formatCurrency(expenseTotal)}`;
+            const incomeSummary = `${incomes} receita${incomes === 1 ? '' : 's'} pendente${incomes === 1 ? '' : 's'} • ${formatCurrency(incomeTotal)}`;
+            if (expenses && incomes) summary = `<span class="block">${expenseSummary}</span><span class="mt-1 block text-emerald-600 dark:text-emerald-400">${incomeSummary}</span>`;
+            else if (incomes) summary = `<span class="text-emerald-600 dark:text-emerald-400">${incomeSummary}</span>`;
+            else if (expenses) summary = expenseSummary;
             document.getElementById('pending-summary').innerHTML = summary;
-            document.getElementById('pending-modal-summary').textContent = `${items.length} pendência${items.length === 1 ? '' : 's'} acumulada${items.length === 1 ? '' : 's'} até ${document.getElementById('month-filter').selectedOptions[0]?.textContent || month} • ${formatCurrency(total)}`;
+            const pendingMonthLabel = document.getElementById('month-filter').selectedOptions[0]?.textContent || month;
+            const pendingParts = [];
+            if (expenses) pendingParts.push(`${expenses} despesa${expenses === 1 ? '' : 's'} • ${formatCurrency(expenseTotal)}`);
+            if (incomes) pendingParts.push(`${incomes} receita${incomes === 1 ? '' : 's'} • ${formatCurrency(incomeTotal)}`);
+            document.getElementById('pending-modal-summary').textContent = `${pendingMonthLabel} • ${pendingParts.join(' • ')}`;
             const uniqueBanks = new Map();
             items.forEach(item => {
                 const tx = item.tx, bank = item.kind === 'card' ? item.bank : banks.find(entry => entry.id === tx.bankId);
@@ -1574,11 +1590,14 @@
             return Number(TODAY_STR.slice(8, 10)) >= closingDay;
         }
 
-        function openCardInvoiceModal(bankId) {
+        function openCardInvoiceModal(bankId, requestedMonth = null) {
             const bank = banks.find(item => item.id === bankId);
             if (!bank) return;
+            cardInvoiceViewMode = 'invoice';
             document.getElementById('card-invoice-bank-id').value = bankId;
             document.getElementById('card-invoice-title').textContent = `Fatura • ${bank.name}`;
+            document.getElementById('card-invoice-total-label').textContent = 'Total da fatura';
+            document.getElementById('card-invoice-adjust-button').classList.remove('hidden');
             const months = new Set(transactions.filter(tx => tx.bankId === bankId && tx.paymentMethod === 'credit').map(tx => getCardBillingMonth(tx, bank)));
             Object.keys(bank.cardInvoiceAdjustments || {}).forEach(month => months.add(month));
             const activeInvoiceMonth = getActiveCardInvoiceMonth(bank);
@@ -1595,7 +1614,30 @@
             }
             const monthSelect = document.getElementById('card-invoice-month');
             monthSelect.innerHTML = continuousMonths.map(month => `<option value="${month}">${formatInvoiceMonth(month)}</option>`).join('');
-            monthSelect.value = activeInvoiceMonth;
+            monthSelect.value = continuousMonths.includes(requestedMonth) ? requestedMonth : activeInvoiceMonth;
+            renderCardInvoiceDetails();
+            const modal = document.getElementById('card-invoice-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function openFutureCardTransactionsModal(bankId) {
+            const bank = banks.find(item => item.id === bankId);
+            if (!bank) return;
+            cardInvoiceViewMode = 'future';
+            document.getElementById('card-invoice-bank-id').value = bankId;
+            document.getElementById('card-invoice-title').textContent = `Lançamentos futuros • ${bank.name}`;
+            document.getElementById('card-invoice-total-label').textContent = 'Total do mês';
+            document.getElementById('card-invoice-adjust-button').classList.add('hidden');
+            const activeMonth = getActiveCardInvoiceMonth(bank);
+            const months = [...new Set(transactions
+                .filter(tx => tx.bankId === bankId && (tx.type === 'expense' || tx.type === 'income') && tx.paymentMethod === 'credit' && !tx.isCardInvoiceSummary)
+                .map(tx => getCardBillingMonth(tx, bank))
+                .filter(month => month > activeMonth && !bank.cardPaidInvoices?.[month]))].sort();
+            if (!months.length) months.push(addMonthsToKey(activeMonth, 1));
+            const monthSelect = document.getElementById('card-invoice-month');
+            monthSelect.innerHTML = months.map(month => `<option value="${month}">${formatInvoiceMonth(month)}</option>`).join('');
+            monthSelect.value = months[0];
             renderCardInvoiceDetails();
             const modal = document.getElementById('card-invoice-modal');
             modal.classList.remove('hidden');
@@ -1621,18 +1663,29 @@
             const bank = banks.find(item => item.id === document.getElementById('card-invoice-bank-id').value);
             const month = document.getElementById('card-invoice-month').value;
             if (!bank || !month) return;
-            const entries = transactions.filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit' && !tx.isCardInvoiceSummary && getCardBillingMonth(tx, bank) === month).sort((a, b) => a.date.localeCompare(b.date));
+            const entries = transactions.filter(tx => tx.bankId === bank.id && (tx.type === 'expense' || tx.type === 'income') && tx.paymentMethod === 'credit' && !tx.isCardInvoiceSummary && getCardBillingMonth(tx, bank) === month).sort((a, b) => a.date.localeCompare(b.date));
             const total = getCardInvoiceAmount(bank, month);
             const paidAmount = getCardPaidAmount(bank, month);
             const outstanding = getCardInvoiceOutstanding(bank, month);
             const adjustment = Number(bank.cardInvoiceAdjustments?.[month]) || 0;
             const status = isCardInvoiceClosed(bank, month) ? 'Fechada' : 'Aberta';
             document.getElementById('card-invoice-month-label').textContent = formatInvoiceMonth(month);
-            document.getElementById('card-invoice-summary').textContent = `${entries.length} lançamento${entries.length === 1 ? '' : 's'} • ${status}${paidAmount > 0 ? ` • ${formatCurrency(outstanding)} pendente` : ''}`;
+            document.getElementById('card-invoice-summary').textContent = cardInvoiceViewMode === 'future'
+                ? `${entries.length} lançamento${entries.length === 1 ? '' : 's'} neste mês`
+                : `${entries.length} lançamento${entries.length === 1 ? '' : 's'} • ${status}${paidAmount > 0 ? ` • ${formatCurrency(outstanding)} pendente` : ''}`;
             document.getElementById('card-invoice-total').textContent = formatCurrency(total);
-            const rows = entries.map(tx => `<div class="flex items-start justify-between gap-3 py-3"><div class="min-w-0"><p class="break-words text-sm font-semibold ${tx.isCardRefund ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'}">${tx.desc}${tx.isCardRefund ? ' • Estorno' : ''}</p><p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">${tx.isCardRefund ? 'Estorno em ' : 'Compra em '}${formatDate(tx.date)}${tx.category ? ` • ${tx.category}` : ''}</p></div><strong class="shrink-0 whitespace-nowrap text-sm tabular-nums ${tx.isCardRefund ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-200'}">${formatCurrency(tx.amount)}</strong></div>`);
+            const rows = entries.map(tx => {
+                const credit = tx.type === 'income' || tx.isCardRefund || Number(tx.amount) < 0;
+                const amount = credit ? -Math.abs(Number(tx.amount)) : Number(tx.amount);
+                return `<div class="flex items-start justify-between gap-3 py-3"><div class="min-w-0 flex-1"><p class="break-words text-sm font-semibold ${credit ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'}">${tx.desc}${tx.isCardRefund ? ' • Estorno' : ''}</p><p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">${credit ? 'Crédito em ' : 'Compra em '}${formatDate(tx.date)}${tx.category ? ` • ${tx.category}` : ''}</p></div><strong class="shrink-0 whitespace-nowrap text-sm tabular-nums ${credit ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-200'}">${formatCurrency(amount)}</strong><button type="button" onclick="editCardInvoiceTransaction('${tx.id}')" aria-label="Editar ${tx.desc}" title="Editar lançamento" class="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-600 dark:hover:bg-slate-800 dark:hover:text-brand-300"><i class="ph ph-pencil-simple text-base"></i></button></div>`;
+            });
             if (adjustment) rows.push(`<div class="flex items-center justify-between gap-3 py-3 text-xs text-slate-500 dark:text-slate-400"><span>Ajuste manual da fatura</span><strong class="tabular-nums">${formatCurrency(adjustment)}</strong></div>`);
-            document.getElementById('card-invoice-list').innerHTML = rows.length ? rows.join('') : '<p class="py-10 text-center text-sm text-slate-500">Nenhuma compra lançada nesta fatura.</p>';
+            document.getElementById('card-invoice-list').innerHTML = rows.length ? rows.join('') : `<p class="py-10 text-center text-sm text-slate-500">${cardInvoiceViewMode === 'future' ? 'Nenhum lançamento futuro neste mês.' : 'Nenhuma compra lançada nesta fatura.'}</p>`;
+        }
+
+        function editCardInvoiceTransaction(txId) {
+            closeCardInvoiceModal();
+            openModal(txId);
         }
 
         function adjustCardInvoiceFromModal() {
@@ -1872,18 +1925,17 @@
                             <div class="h-full bg-purple-500 rounded-full transition-all duration-300" style="width: ${limitPct}%"></div>
                         </div>
                         <div class="grid grid-cols-2 gap-2 text-[11px]">
-                            <div class="bg-slate-50 dark:bg-slate-800/60 px-2.5 py-1.5 rounded-lg">
+                            <button type="button" onclick="event.stopPropagation(); openCardInvoiceModal('${bank.id}', '${invoiceMonth}')" class="text-left bg-slate-50 dark:bg-slate-800/60 px-2.5 py-1.5 rounded-lg hover:bg-purple-50 dark:hover:bg-purple-500/10 transition-colors" aria-label="Abrir fatura ${formatInvoiceMonth(invoiceMonth)}">
                                 <span class="text-slate-400 block">Fatura ${formatInvoiceMonth(invoiceMonth)}</span>
                                 <span class="font-semibold text-slate-800 dark:text-slate-200">${formatCurrency(cardStats.currentInvoice)}</span>
-                            </div>
-                            <div class="bg-slate-50 dark:bg-slate-800/60 px-2.5 py-1.5 rounded-lg">
+                            </button>
+                            <button type="button" onclick="event.stopPropagation(); openFutureCardTransactionsModal('${bank.id}')" class="text-left bg-slate-50 dark:bg-slate-800/60 px-2.5 py-1.5 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-500/10 transition-colors" aria-label="Abrir lançamentos futuros do cartão ${bank.name}">
                                 <span class="text-slate-400 block">Lanç. Futuros</span>
                                 <span class="font-semibold text-amber-600 dark:text-amber-400">${formatCurrency(cardStats.futureTotal)}</span>
-                            </div>
+                            </button>
                         </div>
                         <div class="flex items-center justify-between gap-2">
                             <span class="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[10px] font-semibold ${invoiceClosed ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'}"><span class="h-1.5 w-1.5 rounded-full ${invoiceClosed ? 'bg-amber-500' : 'bg-emerald-500'}"></span>Fatura ${invoiceClosed ? 'fechada' : 'aberta'}</span>
-                            <button type="button" onclick="event.stopPropagation(); openCardInvoiceModal('${bank.id}')" class="rounded-lg bg-purple-50 dark:bg-purple-500/10 px-3 py-2 text-[11px] font-semibold text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-500/20">Acessar Fatura</button>
                         </div>
                     </div>
                 ` : '';
