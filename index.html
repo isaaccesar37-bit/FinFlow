@@ -855,13 +855,13 @@
                         </div>
                         <div>
                             <h4 class="text-sm font-bold text-slate-900 dark:text-white">Importar Dados</h4>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Restaure seus dados a partir de um arquivo de backup <code class="text-[11px] font-semibold text-slate-700 dark:text-slate-300">.json</code> exportado anteriormente.</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Restaure um backup completo ou importe um JSON de atualização de saldos, sem substituir seus lançamentos.</p>
                         </div>
                     </div>
                     <input type="file" id="import-backup-input" accept=".json,application/json" onchange="handleImportBackup(event)" class="hidden">
                     <button type="button" onclick="triggerImportBackup()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm active:scale-95 transition-all">
                         <i class="ph-bold ph-upload-simple text-sm"></i>
-                        <span>Selecionar Arquivo de Backup (.JSON)</span>
+                        <span>Selecionar arquivo JSON</span>
                     </button>
                 </div>
 
@@ -2884,6 +2884,31 @@
                 try {
                     const parsed = JSON.parse(e.target.result);
                     const payload = parsed?.data || parsed;
+
+                    if ((parsed?.type === 'balance-update' || payload?.type === 'balance-update') && Array.isArray(payload?.balances)) {
+                        const normalizeAccountName = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                        let updated = 0;
+                        let unmatched = 0;
+                        payload.balances.forEach(entry => {
+                            const targetBalance = Number(entry.currentBalance);
+                            if (!entry.accountName || !Number.isFinite(targetBalance)) { unmatched++; return; }
+                            const accountName = normalizeAccountName(entry.accountName);
+                            const bank = banks.find(item => normalizeAccountName(item.name) === accountName);
+                            if (!bank) { unmatched++; return; }
+                            const difference = targetBalance - getBankCurrentBalance(bank);
+                            bank.initialBalance = (Number(bank.initialBalance) || 0) + difference;
+                            updated++;
+                        });
+                        if (!updated) {
+                            showToast('Nenhuma conta do arquivo corresponde às contas cadastradas.', 'error');
+                            return;
+                        }
+                        saveState();
+                        renderApp();
+                        closeSettingsModal();
+                        showToast(`${updated} saldo${updated === 1 ? '' : 's'} atualizado${updated === 1 ? '' : 's'}${unmatched ? ` • ${unmatched} conta${unmatched === 1 ? '' : 's'} não encontrada${unmatched === 1 ? '' : 's'}` : ''}.`);
+                        return;
+                    }
 
                     if (!Array.isArray(payload?.banks) || !Array.isArray(payload?.transactions)) {
                         showToast('Arquivo de backup inválido ou incompatível.', 'error');
