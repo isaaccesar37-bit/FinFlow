@@ -1207,7 +1207,7 @@
         }
 
         function getCardInvoiceAmount(bank, month) {
-            const purchases = transactions.filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit' && getCardBillingMonth(tx, bank) === month).reduce((sum, tx) => sum + tx.amount, 0);
+            const purchases = transactions.filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit' && !tx.isCardInvoiceSummary && getCardBillingMonth(tx, bank) === month).reduce((sum, tx) => sum + tx.amount, 0);
             return Math.max(0, purchases + (Number(bank.cardInvoiceAdjustments?.[month]) || 0));
         }
 
@@ -1426,7 +1426,7 @@
             const bank = banks.find(item => item.id === document.getElementById('card-invoice-bank-id').value);
             const month = document.getElementById('card-invoice-month').value;
             if (!bank || !month) return;
-            const entries = transactions.filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit' && getCardBillingMonth(tx, bank) === month).sort((a, b) => a.date.localeCompare(b.date));
+            const entries = transactions.filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit' && !tx.isCardInvoiceSummary && getCardBillingMonth(tx, bank) === month).sort((a, b) => a.date.localeCompare(b.date));
             const total = getCardInvoiceAmount(bank, month);
             const paidAmount = getCardPaidAmount(bank, month);
             const outstanding = getCardInvoiceOutstanding(bank, month);
@@ -1588,7 +1588,9 @@
                     const matchSearch = !searchVal || 
                         tx.desc.toLowerCase().includes(searchVal) || 
                         tx.category.toLowerCase().includes(searchVal);
-                    return matchMonth && matchSearch;
+                    if (!matchMonth || !matchSearch) return false;
+                    if (bank && !tx.isCardInvoiceSummary && transactions.some(item => item.isCardInvoiceSummary && item.bankId === bank.id && getCardBillingMonth(item, bank) === monthVal)) return false;
+                    return true;
                 })
                 .sort((a, b) => new Date(b.date) - new Date(a.date));
         }
@@ -2965,6 +2967,76 @@
                         renderApp();
                         closeSettingsModal();
                         showToast(`${updated} fatura${updated === 1 ? '' : 's'} atualizada${updated === 1 ? '' : 's'}${unmatched ? ` • ${unmatched} registro${unmatched === 1 ? '' : 's'} ignorado${unmatched === 1 ? '' : 's'}` : ''}.`);
+                        return;
+                    }
+
+                    if ((parsed?.type === 'card-installment-update' || payload?.type === 'card-installment-update') && Array.isArray(payload?.installments)) {
+                        const normalizeAccountName = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                        const normalizePurchase = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s*[-(]?\s*(?:parcela\s*)?\d+\s*\/\s*\d+\)?\s*$/i, '').replace(/[^a-z0-9]/g, '');
+                        const bankName = payload.accountName || payload.bankName || 'Nubank';
+                        const bank = banks.find(item => normalizeAccountName(item.name) === normalizeAccountName(bankName) && item.hasCreditCard);
+                        if (!bank) {
+                            showToast('O cartão indicado no arquivo não está cadastrado.', 'error');
+                            return;
+                        }
+                        let updated = 0;
+                        payload.installments.forEach((entry, index) => {
+                            const amount = Number(entry.amount);
+                            const installmentNumber = Number(entry.installmentNumber);
+                            const installmentCount = Number(entry.installments);
+                            if (!entry.purchaseDescription || !/^\d{4}-\d{2}-\d{2}$/.test(entry.date || '') || !Number.isFinite(amount) || amount <= 0 || !installmentNumber || installmentCount < installmentNumber) return;
+                            const purchaseKey = normalizePurchase(entry.purchaseDescription);
+                            const existing = transactions.find(tx => {
+                                if (tx.bankId !== bank.id || tx.type !== 'expense' || tx.paymentMethod !== 'credit') return false;
+                                const match = String(tx.desc || '').match(/(?:parcela\s*)?(\d+)\s*\/\s*(\d+)/i);
+                                const number = Number(tx.installmentNumber || match?.[1]);
+                                const count = Number(tx.installments || match?.[2]);
+                                return number === installmentNumber && count === installmentCount && normalizePurchase(tx.installmentDescription || tx.desc) === purchaseKey;
+                            });
+                            const tx = existing || { id: `user_tx_imported_${Date.now()}_${index}`, type: 'expense', paymentMethod: 'credit', isFixed: false, category: entry.category || 'Outros', bankId: bank.id, toBankId: null };
+                            Object.assign(tx, {
+                                desc: `${entry.purchaseDescription} - Parcela ${installmentNumber}/${installmentCount}`,
+                                installmentDescription: entry.purchaseDescription,
+                                installmentNumber,
+                                installments: installmentCount,
+                                amount,
+                                date: entry.date,
+                                status: existing?.status === 'completed' ? 'completed' : getCardTransactionStatus(bank.id, entry.date),
+                                category: entry.category || existing?.category || 'Outros'
+                            });
+                            if (!existing) transactions.push(tx);
+                            updated++;
+                        });
+
+                        if (Array.isArray(payload.invoiceTotals)) {
+                            payload.invoiceTotals.forEach(entry => {
+                                const total = Number(entry.total);
+                                if (!/^\d{4}-\d{2}$/.test(entry.invoiceMonth || '') || !Number.isFinite(total) || total < 0) return;
+                                const invoiceBank = entry.accountName
+                                    ? banks.find(item => normalizeAccountName(item.name) === normalizeAccountName(entry.accountName) && item.hasCreditCard)
+                                    : bank;
+                                if (!invoiceBank) return;
+                                const summary = transactions.find(tx => tx.bankId === invoiceBank.id && tx.type === 'expense' && tx.paymentMethod === 'credit' && String(tx.desc || '').trim().toLocaleLowerCase() === 'cartão de crédito' && tx.date?.slice(0, 7) === entry.invoiceMonth);
+                                if (summary) {
+                                    summary.isCardInvoiceSummary = true;
+                                    summary.invoiceMonth = entry.invoiceMonth;
+                                    summary.amount = total;
+                                }
+                                invoiceBank.cardInvoiceAdjustments ||= {};
+                                const purchases = transactions
+                                    .filter(tx => tx.bankId === invoiceBank.id && tx.type === 'expense' && tx.paymentMethod === 'credit' && !tx.isCardInvoiceSummary && getCardBillingMonth(tx, invoiceBank) === entry.invoiceMonth)
+                                    .reduce((sum, tx) => sum + tx.amount, 0);
+                                invoiceBank.cardInvoiceAdjustments[entry.invoiceMonth] = total - purchases;
+                            });
+                        }
+                        if (!updated) {
+                            showToast('Nenhuma parcela válida foi encontrada no arquivo.', 'error');
+                            return;
+                        }
+                        saveState();
+                        renderApp();
+                        closeSettingsModal();
+                        showToast(`${updated} parcela${updated === 1 ? '' : 's'} do ${bank.name} atualizada${updated === 1 ? '' : 's'}.`);
                         return;
                     }
 
