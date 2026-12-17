@@ -971,6 +971,7 @@
         // Amounts that support privacy toggles always start hidden on a fresh app open.
         let hideReserveAmounts = true;
         let hideIncomeAmounts = true;
+        let hideBankAmounts = true;
         let chartInstance = null;
         // Shared with the Firebase module so cloud data replaces this page's state.
         Object.defineProperties(window, {
@@ -1146,6 +1147,13 @@
             renderBanks();
         }
         function reserveAmountText(value) { return hideReserveAmounts ? '••••••' : formatCurrency(value); }
+
+        function bankAmountText(value) { return hideBankAmounts ? '••••••' : formatCurrency(value); }
+
+        function toggleBankAmountVisibility() {
+            hideBankAmounts = !hideBankAmounts;
+            renderBanks();
+        }
 
         function toggleIncomeAmountVisibility() {
             hideIncomeAmounts = !hideIncomeAmounts;
@@ -1456,7 +1464,7 @@
             document.getElementById('card-invoice-month-label').textContent = formatInvoiceMonth(month);
             document.getElementById('card-invoice-summary').textContent = `${entries.length} lançamento${entries.length === 1 ? '' : 's'} • ${status}${paidAmount > 0 ? ` • ${formatCurrency(outstanding)} pendente` : ''}`;
             document.getElementById('card-invoice-total').textContent = formatCurrency(total);
-            const rows = entries.map(tx => `<div class="flex items-start justify-between gap-3 py-3"><div class="min-w-0"><p class="break-words text-sm font-semibold text-slate-900 dark:text-white">${tx.desc}</p><p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Compra em ${formatDate(tx.date)}${tx.category ? ` • ${tx.category}` : ''}</p></div><strong class="shrink-0 whitespace-nowrap text-sm tabular-nums text-slate-800 dark:text-slate-200">${formatCurrency(tx.amount)}</strong></div>`);
+            const rows = entries.map(tx => `<div class="flex items-start justify-between gap-3 py-3"><div class="min-w-0"><p class="break-words text-sm font-semibold ${tx.isCardRefund ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'}">${tx.desc}${tx.isCardRefund ? ' • Estorno' : ''}</p><p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">${tx.isCardRefund ? 'Estorno em ' : 'Compra em '}${formatDate(tx.date)}${tx.category ? ` • ${tx.category}` : ''}</p></div><strong class="shrink-0 whitespace-nowrap text-sm tabular-nums ${tx.isCardRefund ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-200'}">${formatCurrency(tx.amount)}</strong></div>`);
             if (adjustment) rows.push(`<div class="flex items-center justify-between gap-3 py-3 text-xs text-slate-500 dark:text-slate-400"><span>Ajuste manual da fatura</span><strong class="tabular-nums">${formatCurrency(adjustment)}</strong></div>`);
             document.getElementById('card-invoice-list').innerHTML = rows.length ? rows.join('') : '<p class="py-10 text-center text-sm text-slate-500">Nenhuma compra lançada nesta fatura.</p>';
         }
@@ -1665,21 +1673,21 @@
                             <span class="min-w-0 font-medium text-xs text-purple-600 dark:text-purple-400 flex items-center gap-1">
                                 <i class="ph-bold ph-credit-card shrink-0"></i><span>Cartão de crédito</span>
                             </span>
-                            <span class="row-span-2 text-right text-[10px] leading-tight text-slate-500 dark:text-slate-400">Disponível<br><strong class="whitespace-nowrap text-xs text-slate-700 dark:text-slate-200">${formatCurrency(cardStats.personalAvailable)}</strong></span>
+                            <span class="row-span-2 text-right text-[10px] leading-tight text-slate-500 dark:text-slate-400">Disponível<br><strong class="whitespace-nowrap text-xs text-slate-700 dark:text-slate-200">${bankAmountText(cardStats.personalAvailable)}</strong></span>
                             <span class="text-[10px] leading-tight text-slate-500 dark:text-slate-400">Fecha dia ${bank.closingDay || Math.max(1, (bank.dueDay || 10) - 5)} <span class="px-0.5">·</span> vence dia ${bank.dueDay || 10}</span>
                         </div>
-                        <div class="grid grid-cols-2 gap-2 text-[10px] text-slate-500 dark:text-slate-400"><span class="min-w-0">Limite total<br><strong class="whitespace-nowrap text-slate-700 dark:text-slate-200">${formatCurrency(bank.creditLimit || 0)}</strong></span><span class="min-w-0 text-right">Meu limite<br><strong class="whitespace-nowrap text-slate-700 dark:text-slate-200">${formatCurrency(cardStats.personalLimit)}</strong></span></div>
+                        <div class="grid grid-cols-2 gap-2 text-[10px] text-slate-500 dark:text-slate-400"><span class="min-w-0">Limite total<br><strong class="whitespace-nowrap text-slate-700 dark:text-slate-200">${bankAmountText(bank.creditLimit || 0)}</strong></span><span class="min-w-0 text-right">Meu limite<br><strong class="whitespace-nowrap text-slate-700 dark:text-slate-200">${bankAmountText(cardStats.personalLimit)}</strong></span></div>
                         <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                            <div class="h-full bg-purple-500 rounded-full transition-all duration-300" style="width: ${limitPct}%"></div>
+                            <div class="h-full bg-purple-500 rounded-full transition-all duration-300" style="width: ${hideBankAmounts ? 0 : limitPct}%"></div>
                         </div>
                         <div class="grid grid-cols-2 gap-2 text-[11px]">
                             <div class="bg-slate-50 dark:bg-slate-800/60 px-2.5 py-1.5 rounded-lg">
                                 <span class="text-slate-400 block">Fatura ${formatInvoiceMonth(invoiceMonth)}</span>
-                                <span class="font-semibold text-slate-800 dark:text-slate-200">${formatCurrency(cardStats.currentInvoice)}</span>
+                                <span class="font-semibold text-slate-800 dark:text-slate-200">${bankAmountText(cardStats.currentInvoice)}</span>
                             </div>
                             <div class="bg-slate-50 dark:bg-slate-800/60 px-2.5 py-1.5 rounded-lg">
                                 <span class="text-slate-400 block">Lanç. Futuros</span>
-                                <span class="font-semibold text-amber-600 dark:text-amber-400">${formatCurrency(cardStats.futureTotal)}</span>
+                                <span class="font-semibold text-amber-600 dark:text-amber-400">${bankAmountText(cardStats.futureTotal)}</span>
                             </div>
                         </div>
                         <div class="flex items-center justify-between gap-2">
@@ -1696,13 +1704,16 @@
                                 <div class="flex items-center gap-3">
                                     ${bankLogoMarkup(bank, 'h-10 w-10 rounded-xl shadow-sm')}
                                     <div>
-                                        <div class="flex items-center gap-1.5">
+                                    <div class="flex items-center gap-1.5">
                                             <h3 class="text-sm font-bold text-slate-900 dark:text-white">${bank.name}</h3>
                                         </div>
                                         <p class="text-xs text-slate-500 dark:text-slate-400">${bank.type}</p>
                                     </div>
                                 </div>
                                 <div class="flex items-center gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity" onclick="event.stopPropagation()">
+                                    <button type="button" onclick="toggleBankAmountVisibility()" aria-label="${hideBankAmounts ? 'Exibir valores das contas e cartões' : 'Ocultar valores das contas e cartões'}" title="${hideBankAmounts ? 'Exibir valores' : 'Ocultar valores'}" class="p-1.5 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-slate-100 dark:hover:bg-slate-800">
+                                        <i class="ph ${hideBankAmounts ? 'ph-eye-slash' : 'ph-eye'} text-sm"></i>
+                                    </button>
                                     <button onclick="openBalanceAdjustmentModal('${bank.id}', 'account')" title="Ajustar saldo da conta" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10">
                                         <i class="ph ph-arrows-counter-clockwise text-sm"></i>
                                     </button>
@@ -1716,7 +1727,7 @@
                             </div>
                             <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-baseline justify-between">
                                 <span class="text-xs text-slate-400">Saldo livre em conta</span>
-                                <span class="text-base font-bold ${currentBalance >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'}">${formatCurrency(currentBalance)}</span>
+                                <span class="text-base font-bold ${currentBalance >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'}">${bankAmountText(currentBalance)}</span>
                             </div>
                         </div>
                         ${vaultsSection}
@@ -2974,7 +2985,7 @@
                                 const match = String(tx.desc || '').match(/(?:parcela\s*)?(\d+)\s*\/\s*(\d+)/i);
                                 const number = Number(tx.installmentNumber || match?.[1]);
                                 const count = Number(tx.installments || match?.[2]);
-                                return number === installmentNumber && count === installmentCount && normalizePurchase(tx.installmentDescription || tx.desc) === purchaseKey;
+                                return number === installmentNumber && count === installmentCount && Math.abs(Number(tx.amount) - amount) < 0.005 && normalizePurchase(tx.installmentDescription || tx.desc) === purchaseKey;
                             });
                             const tx = existing || { id: `user_tx_imported_${Date.now()}_${index}`, type: 'expense', paymentMethod: 'credit', isFixed: false, category: entry.category || 'Outros', bankId: bank.id, toBankId: null };
                             Object.assign(tx, {
@@ -2990,6 +3001,38 @@
                             if (!existing) transactions.push(tx);
                             updated++;
                         });
+
+                        if (Array.isArray(payload.removeTransactionIds)) {
+                            const idsToRemove = new Set(payload.removeTransactionIds.map(String));
+                            transactions = transactions.filter(tx => !idsToRemove.has(String(tx.id)));
+                        }
+
+                        if (Array.isArray(payload.entries)) {
+                            payload.entries.forEach(entry => {
+                                const amount = Number(entry.amount);
+                                if (!entry.description || !/^\d{4}-\d{2}-\d{2}$/.test(entry.date || '') || !/^\d{4}-\d{2}$/.test(entry.invoiceMonth || '') || !Number.isFinite(amount) || amount <= 0) return;
+                                const isRefund = entry.kind === 'refund';
+                                const descKey = normalizePurchase(entry.description);
+                                const existing = transactions.find(tx => tx.bankId === bank.id && tx.paymentMethod === 'credit' && !tx.isCardInvoiceSummary && (tx.importKey === entry.importKey || (tx.date === entry.date && normalizePurchase(tx.desc) === descKey && Math.abs(Math.abs(Number(tx.amount)) - amount) < 0.005 && Boolean(tx.isCardRefund) === isRefund)));
+                                const tx = existing || { id: `user_tx_imported_${Date.now()}_entry_${updated}`, type: 'expense', paymentMethod: 'credit', isFixed: false, category: entry.category || 'Outros', bankId: bank.id };
+                                Object.assign(tx, {
+                                    importKey: entry.importKey || `card-statement:${bank.id}:${entry.invoiceMonth}:${entry.date}:${descKey}:${amount}:${entry.kind || 'expense'}`,
+                                    desc: entry.description,
+                                    amount: isRefund ? -amount : amount,
+                                    type: 'expense',
+                                    paymentMethod: 'credit',
+                                    isCardRefund: isRefund,
+                                    invoiceMonth: entry.invoiceMonth,
+                                    date: entry.date,
+                                    status: existing?.status === 'completed' ? 'completed' : 'pending',
+                                    category: entry.category || existing?.category || 'Outros',
+                                    bankId: bank.id,
+                                    toBankId: null
+                                });
+                                if (!existing) transactions.push(tx);
+                                updated++;
+                            });
+                        }
 
                         if (Array.isArray(payload.invoiceTotals)) {
                             payload.invoiceTotals.forEach(entry => {
@@ -3012,14 +3055,14 @@
                                 invoiceBank.cardInvoiceAdjustments[entry.invoiceMonth] = total - purchases;
                             });
                         }
-                        if (!updated) {
+                        if (!updated && !Array.isArray(payload.invoiceTotals)) {
                             showToast('Nenhuma parcela válida foi encontrada no arquivo.', 'error');
                             return;
                         }
                         saveState();
                         renderApp();
                         closeSettingsModal();
-                        showToast(`${updated} parcela${updated === 1 ? '' : 's'} do ${bank.name} atualizada${updated === 1 ? '' : 's'}.`);
+                        showToast(`${updated} lançamento${updated === 1 ? '' : 's'} do ${bank.name} atualizado${updated === 1 ? '' : 's'}.`);
                         return;
                     }
 
