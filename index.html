@@ -58,11 +58,10 @@
         .category-view { min-width: 0; transition: transform 220ms ease, opacity 220ms ease; }
         .category-view-leave-left, .category-view-enter-left { transform: translateX(-24px); opacity: 0; }
         .category-view-leave-right, .category-view-enter-right { transform: translateX(24px); opacity: 0; }
+        .header-controls #sign-out { min-height: 2.5rem; }
         @media (max-width: 420px) {
             .savings-layout { grid-template-columns: minmax(0, 1fr); }
             .savings-gauge { width: min(100%, 180px); justify-self: center; }
-            .header-controls { gap: .375rem !important; }
-            #sign-out { position: absolute; top: .875rem; right: 3.25rem; z-index: 2; padding-inline: .4rem; font-size: .625rem; }
         }
         body { transition: background-color 160ms ease-out, color 160ms ease-out; }
         ::view-transition-old(root) { animation: none; }
