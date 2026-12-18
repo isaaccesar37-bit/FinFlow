@@ -753,6 +753,18 @@
                             <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Meu limite de gastos (R$)</label>
                             <input type="number" id="bank-card-spend-limit" inputmode="decimal" step="0.01" min="0" placeholder="Igual ao limite total" class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
                         </div>
+                        <div class="col-span-2">
+                            <label for="bank-card-brand" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Bandeira do cartão</label>
+                            <select id="bank-card-brand" class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                <option value="">Selecione a bandeira</option>
+                                <option value="Visa">Visa</option>
+                                <option value="Mastercard">Mastercard</option>
+                                <option value="Elo">Elo</option>
+                                <option value="American Express">American Express</option>
+                                <option value="Hipercard">Hipercard</option>
+                                <option value="Outras">Outras</option>
+                            </select>
+                        </div>
                         <div>
                             <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Dia de Vencimento</label>
                             <input type="number" id="bank-card-due" inputmode="numeric" min="1" max="31" placeholder="10" class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
@@ -953,6 +965,7 @@
         const CATEGORY_DEFAULTS = {
             expense: [
                 { id: 'Alimentação', icon: 'ph-fork-knife', color: '#f97316', subcategories: ['Almoço', 'Assinaturas', 'Jantar', 'Lanche', 'Outros', 'Supermercado'] },
+                { id: 'Assinaturas', icon: 'ph-repeat', color: '#8b5cf6', subcategories: ['Streaming', 'Música', 'Armazenamento', 'Outros'] },
                 { id: 'Cartões de crédito', icon: 'ph-credit-card', color: '#60a5fa', subcategories: ['Adiantamento fatura', 'Ajustes', 'Desconto por antecipação', 'Estornos', 'Outros'] },
                 { id: 'Educação', icon: 'ph-graduation-cap', color: '#8b5cf6', subcategories: ['Estudos', 'Outros', 'Taxas', 'Xerox'] },
                 { id: 'Investimentos', icon: 'ph-trend-up', color: '#3b82f6', subcategories: ['Bolsa De Valores', 'Outros'] },
@@ -960,8 +973,10 @@
                 { id: 'Moradia', icon: 'ph-house-line', color: '#6366f1', subcategories: ['Aluguel+Cond.+Seguros', 'Energia', 'Outros'] },
                 { id: 'Outros', icon: 'ph-dots-three-circle', color: '#64748b', subcategories: ['Ajustes', 'Others'] },
                 { id: 'Pagamentos E Contas', icon: 'ph-receipt', color: '#0ea5e9', subcategories: ['Boleto', 'Cartão De Crédito', 'Cartão De Débito', 'Outros', 'Pix'] },
+                { id: 'Pagamentos E Compras', icon: 'ph-bag', color: '#f59e0b', subcategories: ['Compras', 'Parcelas', 'Outros'] },
                 { id: 'Saúde', icon: 'ph-heartbeat', color: '#ef4444', subcategories: ['Academia', 'Consulta', 'Outros', 'Plano De Saúde', 'Remédios'] },
                 { id: 'Serviços', icon: 'ph-wifi-high', color: '#38bdf8', subcategories: ['Assinaturas', 'Intranet', 'Música', 'Outros', 'Streaming'] },
+                { id: 'Telefone', icon: 'ph-device-mobile', color: '#6366f1', subcategories: ['Celular', 'Internet', 'Outros'] },
                 { id: 'Transporte', icon: 'ph-car', color: '#06b6d4', subcategories: ['Aplicativos', 'Combustível', 'Estacionamento', 'Manutenção', 'Outros', 'Seguro'] }
             ],
             income: [
@@ -974,6 +989,11 @@
                 { id: 'Transferência', icon: 'ph-arrows-left-right', color: '#0ea5e9' }
             ]
         };
+        const CATEGORY_COLOR_OVERRIDES = {
+            'assinaturas': '#8b5cf6',
+            'pagamentos e compras': '#f59e0b',
+            'telefone': '#6366f1'
+        };
         function mergeFinflowCategories(saved) {
             const merged = {};
             ['expense', 'income', 'transfer'].forEach(type => {
@@ -982,10 +1002,14 @@
                 merged[type] = defaults.map(def => {
                     const match = existing.find(item => String(item.id).trim().toLocaleLowerCase('pt-BR') === def.id.toLocaleLowerCase('pt-BR'));
                     const subcategories = [...new Map([...(def.subcategories || []), ...(match?.subcategories || [])].map(name => [String(name).trim().toLocaleLowerCase('pt-BR'), String(name).trim()])).values()];
-                    return { ...def, ...(match || {}), subcategories };
+                    const key = def.id.trim().toLocaleLowerCase('pt-BR');
+                    return { ...def, ...(match || {}), color: CATEGORY_COLOR_OVERRIDES[key] || def.color, subcategories };
                 });
                 existing.filter(item => !defaults.some(def => def.id.toLocaleLowerCase('pt-BR') === String(item.id).trim().toLocaleLowerCase('pt-BR')))
-                    .forEach(item => merged[type].push({ ...item, subcategories: Array.isArray(item.subcategories) ? item.subcategories : [] }));
+                    .forEach(item => {
+                        const key = String(item.id || '').trim().toLocaleLowerCase('pt-BR');
+                        merged[type].push({ ...item, color: CATEGORY_COLOR_OVERRIDES[key] || item.color || '#64748b', subcategories: Array.isArray(item.subcategories) ? item.subcategories : [] });
+                    });
             });
             return merged;
         }
@@ -1990,7 +2014,7 @@
                     <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-2">
                         <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1">
                             <button type="button" onclick="event.stopPropagation(); openCardMonthsModal('${bank.id}')" aria-label="Abrir todos os valores do cartão ${bank.name} por mês" class="min-w-0 font-medium text-xs text-purple-600 dark:text-purple-400 flex items-center gap-1 rounded-md hover:text-purple-800 dark:hover:text-purple-300">
-                                <i class="ph-bold ph-credit-card shrink-0"></i><span>Cartão de crédito</span>
+                                <i class="ph-bold ph-credit-card shrink-0"></i><span>Cartão de crédito</span>${bank.cardBrand ? `<span class="ml-1 rounded-md bg-purple-50 dark:bg-purple-500/15 px-1.5 py-0.5 text-[9px] font-bold text-purple-700 dark:text-purple-300">${bank.cardBrand}</span>` : ''}
                             </button>
                             <span class="row-span-2 text-right text-[10px] leading-tight text-slate-500 dark:text-slate-400">Disponível<br><strong class="whitespace-nowrap text-xs text-slate-700 dark:text-slate-200">${formatCurrency(liveCardStats.personalAvailable)}</strong></span>
                             <span class="text-[10px] leading-tight text-slate-500 dark:text-slate-400">Fecha dia ${bank.closingDay || Math.max(1, (bank.dueDay || 10) - 5)} <span class="px-0.5">·</span> vence dia ${bank.dueDay || 10}</span>
@@ -3019,6 +3043,7 @@
             document.getElementById('bank-has-card').checked = false;
             document.getElementById('bank-card-limit').value = '';
             document.getElementById('bank-card-spend-limit').value = '';
+            document.getElementById('bank-card-brand').value = '';
             document.getElementById('bank-card-due').value = '10';
             document.getElementById('bank-card-closing').value = '5';
             toggleCardFields();
@@ -3035,6 +3060,7 @@
                 document.getElementById('bank-has-card').checked = !!bank.hasCreditCard;
                 document.getElementById('bank-card-limit').value = bank.creditLimit || '';
                 document.getElementById('bank-card-spend-limit').value = bank.personalCreditLimit ?? bank.creditLimit ?? '';
+                document.getElementById('bank-card-brand').value = bank.cardBrand || '';
                 document.getElementById('bank-card-due').value = bank.dueDay || 10;
                 document.getElementById('bank-card-closing').value = bank.closingDay || Math.max(1, (bank.dueDay || 10) - 5);
                 toggleCardFields();
@@ -3063,6 +3089,7 @@
             const initialBalance = parseFloat(document.getElementById('bank-balance').value) || 0;
             const type = document.getElementById('bank-type').value;
             const hasCreditCard = document.getElementById('bank-has-card').checked;
+            const cardBrand = hasCreditCard ? document.getElementById('bank-card-brand').value : '';
             const creditLimit = hasCreditCard ? (parseFloat(document.getElementById('bank-card-limit').value) || 0) : 0;
             const enteredPersonalLimit = parseFloat(document.getElementById('bank-card-spend-limit').value);
             const personalCreditLimit = hasCreditCard
@@ -3077,7 +3104,7 @@
             if (id) {
                 const idx = banks.findIndex(b => b.id === id);
                 if (idx !== -1) {
-                    banks[idx] = { ...banks[idx], name, logoIspb, initialBalance, type, hasCreditCard, creditLimit, personalCreditLimit, dueDay, closingDay, color };
+                    banks[idx] = { ...banks[idx], name, logoIspb, initialBalance, type, hasCreditCard, cardBrand, creditLimit, personalCreditLimit, dueDay, closingDay, color };
                 }
                 showToast('Conta atualizada!');
             } else {
@@ -3089,6 +3116,7 @@
                     initialBalance,
                     color,
                     hasCreditCard,
+                    cardBrand,
                     creditLimit,
                     personalCreditLimit,
                     dueDay,
