@@ -99,6 +99,7 @@ function applyData(data) {
   localStorage.setItem('finflow_tx_v6', JSON.stringify(window.transactions));
   localStorage.setItem('finflow_budget_v6', String(window.monthlyBudget));
   localStorage.setItem('finflow_include_vaults_v6', String(window.includeVaultsInTotal));
+  localStorage.setItem('finflow_last_snapshot_v1', JSON.stringify({ banks: window.banks, transactions: window.transactions, monthlyBudget: window.monthlyBudget, includeVaultsInTotal: window.includeVaultsInTotal }));
   window.renderApp();
 }
 

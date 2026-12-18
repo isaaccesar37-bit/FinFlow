@@ -249,8 +249,8 @@
         <section id="monthly-forecast" class="mb-4 rounded-2xl border border-indigo-200/70 dark:border-indigo-500/20 bg-indigo-50/70 dark:bg-indigo-500/10 px-4 py-3">
             <p class="mb-2 text-[10px] uppercase tracking-wide font-semibold text-indigo-600 dark:text-indigo-300">Previsão de saldo no fim do mês</p>
             <div class="grid gap-1.5">
+<div class="flex items-center justify-between gap-3"><span id="forecast-next-month-label" class="text-xs text-slate-500 dark:text-slate-400"></span><strong id="estimated-next-balance" class="shrink-0 whitespace-nowrap text-right text-sm font-bold tabular-nums text-slate-900 dark:text-white">R$ 0,00</strong></div>
                 <div class="flex items-center justify-between gap-3"><span id="forecast-month-label" class="text-xs text-slate-500 dark:text-slate-400"></span><strong id="estimated-balance" class="shrink-0 whitespace-nowrap text-right text-sm font-bold tabular-nums text-slate-900 dark:text-white">R$ 0,00</strong></div>
-                <div class="flex items-center justify-between gap-3"><span id="forecast-next-month-label" class="text-xs text-slate-500 dark:text-slate-400"></span><strong id="estimated-next-balance" class="shrink-0 whitespace-nowrap text-right text-sm font-bold tabular-nums text-slate-900 dark:text-white">R$ 0,00</strong></div>
             </div>
         </section>
         <section id="pending-section" class="hidden mb-7 rounded-3xl border border-amber-200/80 dark:border-amber-500/20 bg-white dark:bg-slate-900/90 p-4 sm:p-5 shadow-soft">
@@ -506,6 +506,7 @@
                     </div>
                 </div>
 
+                <div id="tx-recurrence-group" class="hidden rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2"><p class="text-xs font-semibold">Repetir mensalmente</p><div class="flex items-center gap-2"><label class="flex-1 text-[11px] text-slate-500">Por quantos meses<input id="tx-recurrence-count" type="number" min="1" max="120" value="12" class="mt-1 w-full rounded-lg border bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"></label><label class="flex items-center gap-2 pt-4 text-xs"><input id="tx-recurrence-permanent" type="checkbox" class="accent-brand-600" onchange="document.getElementById('tx-recurrence-count').disabled=this.checked">Permanente</label></div></div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label id="tx-amount-label" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Valor (R$)</label>
@@ -861,7 +862,7 @@
                 <div class="flex gap-2 border-b border-slate-200 dark:border-slate-700 pb-2 overflow-x-auto">
                     <button type="button" onclick="showSettingsTab('backup')" data-settings-tab="backup" class="settings-tab px-3 py-2 text-xs font-semibold rounded-lg bg-brand-600 text-white">Backup</button>
                     <button type="button" onclick="showSettingsTab('conflicts')" data-settings-tab="conflicts" class="settings-tab px-3 py-2 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-300">Conflitos</button>
-                    <button type="button" onclick="showSettingsTab('categories')" data-settings-tab="categories" class="settings-tab px-3 py-2 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-300">Categorias</button>
+                    <button type="button" onclick="showSettingsTab('categories')" data-settings-tab="categories" class="settings-tab px-3 py-2 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-300">Categorias</button><button type="button" onclick="showSettingsTab('history')" data-settings-tab="history" class="settings-tab px-3 py-2 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-300">Histórico</button>
                 </div>
                 <section id="settings-tab-backup" class="settings-panel space-y-4">
                 <!-- Exportar Dados -->
@@ -934,6 +935,7 @@
                     <button onclick="addCategory()" class="w-full py-2 rounded-xl bg-brand-600 text-white text-xs font-semibold">Adicionar categoria</button>
                     <div id="category-manager" class="space-y-3"></div>
                 </section>
+                <section id="settings-tab-history" class="settings-panel hidden space-y-3"><p class="text-xs text-slate-500 dark:text-slate-400">Movimentações recentes. Desfazer restaura os dados anteriores à alteração.</p><div id="settings-history-list" class="max-h-80 overflow-y-auto space-y-2"></div><button type="button" onclick="clearAppCache()" class="w-full rounded-xl border border-amber-300 px-4 py-2.5 text-xs font-semibold text-amber-700 hover:bg-amber-50 dark:text-amber-300">Limpar cache do app</button></section>
             </div>
         </div>
     </div>
@@ -1268,6 +1270,8 @@
         };
 
         const saveState = () => {
+            const snapshot = { banks, transactions, monthlyBudget, includeVaultsInTotal };
+            try { const prior = JSON.parse(localStorage.getItem('finflow_last_snapshot_v1') || 'null'); if (prior && JSON.stringify(prior) !== JSON.stringify(snapshot)) { const history = JSON.parse(localStorage.getItem('finflow_history_v1') || '[]'); history.unshift({ at: new Date().toISOString(), before: prior, summary: 'Alteração de dados financeiros' }); localStorage.setItem('finflow_history_v1', JSON.stringify(history.slice(0,15))); } localStorage.setItem('finflow_last_snapshot_v1', JSON.stringify(snapshot)); } catch (error) { console.warn('Falha ao registrar histórico.', error); }
             localStorage.setItem('finflow_banks_v6', JSON.stringify(banks));
             localStorage.setItem('finflow_tx_v6', JSON.stringify(transactions));
             localStorage.setItem('finflow_budget_v6', monthlyBudget.toString());
@@ -1361,8 +1365,7 @@
         function getAccountTransactionStatus(type, isFixed, date) {
             if (type === 'income') return date > TODAY_STR ? 'pending' : 'completed';
             if (type === 'transfer') return date > TODAY_STR ? undefined : 'completed';
-            if (isFixed) return 'pending';
-            return date > TODAY_STR ? undefined : 'completed';
+            return date > TODAY_STR ? 'pending' : 'completed';
         }
 
         function getCardTransactionStatus(bankId, date, preservePaid = false) {
@@ -1374,7 +1377,7 @@
         }
 
         function isPendingTransaction(tx) {
-            if (tx.type === 'expense' && (tx.paymentMethod || 'account') === 'account' && tx.isFixed !== true && tx.date <= TODAY_STR) return false;
+            if (tx.type === 'expense' && (tx.paymentMethod || 'account') === 'account' && tx.date <= TODAY_STR) return false;
             if (tx.status === 'completed') return false;
             if (tx.status === 'pending') return true;
             const futureIncome = tx.date > TODAY_STR && tx.type === 'income';
@@ -2350,6 +2353,9 @@
             const paymentGroup = document.getElementById('payment-method-group');
             const installmentsGroup = document.getElementById('installments-group');
             const stabilityGroup = document.getElementById('tx-stability-group');
+            const recurrenceGroup = document.getElementById('tx-recurrence-group');
+            const updateRecurrence = () => recurrenceGroup?.classList.toggle('hidden', type === 'transfer' || document.querySelector('input[name="tx-stability"]:checked')?.value !== 'fixed');
+            document.querySelectorAll('input[name="tx-stability"]').forEach(input => input.onchange = updateRecurrence);
             const catGroup = document.getElementById('tx-category-group');
             const toBankGroup = document.getElementById('tx-to-bank-group');
             const bankLabel = document.getElementById('tx-bank-label');
@@ -2386,6 +2392,7 @@
                 descInput.placeholder = 'Opcional (Ex: Transferência entre contas)';
             }
             populateBankOptions(document.getElementById('tx-bank').value, document.getElementById('tx-to-bank').value);
+            updateRecurrence();
         }
 
         function populateInstallmentSelect(maxCount = 12) {
@@ -2500,6 +2507,9 @@
             const modal = document.getElementById('transaction-modal');
             const form = document.getElementById('transaction-form');
             form.reset();
+            document.getElementById('tx-recurrence-count').disabled = false;
+            document.getElementById('tx-recurrence-count').value = '12';
+            document.getElementById('tx-recurrence-permanent').checked = false;
             document.getElementById('tx-id').value = '';
             populateBankOptions();
 
@@ -2519,6 +2529,7 @@
                 document.getElementById('tx-desc').value = tx.desc;
                 document.getElementById('tx-amount').value = tx.amount;
                 document.getElementById('tx-date').value = tx.date;
+                if (tx.recurrenceEndMonth) { document.getElementById('tx-recurrence-count').value = Math.max(1, ((Number(tx.recurrenceEndMonth.slice(0,4))-Number(tx.date.slice(0,4)))*12 + Number(tx.recurrenceEndMonth.slice(5,7))-Number(tx.date.slice(5,7)) + 1)); } else if (tx.recurrenceId) document.getElementById('tx-recurrence-permanent').checked = true;
                 populateCategoryOptions(tx.type, tx.category);
                 populateBankOptions(tx.bankId, tx.toBankId || '');
             } else {
@@ -2526,6 +2537,7 @@
                 document.querySelector('input[name="tx-type"][value="expense"]').checked = true;
                 document.querySelector('input[name="tx-method"][value="account"]').checked = true;
                 document.getElementById('tx-date').value = TODAY_STR;
+                document.getElementById('tx-recurrence-count').value = '12'; document.getElementById('tx-recurrence-permanent').checked = false; document.getElementById('tx-recurrence-count').disabled = false;
                 onTxTypeChange();
                 updateInstallmentOptions();
             }
@@ -2553,7 +2565,7 @@
         }
 
         function isRecurringFixedExpense(tx) {
-            return tx?.type === 'expense' && tx.isFixed === true && !(Number(tx.installments) > 1);
+            return (tx?.type === 'expense' || tx?.type === 'income') && tx.isFixed === true && !(Number(tx.installments) > 1);
         }
 
         function ensureFixedExpenseOccurrencesThrough(untilMonth) {
@@ -2585,7 +2597,7 @@
                         id: `fixed_${seriesId}_${month}`,
                         desc: template.desc,
                         amount: Number(template.amount),
-                        type: 'expense',
+                        type: template.type || 'expense',
                         paymentMethod: template.paymentMethod || 'account',
                         isFixed: true,
                         category: template.category,
@@ -2594,7 +2606,7 @@
                         date,
                         status: template.paymentMethod === 'credit'
                             ? getCardTransactionStatus(template.bankId, date)
-                            : getAccountTransactionStatus('expense', true, date),
+                            : getAccountTransactionStatus(template.type || 'expense', true, date),
                         recurrenceId: seriesId,
                         recurrenceMonth: month,
                         recurrenceStartMonth: startMonth,
@@ -2672,7 +2684,7 @@
             const installments = isCustomInstallments
                 ? (parseInt(document.getElementById('tx-custom-installments').value, 10) || 1)
                 : (parseInt(document.getElementById('tx-installments').value, 10) || 1);
-            const repeatsMonthly = type === 'expense' && isFixed && !(paymentMethod === 'credit' && installments > 1);
+            const repeatsMonthly = type !== 'transfer' && isFixed && !(paymentMethod === 'credit' && installments > 1);
 
             if (isNaN(amount) || amount <= 0) return;
 
@@ -2705,7 +2717,8 @@
                         recurrenceId: recurrenceId || undefined,
                         recurrenceMonth: repeatsMonthly ? date.slice(0, 7) : undefined,
                         recurrenceStartMonth: repeatsMonthly ? (previous.recurrenceStartMonth || date.slice(0, 7)) : undefined,
-                        recurrenceAnchorDay: repeatsMonthly ? (previous.recurrenceAnchorDay || Number(date.slice(8, 10))) : undefined
+                        recurrenceAnchorDay: repeatsMonthly ? (previous.recurrenceAnchorDay || Number(date.slice(8, 10))) : undefined,
+                        recurrenceEndMonth: repeatsMonthly && document.getElementById('tx-recurrence-permanent').checked ? undefined : repeatsMonthly ? addMonthsToKey(date.slice(0,7), Math.max(1, Number(document.getElementById('tx-recurrence-count').value)||1)-1) : undefined
                     };
                 }
                 showToast('Transação atualizada com sucesso!');
@@ -2755,7 +2768,8 @@
                     recurrenceId: repeatsMonthly ? newId : undefined,
                     recurrenceMonth: repeatsMonthly ? date.slice(0, 7) : undefined,
                     recurrenceStartMonth: repeatsMonthly ? date.slice(0, 7) : undefined,
-                    recurrenceAnchorDay: repeatsMonthly ? Number(date.slice(8, 10)) : undefined
+                    recurrenceAnchorDay: repeatsMonthly ? Number(date.slice(8, 10)) : undefined,
+                    recurrenceEndMonth: repeatsMonthly && document.getElementById('tx-recurrence-permanent').checked ? undefined : repeatsMonthly ? addMonthsToKey(date.slice(0,7), Math.max(1, Number(document.getElementById('tx-recurrence-count').value)||1)-1) : undefined
                 });
                 showToast(type === 'transfer' ? 'Transferência realizada com sucesso!' : 'Transação registrada com sucesso!');
             }
@@ -3237,7 +3251,11 @@
             document.querySelectorAll('.settings-tab').forEach(el => { const active = el.dataset.settingsTab === tab; el.className = `settings-tab px-3 py-2 text-xs font-semibold rounded-lg ${active ? 'bg-brand-600 text-white' : 'text-slate-600 dark:text-slate-300'}`; });
             if (tab === 'conflicts' && window.refreshFinflowConflicts) window.refreshFinflowConflicts();
             if (tab === 'categories') renderCategoryManager();
+            if (tab === 'history') renderSettingsHistory();
         }
+        function renderSettingsHistory() { const host=document.getElementById('settings-history-list'); if(!host)return; const history=JSON.parse(localStorage.getItem('finflow_history_v1')||'[]'); host.innerHTML=history.length?history.map((entry,index)=>'<div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 p-3"><div><p class="text-xs font-semibold">'+entry.summary+'</p><p class="text-[10px] text-slate-500">'+new Date(entry.at).toLocaleString('pt-BR')+'</p></div><button type="button" onclick="undoHistoryChange('+index+')" class="rounded-lg bg-brand-600 px-3 py-2 text-[11px] font-semibold text-white">Desfazer</button></div>').join(''):'<p class="py-6 text-center text-xs text-slate-500">Nenhuma movimentação registrada ainda.</p>'; }
+        function undoHistoryChange(index) { const history=JSON.parse(localStorage.getItem('finflow_history_v1')||'[]'); const entry=history[index]; if(!entry?.before)return; banks=entry.before.banks||[]; transactions=entry.before.transactions||[]; monthlyBudget=entry.before.monthlyBudget||0; includeVaultsInTotal=!!entry.before.includeVaultsInTotal; history.splice(index,1); localStorage.setItem('finflow_history_v1',JSON.stringify(history)); localStorage.setItem('finflow_last_snapshot_v1',JSON.stringify({banks,transactions,monthlyBudget,includeVaultsInTotal})); saveState(); renderApp(); renderSettingsHistory(); showToast('Alteração desfeita.'); }
+        async function clearAppCache() { try { if('caches' in window) await Promise.all((await caches.keys()).filter(key=>key.startsWith('finflow-')).map(key=>caches.delete(key))); showToast('Cache do app limpo. Recarregando…'); setTimeout(()=>location.reload(),700); } catch(error) { showToast('Não foi possível limpar o cache.','error'); } }
         function addCategory() {
             const type = document.getElementById('category-type').value, input = document.getElementById('category-name'), name = input.value.trim();
             if (!name) return showToast('Informe o nome da categoria.', 'error');
@@ -3504,6 +3522,7 @@
         // --- Initialize App ---
         window.addEventListener('DOMContentLoaded', () => {
             initTheme();
+            if (!localStorage.getItem('finflow_last_snapshot_v1')) localStorage.setItem('finflow_last_snapshot_v1', JSON.stringify({ banks, transactions, monthlyBudget, includeVaultsInTotal }));
             renderApp();
             window.addEventListener('resize', () => renderChart());
             const monthDisplay = document.getElementById('month-display');
