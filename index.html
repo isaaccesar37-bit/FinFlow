@@ -249,8 +249,8 @@
         <section id="monthly-forecast" class="mb-4 rounded-2xl border border-indigo-200/70 dark:border-indigo-500/20 bg-indigo-50/70 dark:bg-indigo-500/10 px-4 py-3">
             <p class="mb-2 text-[10px] uppercase tracking-wide font-semibold text-indigo-600 dark:text-indigo-300">Previsão de saldo no fim do mês</p>
             <div class="grid gap-1.5">
-<div class="flex items-center justify-between gap-3"><span id="forecast-next-month-label" class="text-xs text-slate-500 dark:text-slate-400"></span><strong id="estimated-next-balance" class="shrink-0 whitespace-nowrap text-right text-sm font-bold tabular-nums text-slate-900 dark:text-white">R$ 0,00</strong></div>
-                <div class="flex items-center justify-between gap-3"><span id="forecast-month-label" class="text-xs text-slate-500 dark:text-slate-400"></span><strong id="estimated-balance" class="shrink-0 whitespace-nowrap text-right text-sm font-bold tabular-nums text-slate-900 dark:text-white">R$ 0,00</strong></div>
+<div class="flex items-center justify-between gap-3"><span id="forecast-month-label" class="text-xs text-slate-500 dark:text-slate-400"></span><strong id="estimated-balance" class="shrink-0 whitespace-nowrap text-right text-sm font-bold tabular-nums text-slate-900 dark:text-white">R$ 0,00</strong></div>
+                <div class="flex items-center justify-between gap-3"><span id="forecast-next-month-label" class="text-xs text-slate-500 dark:text-slate-400"></span><strong id="estimated-next-balance" class="shrink-0 whitespace-nowrap text-right text-sm font-bold tabular-nums text-slate-900 dark:text-white">R$ 0,00</strong></div>
             </div>
         </section>
         <section id="pending-section" class="hidden mb-7 rounded-3xl border border-amber-200/80 dark:border-amber-500/20 bg-white dark:bg-slate-900/90 p-4 sm:p-5 shadow-soft">
@@ -873,17 +873,13 @@
                         </div>
                         <div>
                             <h4 class="text-sm font-bold text-slate-900 dark:text-white">Exportar Dados</h4>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Salve um arquivo de backup completo (bancos, cartões, reservas e lançamentos) ou baixe a planilha CSV.</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Salve um arquivo de backup completo com bancos, cartões, reservas e lançamentos.</p>
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                    <div class="grid grid-cols-1 gap-2 pt-1">
                         <button type="button" onclick="exportFullBackup()" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm active:scale-95 transition-all">
                             <i class="ph-bold ph-download-simple text-sm"></i>
                             <span>Backup (.JSON)</span>
-                        </button>
-                        <button type="button" onclick="exportCSV()" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-95 transition-all">
-                            <i class="ph-bold ph-file-csv text-sm text-brand-500"></i>
-                            <span>Planilha (.CSV)</span>
                         </button>
                     </div>
                 </div>
