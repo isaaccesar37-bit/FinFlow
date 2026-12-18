@@ -2097,8 +2097,7 @@
 
         // --- Main Render Orchestrator ---
         function renderApp() {
-            const selectedMonthBeforeRefresh = document.getElementById('month-filter')?.value || TODAY_STR.slice(0, 7);
-            ensureFixedExpenseOccurrencesThrough(selectedMonthBeforeRefresh);
+            ensureFixedExpenseOccurrencesThrough(addMonthsToKey(TODAY_STR.slice(0, 7), 11));
             syncCardTransactionStatuses();
             updateMonthFilterOptions();
             renderBanks();
@@ -2687,7 +2686,9 @@
         }
 
         function ensureFixedExpenseOccurrencesThrough(untilMonth) {
-            if (!/^\d{4}-\d{2}$/.test(untilMonth || '')) return;
+            const currentMonth = TODAY_STR.slice(0, 7);
+            const rollingHorizon = addMonthsToKey(currentMonth, 11);
+            if (!/^\d{4}-\d{2}$/.test(untilMonth || '')) untilMonth = rollingHorizon;
             let changed = false;
             const recurringRows = transactions.filter(isRecurringFixedExpense);
             recurringRows.forEach(tx => {
@@ -2703,12 +2704,14 @@
                 if (!rows.length) return;
                 const template = rows.find(tx => tx.id === seriesId) || rows[0];
                 const startMonth = template.recurrenceStartMonth || rows[0].recurrenceStartMonth || rows[0].recurrenceMonth || rows[0].date.slice(0, 7);
-                const endMonth = rows.find(tx => tx.recurrenceEndMonth)?.recurrenceEndMonth || null;
+                const endMonth = template.recurrenceEndMonth || rows.find(tx => tx.recurrenceEndMonth)?.recurrenceEndMonth || null;
                 const skippedMonths = [...new Set(rows.flatMap(tx => tx.recurrenceSkippedMonths || []))];
-                const lastMonth = endMonth && endMonth < untilMonth ? endMonth : untilMonth;
-                if (lastMonth < startMonth) return;
+                // Séries permanentes mantêm apenas os próximos 12 meses; séries com prazo respeitam a quantidade escolhida.
+                const lastMonth = endMonth || rollingHorizon;
+                const generationStartMonth = endMonth ? startMonth : (startMonth < currentMonth ? currentMonth : startMonth);
+                if (lastMonth < generationStartMonth) return;
                 const anchorDay = Number(template.recurrenceAnchorDay) || Number(template.date.slice(8, 10));
-                for (let month = startMonth; month <= lastMonth; month = addMonthsToKey(month, 1)) {
+                for (let month = generationStartMonth; month <= lastMonth; month = addMonthsToKey(month, 1)) {
                     if (skippedMonths.includes(month) || rows.some(tx => (tx.recurrenceMonth || tx.date.slice(0, 7)) === month)) continue;
                     const date = recurringDateForMonth(anchorDay, month);
                     const occurrence = {
@@ -2838,6 +2841,12 @@
                         recurrenceAnchorDay: repeatsMonthly ? (previous.recurrenceAnchorDay || Number(date.slice(8, 10))) : undefined,
                         recurrenceEndMonth: repeatsMonthly && document.getElementById('tx-recurrence-permanent').checked ? undefined : repeatsMonthly ? addMonthsToKey(date.slice(0,7), Math.max(1, Number(document.getElementById('tx-recurrence-count').value)||1)-1) : undefined
                     };
+                    if (recurrenceId) {
+                        const seriesEndMonth = transactions[idx].recurrenceEndMonth;
+                        transactions.forEach(item => {
+                            if (item.recurrenceId === recurrenceId) item.recurrenceEndMonth = seriesEndMonth;
+                        });
+                    }
                 }
                 showToast('Transação atualizada com sucesso!');
             } else if (type === 'expense' && paymentMethod === 'credit' && installments > 1) {
