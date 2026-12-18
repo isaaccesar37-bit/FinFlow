@@ -1585,7 +1585,14 @@
             Object.keys(bank.cardInvoiceAdjustments || {}).forEach(month => { if (month > refMonth) futureInvoiceMonths.add(month); });
             const futureTotal = [...futureInvoiceMonths]
                 .reduce((sum, month) => sum + getCardInvoiceOutstanding(bank, month), 0);
-            const totalUsed = currentInvoice + overdueTotal + futureTotal;
+            // Open and upcoming invoices remain visible, but they do not consume
+            // the available limit until their statement closes.
+            const closedInvoiceMonths = new Set(transactions
+                .filter(tx => tx.bankId === bank.id && (tx.type === 'expense' || tx.type === 'income') && tx.paymentMethod === 'credit' && !tx.isCardInvoiceSummary)
+                .map(tx => getCardBillingMonth(tx, bank))
+                .filter(month => isCardInvoiceClosed(bank, month)));
+            Object.keys(bank.cardInvoiceAdjustments || {}).forEach(month => { if (isCardInvoiceClosed(bank, month)) closedInvoiceMonths.add(month); });
+            const totalUsed = [...closedInvoiceMonths].reduce((sum, month) => sum + getCardInvoiceOutstanding(bank, month), 0);
             const available = Math.max((bank.creditLimit || 0) - totalUsed, 0);
             const personalLimit = Number.isFinite(Number(bank.personalCreditLimit)) ? Number(bank.personalCreditLimit) : (bank.creditLimit || 0);
             const personalAvailable = Math.max(personalLimit - totalUsed, 0);
@@ -3391,8 +3398,8 @@
                             const bank = banks.find(item => normalizeAccountName(item.name) === accountName && item.hasCreditCard);
                             if (!bank) { unmatched++; return; }
                             const purchases = transactions
-                                .filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit' && getCardBillingMonth(tx, bank) === entry.invoiceMonth)
-                                .reduce((sum, tx) => sum + tx.amount, 0);
+                                .filter(tx => tx.bankId === bank.id && (tx.type === 'expense' || tx.type === 'income') && tx.paymentMethod === 'credit' && !tx.isCardInvoiceSummary && getCardBillingMonth(tx, bank) === entry.invoiceMonth)
+                                .reduce((sum, tx) => sum + (tx.type === 'income' ? -tx.amount : tx.amount), 0);
                             bank.cardInvoiceAdjustments ||= {};
                             bank.cardInvoiceAdjustments[entry.invoiceMonth] = total - purchases;
                             updated++;
