@@ -202,7 +202,6 @@ if (!firebaseConfigured) {
 }
 else onAuthStateChanged(auth, user => {
   document.getElementById('sign-out').classList.toggle('hidden',!user);
-  document.getElementById('sign-out-desktop')?.classList.toggle('hidden',!user);
   if (!user) {
     loadGeneration++;
     activeUid = null; cloudReady = false;
