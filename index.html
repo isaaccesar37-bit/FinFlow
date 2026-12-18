@@ -58,11 +58,13 @@
         .category-view { min-width: 0; transition: transform 220ms ease, opacity 220ms ease; }
         .category-view-leave-left, .category-view-enter-left { transform: translateX(-24px); opacity: 0; }
         .category-view-leave-right, .category-view-enter-right { transform: translateX(24px); opacity: 0; }
-        .header-controls #sign-out { min-height: 2.5rem; }
+        .sign-out-button { min-height: 2.5rem; }
         @media (max-width: 420px) {
             .savings-layout { grid-template-columns: minmax(0, 1fr); }
             .savings-gauge { width: min(100%, 180px); justify-self: center; }
         }
+        @media (max-width: 639px) { #sign-out { display: none !important; } }
+        @media (min-width: 640px) { #sign-out-mobile { display: none !important; } }
         body { transition: background-color 160ms ease-out, color 160ms ease-out; }
         ::view-transition-old(root) { animation: none; }
         ::view-transition-new(root) {
@@ -137,14 +139,17 @@
                     </div>
                 </div>
 
-                <!-- Mobile Quick Theme Toggle -->
-                <button onclick="toggleTheme(event)" aria-label="Alternar tema" class="sm:hidden p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 active:scale-95 transition-transform">
-                    <i id="theme-icon-mobile" class="ph ph-moon text-lg"></i>
-                </button>
+                <!-- Mobile sign out and theme controls -->
+                <div class="flex shrink-0 items-center gap-2 sm:hidden">
+                    <button id="sign-out-mobile" type="button" onclick="finflowSignOut()" class="sign-out-button hidden shrink-0 rounded-xl px-2 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Sair</button>
+                    <button onclick="toggleTheme(event)" aria-label="Alternar tema" class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 active:scale-95 transition-transform">
+                        <i id="theme-icon-mobile" class="ph ph-moon text-lg"></i>
+                    </button>
+                </div>
             </div>
 
             <div class="header-controls flex min-w-0 items-center gap-2.5 w-full sm:w-auto">
-                <button id="sign-out" type="button" onclick="finflowSignOut()" class="hidden shrink-0 rounded-xl px-2 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Sair</button>
+                <button id="sign-out" type="button" onclick="finflowSignOut()" class="sign-out-button hidden shrink-0 rounded-xl px-2 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Sair</button>
                 <!-- Settings Button (Left of Date Selector) -->
                 <button type="button" onclick="openSettingsModal()" aria-label="Configurações" title="Configurações, Importar e Exportar Dados" class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-brand-400 active:scale-95 transition-all shrink-0">
                     <i class="ph-bold ph-gear text-base sm:text-lg"></i>
@@ -264,11 +269,11 @@
             </div>
         </section>
 
-        <section id="monthly-forecast" class="mb-4 rounded-2xl border border-indigo-200/70 dark:border-indigo-400/20 bg-white dark:bg-[#0f1726] px-4 py-3.5 shadow-soft">
+        <section id="monthly-forecast" class="mb-4 min-w-0 overflow-hidden rounded-2xl border border-indigo-200/70 dark:border-indigo-400/20 bg-white dark:bg-[#0f1726] px-4 py-3.5 shadow-soft">
             <p class="mb-2.5 flex items-center gap-2 text-[10px] uppercase tracking-wide font-semibold text-indigo-600 dark:text-indigo-300"><i class="ph-duotone ph-calendar-check text-sm"></i> Previsão de saldo no fim do mês</p>
             <div class="grid gap-2">
-                <div class="flex min-w-0 items-center gap-2"><span id="forecast-month-label" class="shrink-0 text-xs text-slate-500 dark:text-slate-400"></span><span class="h-px min-w-3 flex-1 bg-slate-200 dark:bg-slate-700"></span><strong id="estimated-balance" class="shrink-0 whitespace-nowrap text-right text-sm font-bold tabular-nums text-slate-900 dark:text-white">R$ 0,00</strong></div>
-                <div class="flex min-w-0 items-center gap-2"><span id="forecast-next-month-label" class="shrink-0 text-xs text-slate-500 dark:text-slate-400"></span><span class="h-px min-w-3 flex-1 bg-slate-200 dark:bg-slate-700"></span><strong id="estimated-next-balance" class="shrink-0 whitespace-nowrap text-right text-sm font-bold tabular-nums text-emerald-600 dark:text-emerald-400">R$ 0,00</strong></div>
+                <div class="flex min-w-0 items-center gap-2"><span id="forecast-month-label" class="min-w-0 text-xs leading-tight text-slate-500 dark:text-slate-400"></span><span class="h-px min-w-3 flex-1 bg-slate-200 dark:bg-slate-700"></span><strong id="estimated-balance" class="shrink-0 whitespace-nowrap text-right text-xs sm:text-sm font-bold tabular-nums text-slate-900 dark:text-white">R$ 0,00</strong></div>
+                <div class="flex min-w-0 items-center gap-2"><span id="forecast-next-month-label" class="min-w-0 text-xs leading-tight text-slate-500 dark:text-slate-400"></span><span class="h-px min-w-3 flex-1 bg-slate-200 dark:bg-slate-700"></span><strong id="estimated-next-balance" class="shrink-0 whitespace-nowrap text-right text-xs sm:text-sm font-bold tabular-nums text-emerald-600 dark:text-emerald-400">R$ 0,00</strong></div>
             </div>
         </section>
         <section id="pending-section" class="hidden mb-7 rounded-3xl border border-amber-200/80 dark:border-amber-500/20 bg-white dark:bg-slate-900/90 p-4 sm:p-5 shadow-soft">

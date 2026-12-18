@@ -201,7 +201,7 @@ if (!firebaseConfigured) {
   document.getElementById('firebase-setup-notice').classList.remove('hidden');
 }
 else onAuthStateChanged(auth, user => {
-  document.getElementById('sign-out').classList.toggle('hidden',!user);
+  document.querySelectorAll('.sign-out-button').forEach(button => button.classList.toggle('hidden', !user));
   if (!user) {
     loadGeneration++;
     activeUid = null; cloudReady = false;
