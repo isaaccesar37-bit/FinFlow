@@ -1,6 +1,6 @@
 import { auth, db, firebaseConfigured } from './firebase-config.js';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
-import { doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+import { doc, getDoc, setDoc, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 
 let mode = 'login';
 let activeUid = null;
@@ -8,6 +8,7 @@ let cloudReady = false;
 let writeTimer;
 let localSnapshot = null;
 let cloudSnapshot = null;
+let unsubscribeCloud = null;
 const screen = document.getElementById('auth-screen');
 const loading = document.getElementById('app-loading');
 const showError = message => { const el=document.getElementById('auth-error'); el.textContent=message; el.classList.remove('hidden'); };
@@ -75,6 +76,7 @@ async function loadUserData(user) {
       if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid) return;
     }
     cloudReady = true;
+    subscribeToCloudChanges(user, generation);
     if (remoteCategoriesNeedMigration && JSON.stringify(currentLocalData().categories || null) === JSON.stringify(cloudSnapshot?.categories || null)) {
       window.persistFinflowState({ categories: cloudSnapshot.categories });
     }
@@ -84,6 +86,48 @@ async function loadUserData(user) {
     console.error(err);
     window.showFinflowConflicts?.(localSnapshot, null, 'Sem conexão com a nuvem. O app está usando os últimos dados salvos neste dispositivo.');
   }
+}
+
+function normalizeCloudData(data) {
+  const categories = window.mergeFinflowCategories?.(data.categories || null) || data.categories || null;
+  return {
+    banks: data.banks || [],
+    transactions: data.transactions || [],
+    monthlyBudget: data.monthlyBudget || 0,
+    includeVaultsInTotal: !!data.includeVaultsInTotal,
+    categories
+  };
+}
+
+function subscribeToCloudChanges(user, generation) {
+  unsubscribeCloud?.();
+  unsubscribeCloud = onSnapshot(doc(db, 'users', user.uid), snap => {
+    if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid || !cloudReady || !snap.exists()) return;
+    const remote = normalizeCloudData(snap.data());
+    const local = currentLocalData();
+    const remoteJson = JSON.stringify(remote);
+    const localJson = JSON.stringify(local);
+    if (remoteJson === localJson) {
+      cloudSnapshot = remote;
+      localSnapshot = local;
+      return;
+    }
+
+    // Apply changes from another device only when this device has no unsynced edits.
+    if (JSON.stringify(local) === JSON.stringify(cloudSnapshot)) {
+      applyData(remote);
+      cloudSnapshot = remote;
+      localSnapshot = currentLocalData();
+      window._finflowConflict = null;
+      window.refreshFinflowConflicts?.();
+      window.showToast('Dados atualizados pela nuvem.');
+      return;
+    }
+
+    window.showFinflowConflicts?.(local, remote, 'Há alterações feitas em outro dispositivo. Escolha qual versão manter.');
+  }, err => {
+    console.error('Falha ao acompanhar alterações na nuvem.', err);
+  });
 }
 
 function currentLocalData() {
@@ -204,6 +248,7 @@ else onAuthStateChanged(auth, user => {
   document.querySelectorAll('.sign-out-button').forEach(button => button.classList.toggle('hidden', !user));
   if (!user) {
     loadGeneration++;
+    unsubscribeCloud?.(); unsubscribeCloud = null;
     activeUid = null; cloudReady = false;
     loading.classList.add('hidden');
     screen.classList.remove('hidden'); screen.classList.add('flex');
