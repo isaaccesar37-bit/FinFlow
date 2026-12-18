@@ -1364,12 +1364,26 @@
             return date > TODAY_STR ? 'pending' : 'completed';
         }
 
-        function getCardTransactionStatus(bankId, date, preservePaid = false) {
+        function getCardTransactionStatus(bankId, date) {
             const bank = banks.find(item => item.id === bankId);
             if (!bank) return 'pending';
             const invoiceMonth = getCardBillingMonth({ date }, bank);
-            if (preservePaid && getCardInvoiceOutstanding(bank, invoiceMonth) === 0 && bank.cardPaidInvoices?.[invoiceMonth]) return 'completed';
-            return 'pending';
+            return isCardInvoiceClosed(bank, invoiceMonth) ? 'completed' : 'pending';
+        }
+
+        function syncCardTransactionStatuses() {
+            let changed = false;
+            transactions.forEach(tx => {
+                if (tx.paymentMethod !== 'credit' || !tx.bankId || !tx.date) return;
+                const status = getCardTransactionStatus(tx.bankId, tx.date);
+                if (tx.status !== status) {
+                    tx.status = status;
+                    if (status === 'completed') tx.completedAt ||= TODAY_STR;
+                    else delete tx.completedAt;
+                    changed = true;
+                }
+            });
+            if (changed) saveState();
         }
 
         function isPendingTransaction(tx) {
@@ -1471,7 +1485,7 @@
             const tx = transactions.find(item => item.id === id);
             if (!tx) return;
             if (tx.type === 'expense' && tx.paymentMethod === 'credit') {
-                showToast('Compras no crédito só são efetivadas quando a fatura é paga.', 'error');
+                showToast('Compras no crédito são efetivadas automaticamente quando a fatura fecha.', 'error');
                 return;
             }
             if (tx.type === 'expense' && tx.date > TODAY_STR && !window.confirm('Efetivar agora a despesa "' + tx.desc + '"? O valor será descontado do saldo antes da data ' + formatDate(tx.date) + '.')) return;
@@ -1486,8 +1500,9 @@
             bank.cardPaidInvoices[month] = { amount: getCardPaidAmount(bank, month) + amount, paidAt: TODAY_STR };
             transactions.forEach(tx => {
                 if (tx.bankId === bankId && tx.paymentMethod === 'credit' && getCardBillingMonth(tx, bank) === month) {
-                    tx.status = 'completed';
-                    tx.completedAt = TODAY_STR;
+                    tx.status = getCardTransactionStatus(bankId, tx.date);
+                    if (tx.status === 'completed') tx.completedAt ||= TODAY_STR;
+                    else delete tx.completedAt;
                 }
             });
             saveState(); renderApp(); showToast(`Fatura de ${bank.name} efetivada no saldo da conta.`);
@@ -1984,6 +1999,7 @@
         function renderApp() {
             const selectedMonthBeforeRefresh = document.getElementById('month-filter')?.value || TODAY_STR.slice(0, 7);
             ensureFixedExpenseOccurrencesThrough(selectedMonthBeforeRefresh);
+            syncCardTransactionStatuses();
             updateMonthFilterOptions();
             renderBanks();
             const filtered = getFilteredTransactions();
@@ -2123,7 +2139,7 @@
                 const catObj = catList.find(c => c.id === tx.category.split(' · ')[0]) || { icon: 'ph-tag', color: '#64748b' };
                 const transactionBank = banks.find(b => b.id === tx.bankId);
                 const bankObj = transactionBank || { name: 'Conta', color: '#64748b' };
-                const isCreditPending = isCredit && transactionBank && getCardInvoiceOutstanding(transactionBank, getCardBillingMonth(tx, transactionBank)) > 0;
+                const isCreditPending = isCredit && transactionBank && !isCardInvoiceClosed(transactionBank, getCardBillingMonth(tx, transactionBank));
                 const toBankObj = isTransfer ? (banks.find(b => b.id === tx.toBankId) || { name: 'Destino', color: '#0ea5e9' }) : null;
 
                 const bankTrailHtml = isTransfer
@@ -3453,7 +3469,7 @@
                                     isCardRefund: isRefund,
                                     invoiceMonth: entry.invoiceMonth,
                                     date: entry.date,
-                                    status: existing?.status === 'completed' ? 'completed' : 'pending',
+                                    status: getCardTransactionStatus(bank.id, entry.date),
                                     category: entry.category || existing?.category || 'Outros',
                                     bankId: bank.id,
                                     toBankId: null
