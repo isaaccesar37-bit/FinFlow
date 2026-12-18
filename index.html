@@ -1217,6 +1217,17 @@
                 : icon;
         }
 
+        function cardBrandIconMarkup(brand) {
+            const common = 'aria-hidden="true" class="shrink-0"';
+            if (brand === 'Mastercard') return `<svg ${common} width="25" height="16" viewBox="0 0 32 20"><circle cx="12" cy="10" r="8" fill="#EB001B"/><circle cx="20" cy="10" r="8" fill="#F79E1B"/><path d="M16 3.07a8 8 0 0 1 0 13.86 8 8 0 0 1 0-13.86Z" fill="#FF5F00"/></svg>`;
+            if (brand === 'Visa') return `<svg ${common} width="30" height="16" viewBox="0 0 36 20"><text x="1" y="16" fill="#1A1F71" font-family="Arial,sans-serif" font-size="16" font-style="italic" font-weight="700">VISA</text></svg>`;
+            if (brand === 'Elo') return `<svg ${common} width="25" height="16" viewBox="0 0 32 20"><circle cx="16" cy="10" r="8" fill="#111827"/><path d="M16 2a8 8 0 0 1 7.1 4.3h-4.2A4.8 4.8 0 0 0 16 5.2V2Z" fill="#F6C900"/><path d="M23.1 6.3A8 8 0 0 1 22 16l-2.8-3.1a4.8 4.8 0 0 0 .6-4.5l3.3-2.1Z" fill="#00A4E4"/><path d="M22 16A8 8 0 0 1 8.9 6.3l3.3 2.1a4.8 4.8 0 0 0 .6 4.5L10 16Z" fill="#EF3340"/></svg>`;
+            if (brand === 'American Express') return `<svg ${common} width="25" height="17" viewBox="0 0 32 22"><rect width="32" height="22" rx="3" fill="#1677C8"/><text x="16" y="9" text-anchor="middle" fill="white" font-family="Arial,sans-serif" font-size="6" font-weight="700">AMERICAN</text><text x="16" y="17" text-anchor="middle" fill="white" font-family="Arial,sans-serif" font-size="8" font-weight="700">EXPRESS</text></svg>`;
+            if (brand === 'Hipercard') return `<svg ${common} width="27" height="17" viewBox="0 0 34 22"><rect x="1" y="1" width="32" height="20" rx="4" fill="#fff" stroke="#B3132B" stroke-width="2"/><text x="17" y="14.5" text-anchor="middle" fill="#B3132B" font-family="Arial,sans-serif" font-size="7" font-weight="700">HIPER</text></svg>`;
+            if (brand === 'Outras') return `<i class="ph ph-credit-card text-[15px] text-slate-500" aria-hidden="true"></i>`;
+            return '';
+        }
+
         function launchBankApp(bankId) {
             const bank = banks.find(item => item.id === bankId);
             if (!bank) return;
@@ -2033,7 +2044,7 @@
                     <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-2">
                         <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1">
                             <button type="button" onclick="event.stopPropagation(); openCardMonthsModal('${bank.id}')" aria-label="Abrir todos os valores do cartão ${bank.name} por mês" class="min-w-0 font-medium text-xs text-purple-600 dark:text-purple-400 flex items-center gap-1 rounded-md hover:text-purple-800 dark:hover:text-purple-300">
-                                <i class="ph-bold ph-credit-card shrink-0"></i><span>Cartão de crédito</span>${bank.cardBrand ? `<span class="ml-1 rounded-md bg-purple-50 dark:bg-purple-500/15 px-1.5 py-0.5 text-[9px] font-bold text-purple-700 dark:text-purple-300">${bank.cardBrand}</span>` : ''}
+                                <i class="ph-bold ph-credit-card shrink-0"></i><span>Cartão de crédito</span>${bank.cardBrand ? `<span class="ml-1 inline-flex items-center gap-1 rounded-md bg-purple-50 dark:bg-purple-500/15 px-1.5 py-0.5 text-[9px] font-bold text-purple-700 dark:text-purple-300">${cardBrandIconMarkup(bank.cardBrand)}<span>${bank.cardBrand}</span></span>` : ''}
                             </button>
                             <span class="row-span-2 text-right text-[10px] leading-tight text-slate-500 dark:text-slate-400">Disponível<br><strong class="whitespace-nowrap text-xs text-slate-700 dark:text-slate-200">${formatCurrency(liveCardStats.personalAvailable)}</strong></span>
                             <span class="text-[10px] leading-tight text-slate-500 dark:text-slate-400">Fecha dia ${bank.closingDay || Math.max(1, (bank.dueDay || 10) - 5)} <span class="px-0.5">·</span> vence dia ${bank.dueDay || 10}</span>
