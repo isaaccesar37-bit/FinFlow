@@ -1488,12 +1488,21 @@
 
         const saveState = () => {
             const snapshot = { banks, transactions, monthlyBudget, includeVaultsInTotal };
-            try { const prior = JSON.parse(localStorage.getItem('finflow_last_snapshot_v1') || 'null'); if (prior && JSON.stringify(prior) !== JSON.stringify(snapshot)) { const history = JSON.parse(localStorage.getItem('finflow_history_v1') || '[]'); history.unshift({ at: new Date().toISOString(), before: prior, after: snapshot, summary: describeSnapshotChange(prior, snapshot) }); localStorage.setItem('finflow_history_v1', JSON.stringify(history.slice(0,15))); } localStorage.setItem('finflow_last_snapshot_v1', JSON.stringify(snapshot)); } catch (error) { console.warn('Falha ao registrar histórico.', error); }
+            try {
+                const prior = JSON.parse(localStorage.getItem('finflow_last_snapshot_v1') || 'null');
+                if (prior && JSON.stringify(prior) !== JSON.stringify(snapshot)) {
+                    const history = JSON.parse(localStorage.getItem('finflow_history_v1') || '[]');
+                    history.unshift({ id: `history_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`, at: new Date().toISOString(), before: prior, after: snapshot, summary: describeSnapshotChange(prior, snapshot) });
+                    localStorage.setItem('finflow_history_v1', JSON.stringify(history.slice(0,15)));
+                }
+                localStorage.setItem('finflow_last_snapshot_v1', JSON.stringify(snapshot));
+            } catch (error) { console.warn('Falha ao registrar histórico.', error); }
             localStorage.setItem('finflow_banks_v6', JSON.stringify(banks));
             localStorage.setItem('finflow_tx_v6', JSON.stringify(transactions));
             localStorage.setItem('finflow_budget_v6', monthlyBudget.toString());
             localStorage.setItem('finflow_include_vaults_v6', includeVaultsInTotal.toString());
             if (window.persistFinflowState) window.persistFinflowState({ banks, transactions, monthlyBudget, includeVaultsInTotal });
+            if (window.persistFinflowHistory) window.persistFinflowHistory(JSON.parse(localStorage.getItem('finflow_history_v1') || '[]'));
         };
 
         function toggleReserveVisibility() {
@@ -3856,6 +3865,9 @@
                 return `<div class="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700"><div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/70 px-3 py-2.5"><button type="button" onclick="toggleHistoryDetails(${index})" aria-expanded="false" aria-controls="history-details-${index}" class="flex min-w-0 flex-1 items-center gap-2 text-left"><i id="history-chevron-${index}" class="ph-bold ph-caret-right shrink-0 text-slate-400 transition-transform"></i><span class="min-w-0"><span class="block truncate text-xs font-semibold text-slate-800 dark:text-slate-100">${escapeHistoryText(summary)}</span><span class="mt-0.5 block text-[10px] text-slate-500">${new Date(entry.at).toLocaleString('pt-BR')}</span></span></button><button type="button" onclick="undoHistoryChange(${index})" class="shrink-0 rounded-lg bg-brand-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-brand-700">Desfazer</button></div><div id="history-details-${index}" class="hidden">${details}</div></div>`;
             }).join('');
         }
+        window.addEventListener('finflow-history-updated', () => {
+            if (!document.getElementById('settings-modal')?.classList.contains('hidden') && document.getElementById('settings-tab-history')?.classList.contains('hidden') === false) renderSettingsHistory();
+        });
         function toggleHistoryDetails(index) {
             const panel = document.getElementById(`history-details-${index}`), button = panel?.previousElementSibling?.querySelector('button[aria-controls]');
             if (!panel || !button) return;
@@ -3863,7 +3875,7 @@
             button.setAttribute('aria-expanded', String(expanded));
             document.getElementById(`history-chevron-${index}`)?.classList.toggle('rotate-90', expanded);
         }
-        function undoHistoryChange(index) { const history=JSON.parse(localStorage.getItem('finflow_history_v1')||'[]'); const entry=history[index]; if(!entry?.before)return; banks=entry.before.banks||[]; transactions=entry.before.transactions||[]; monthlyBudget=entry.before.monthlyBudget||0; includeVaultsInTotal=!!entry.before.includeVaultsInTotal; history.splice(index,1); localStorage.setItem('finflow_history_v1',JSON.stringify(history)); localStorage.setItem('finflow_last_snapshot_v1',JSON.stringify({banks,transactions,monthlyBudget,includeVaultsInTotal})); saveState(); renderApp(); renderSettingsHistory(); showToast('Alteração desfeita.'); }
+        function undoHistoryChange(index) { const history=JSON.parse(localStorage.getItem('finflow_history_v1')||'[]'); const entry=history[index]; if(!entry?.before)return; const deletedIds=JSON.parse(localStorage.getItem('finflow_history_deleted_v1')||'[]'); if(entry.id) deletedIds.push(entry.id); localStorage.setItem('finflow_history_deleted_v1',JSON.stringify([...new Set(deletedIds)])); banks=entry.before.banks||[]; transactions=entry.before.transactions||[]; monthlyBudget=entry.before.monthlyBudget||0; includeVaultsInTotal=!!entry.before.includeVaultsInTotal; history.splice(index,1); localStorage.setItem('finflow_history_v1',JSON.stringify(history)); localStorage.setItem('finflow_last_snapshot_v1',JSON.stringify({banks,transactions,monthlyBudget,includeVaultsInTotal})); saveState(); renderApp(); renderSettingsHistory(); showToast('Alteração desfeita.'); }
         async function clearAppCache() { try { if('caches' in window) await Promise.all((await caches.keys()).filter(key=>key.startsWith('finflow-')).map(key=>caches.delete(key))); showToast('Cache do app limpo. Recarregando…'); setTimeout(()=>location.reload(),700); } catch(error) { showToast('Não foi possível limpar o cache.','error'); } }
         function addCategory() {
             const type = document.getElementById('category-type').value, input = document.getElementById('category-name'), name = input.value.trim();

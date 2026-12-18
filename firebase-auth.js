@@ -1,6 +1,6 @@
 import { auth, db, firebaseConfigured } from './firebase-config.js';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
-import { doc, getDoc, setDoc, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+import { collection, doc, getDoc, getDocs, onSnapshot, setDoc, serverTimestamp, writeBatch } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 
 let mode = 'login';
 let activeUid = null;
@@ -9,6 +9,8 @@ let writeTimer;
 let localSnapshot = null;
 let cloudSnapshot = null;
 let unsubscribeCloud = null;
+let unsubscribeHistory = null;
+let historyWriteTimer;
 const screen = document.getElementById('auth-screen');
 const loading = document.getElementById('app-loading');
 const showError = message => { const el=document.getElementById('auth-error'); el.textContent=message; el.classList.remove('hidden'); };
@@ -211,6 +213,7 @@ async function loadUserData(user) {
     }
     cloudReady = true;
     subscribeToCloudChanges(user, generation);
+    subscribeToFinflowHistory(user, generation);
     if (remoteCategoriesNeedMigration && JSON.stringify(currentLocalData().categories || null) === JSON.stringify(cloudSnapshot?.categories || null)) {
       window.persistFinflowState({ categories: cloudSnapshot.categories });
     }
@@ -221,6 +224,110 @@ async function loadUserData(user) {
     window.showFinflowConflicts?.(localSnapshot, null, 'Sem conexão com a nuvem. O app está usando os últimos dados salvos neste dispositivo.');
   }
 }
+
+function historyHash(value) {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index++) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+function normalizeHistoryEntries(entries) {
+  const normalized = (Array.isArray(entries) ? entries : []).map(entry => {
+    if (entry?.id) return entry;
+    const fingerprint = `${entry?.at || ''}|${entry?.summary || ''}|${JSON.stringify(entry?.after || {})}`;
+    const safeTime = String(entry?.at || '').replace(/\D/g, '').slice(0, 20) || 'legacy';
+    return { ...entry, id: `legacy_${safeTime}_${historyHash(fingerprint)}` };
+  });
+  return normalized.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+}
+
+function readLocalFinflowHistory() {
+  try { return normalizeHistoryEntries(JSON.parse(localStorage.getItem('finflow_history_v1') || '[]')); }
+  catch { return []; }
+}
+
+function readDeletedHistoryIds() {
+  try { return [...new Set(JSON.parse(localStorage.getItem('finflow_history_deleted_v1') || '[]'))]; }
+  catch { return []; }
+}
+
+function writeLocalFinflowHistory(entries, deletedIds = readDeletedHistoryIds()) {
+  localStorage.setItem('finflow_history_v1', JSON.stringify(normalizeHistoryEntries(entries).slice(0, 15)));
+  localStorage.setItem('finflow_history_deleted_v1', JSON.stringify([...new Set(deletedIds)]));
+  window.dispatchEvent(new CustomEvent('finflow-history-updated'));
+}
+
+function scheduleFinflowHistorySync() {
+  if (!firebaseConfigured || !activeUid || !cloudReady) return;
+  clearTimeout(historyWriteTimer);
+  historyWriteTimer = setTimeout(async () => {
+    const uid = activeUid;
+    if (!uid || !cloudReady) return;
+    try {
+      const historyRef = collection(db, 'users', uid, 'history');
+      const entries = readLocalFinflowHistory().slice(0, 15);
+      const deletedIds = readDeletedHistoryIds();
+      const keepIds = new Set([...entries.map(entry => entry.id), ...deletedIds]);
+      const existing = await getDocs(historyRef);
+      const operations = [];
+      existing.docs.forEach(snapshot => {
+        if (!keepIds.has(snapshot.id)) operations.push({ type: 'delete', ref: snapshot.ref });
+      });
+      entries.forEach(entry => operations.push({ type: 'set', ref: doc(db, 'users', uid, 'history', entry.id), value: { ...entry, deleted: false } }));
+      deletedIds.forEach(id => operations.push({ type: 'set', ref: doc(db, 'users', uid, 'history', id), value: { id, deleted: true, deletedAt: serverTimestamp() } }));
+      for (let start = 0; start < operations.length; start += 450) {
+        const batch = writeBatch(db);
+        operations.slice(start, start + 450).forEach(operation => operation.type === 'delete' ? batch.delete(operation.ref) : batch.set(operation.ref, operation.value));
+        await batch.commit();
+      }
+    } catch (error) {
+      console.error('Falha ao sincronizar o histórico com a nuvem.', error);
+      window.showToast('Falha ao sincronizar o histórico com a nuvem.', 'error');
+    }
+  }, 450);
+}
+
+function subscribeToFinflowHistory(user, generation) {
+  unsubscribeHistory?.();
+  unsubscribeHistory = onSnapshot(collection(db, 'users', user.uid, 'history'), snapshot => {
+    if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid || !cloudReady) return;
+    const remoteEntries = [];
+    const deletedIds = new Set(readDeletedHistoryIds());
+    snapshot.docs.forEach(item => {
+      const value = item.data();
+      if (value.deleted) deletedIds.add(item.id);
+      else remoteEntries.push({ ...value, id: item.id });
+    });
+
+    const localEntries = readLocalFinflowHistory();
+    const merged = new Map();
+    [...localEntries, ...remoteEntries].forEach(entry => {
+      if (entry.id && !deletedIds.has(entry.id) && !merged.has(entry.id)) merged.set(entry.id, entry);
+    });
+    const sorted = [...merged.values()].sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+    sorted.slice(15).forEach(entry => deletedIds.add(entry.id));
+    const nextEntries = sorted.slice(0, 15);
+    const rawLocalHistory = (() => { try { return JSON.parse(localStorage.getItem('finflow_history_v1') || '[]'); } catch { return []; } })();
+    const before = JSON.stringify([rawLocalHistory, readDeletedHistoryIds()]);
+    const after = JSON.stringify([nextEntries, [...deletedIds].sort()]);
+    if (before !== after) writeLocalFinflowHistory(nextEntries, [...deletedIds]);
+
+    const remoteActiveIds = new Set(remoteEntries.map(entry => entry.id));
+    const needsSync = nextEntries.some(entry => !remoteActiveIds.has(entry.id)) || [...deletedIds].some(id => !snapshot.docs.some(item => item.id === id && item.data().deleted));
+    if (needsSync || snapshot.docs.some(item => !item.data().deleted && !nextEntries.some(entry => entry.id === item.id))) scheduleFinflowHistorySync();
+  }, error => {
+    console.error('Falha ao acompanhar o histórico na nuvem.', error);
+  });
+}
+
+window.persistFinflowHistory = entries => {
+  const normalized = normalizeHistoryEntries(entries);
+  writeLocalFinflowHistory(normalized.slice(0, 15), readDeletedHistoryIds());
+  scheduleFinflowHistorySync();
+};
 
 function normalizeCloudData(data) {
   const categories = window.mergeFinflowCategories?.(data.categories || null) || data.categories || null;
@@ -383,6 +490,7 @@ else onAuthStateChanged(auth, user => {
   if (!user) {
     loadGeneration++;
     unsubscribeCloud?.(); unsubscribeCloud = null;
+    unsubscribeHistory?.(); unsubscribeHistory = null;
     activeUid = null; cloudReady = false;
     closeDeviceLock();
     loading.classList.add('hidden');
