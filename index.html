@@ -1460,7 +1460,7 @@
 
         const saveState = () => {
             const snapshot = { banks, transactions, monthlyBudget, includeVaultsInTotal };
-            try { const prior = JSON.parse(localStorage.getItem('finflow_last_snapshot_v1') || 'null'); if (prior && JSON.stringify(prior) !== JSON.stringify(snapshot)) { const history = JSON.parse(localStorage.getItem('finflow_history_v1') || '[]'); history.unshift({ at: new Date().toISOString(), before: prior, summary: 'Alteração de dados financeiros' }); localStorage.setItem('finflow_history_v1', JSON.stringify(history.slice(0,15))); } localStorage.setItem('finflow_last_snapshot_v1', JSON.stringify(snapshot)); } catch (error) { console.warn('Falha ao registrar histórico.', error); }
+            try { const prior = JSON.parse(localStorage.getItem('finflow_last_snapshot_v1') || 'null'); if (prior && JSON.stringify(prior) !== JSON.stringify(snapshot)) { const history = JSON.parse(localStorage.getItem('finflow_history_v1') || '[]'); history.unshift({ at: new Date().toISOString(), before: prior, after: snapshot, summary: describeSnapshotChange(prior, snapshot) }); localStorage.setItem('finflow_history_v1', JSON.stringify(history.slice(0,15))); } localStorage.setItem('finflow_last_snapshot_v1', JSON.stringify(snapshot)); } catch (error) { console.warn('Falha ao registrar histórico.', error); }
             localStorage.setItem('finflow_banks_v6', JSON.stringify(banks));
             localStorage.setItem('finflow_tx_v6', JSON.stringify(transactions));
             localStorage.setItem('finflow_budget_v6', monthlyBudget.toString());
@@ -3660,7 +3660,76 @@
             if (tab === 'categories') renderCategoryManager();
             if (tab === 'history') renderSettingsHistory();
         }
-        function renderSettingsHistory() { const host=document.getElementById('settings-history-list'); if(!host)return; const history=JSON.parse(localStorage.getItem('finflow_history_v1')||'[]'); host.innerHTML=history.length?history.map((entry,index)=>'<div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 p-3"><div><p class="text-xs font-semibold">'+entry.summary+'</p><p class="text-[10px] text-slate-500">'+new Date(entry.at).toLocaleString('pt-BR')+'</p></div><button type="button" onclick="undoHistoryChange('+index+')" class="rounded-lg bg-brand-600 px-3 py-2 text-[11px] font-semibold text-white">Desfazer</button></div>').join(''):'<p class="py-6 text-center text-xs text-slate-500">Nenhuma movimentação registrada ainda.</p>'; }
+        function escapeHistoryText(value) { return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]); }
+        function historyEntityKey(item, index) { return item?.id != null ? String(item.id) : `${item?.date || ''}|${item?.desc || item?.name || ''}|${item?.amount ?? item?.balance ?? ''}|${index}`; }
+        function getHistoryChanges(before, after, key) {
+            const oldItems = before?.[key] || [], newItems = after?.[key] || [];
+            const oldMap = new Map(oldItems.map((item, i) => [historyEntityKey(item, i), item]));
+            const newMap = new Map(newItems.map((item, i) => [historyEntityKey(item, i), item]));
+            return [...new Set([...oldMap.keys(), ...newMap.keys()])].flatMap(id => {
+                const oldItem = oldMap.get(id), newItem = newMap.get(id);
+                return JSON.stringify(oldItem) === JSON.stringify(newItem) ? [] : [{ before: oldItem, after: newItem, kind: key === 'banks' ? 'bank' : 'transaction' }];
+            });
+        }
+        function historyEntityName(item, kind) {
+            if (!item) return kind === 'bank' ? 'Conta removida' : 'Lançamento removido';
+            return kind === 'bank' ? (item.name || 'Conta sem nome') : (item.desc || item.description || 'Lançamento sem descrição');
+        }
+        function describeSnapshotChange(before, after) {
+            const changes = [...getHistoryChanges(before, after, 'banks'), ...getHistoryChanges(before, after, 'transactions')];
+            if (changes.length === 1) {
+                const change = changes[0], action = !change.before ? 'incluído' : !change.after ? 'removido' : 'alterado';
+                const label = change.kind === 'bank' ? 'Conta' : 'Lançamento';
+                const verb = change.kind === 'bank' ? ({ incluído: 'adicionada', removido: 'excluída', alterado: 'atualizada' })[action] : ({ incluído: 'adicionado', removido: 'removido', alterado: 'alterado' })[action];
+                return `${label} ${verb}: ${historyEntityName(change.after || change.before, change.kind)}`;
+            }
+            if (changes.length > 1) return `${changes.length} itens alterados (${changes.filter(c => c.kind === 'transaction').length} lançamentos, ${changes.filter(c => c.kind === 'bank').length} contas)`;
+            if (before?.monthlyBudget !== after?.monthlyBudget) return `Meta mensal alterada: ${formatCurrency(before?.monthlyBudget || 0)} → ${formatCurrency(after?.monthlyBudget || 0)}`;
+            if (before?.includeVaultsInTotal !== after?.includeVaultsInTotal) return 'Exibição das reservas no saldo alterada';
+            return 'Alteração de dados financeiros';
+        }
+        function historyEntityDetails(item, kind) {
+            if (!item) return ['Registro removido'];
+            if (kind === 'bank') return [
+                item.type || 'Conta', `Saldo em conta: ${formatCurrency(item.initialBalance || 0)}`,
+                ...(item.hasCreditCard ? [`Cartão ${item.cardBrand || 'sem bandeira'} · limite ${formatCurrency(item.creditLimit || 0)}`] : []),
+                ...(item.vaults?.length ? [`${item.vaults.length} reserva${item.vaults.length === 1 ? '' : 's'}`] : [])
+            ];
+            const bank = banks.find(account => account.id === item.bankId);
+            return [
+                `${item.type === 'income' ? 'Receita' : item.type === 'transfer' ? 'Transferência' : 'Despesa'} · ${item.paymentMethod === 'credit' ? 'Cartão de crédito' : 'Saldo em conta'}`,
+                `Valor: ${formatCurrency(item.amount || 0)}`,
+                `Categoria: ${[item.category, item.subcategory].filter(Boolean).join(' · ') || 'Sem categoria'}`,
+                `Data: ${item.date || 'Sem data'}${bank ? ` · ${bank.name}` : ''}`
+            ];
+        }
+        function historyChangeDetails(change, index) {
+            const kind = change.kind, action = !change.before ? 'adicionado' : !change.after ? 'removido' : 'alterado';
+            const title = kind === 'bank' ? `Conta ${({ adicionado: 'adicionada', removido: 'excluída', alterado: 'atualizada' })[action]}` : `Lançamento ${action}`;
+            const name = historyEntityName(change.after || change.before, kind);
+            const panel = (label, item, tone) => `<div class="min-w-0 rounded-xl border p-3 ${tone}"><p class="mb-1.5 text-[10px] font-bold uppercase tracking-wide opacity-75">${label}</p><p class="break-words text-xs font-semibold">${escapeHistoryText(item ? historyEntityName(item, kind) : label === 'Antes' ? 'Ainda não existia' : 'Registro removido')}</p><ul class="mt-2 space-y-1 text-[11px] opacity-80">${(item ? historyEntityDetails(item, kind) : [label === 'Antes' ? 'Criado nesta alteração' : 'Removido nesta alteração']).map(line => `<li class="break-words">${escapeHistoryText(line)}</li>`).join('')}</ul></div>`;
+            return `<article class="border-t border-slate-200 dark:border-slate-700 px-3 py-3"><h5 class="text-xs font-bold text-slate-800 dark:text-slate-100">${escapeHistoryText(title)}</h5><p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">${escapeHistoryText(name)}</p><div class="mt-2 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-2">${panel('Antes', change.before, 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200')}<div class="hidden sm:flex items-center justify-center px-1 text-slate-400"><i class="ph-bold ph-arrow-right"></i></div>${panel('Depois', change.after, change.after ? 'border-brand-200 bg-brand-50/70 text-slate-700 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-slate-200' : 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200')}</div></article>`;
+        }
+        function renderSettingsHistory() {
+            const host = document.getElementById('settings-history-list'); if (!host) return;
+            const history = JSON.parse(localStorage.getItem('finflow_history_v1') || '[]');
+            if (!history.length) { host.innerHTML = '<p class="py-6 text-center text-xs text-slate-500">Nenhuma movimentação registrada ainda.</p>'; return; }
+            host.innerHTML = history.map((entry, index) => {
+                const current = { banks, transactions, monthlyBudget, includeVaultsInTotal };
+                const after = entry.after || (index > 0 ? history[index - 1].before : current);
+                const changes = [...getHistoryChanges(entry.before, after, 'banks'), ...getHistoryChanges(entry.before, after, 'transactions')];
+                const summary = entry.summary && entry.summary !== 'Alteração de dados financeiros' ? entry.summary : describeSnapshotChange(entry.before, after);
+                const details = changes.length ? changes.map((change, i) => historyChangeDetails(change, i)).join('') : `<article class="border-t border-slate-200 dark:border-slate-700 p-3"><p class="text-xs font-semibold text-slate-700 dark:text-slate-200">${escapeHistoryText(summary)}</p><p class="mt-1 text-[11px] text-slate-500">${escapeHistoryText(describeSnapshotChange(entry.before, after))}</p></article>`;
+                return `<div class="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700"><div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/70 px-3 py-2.5"><button type="button" onclick="toggleHistoryDetails(${index})" aria-expanded="false" aria-controls="history-details-${index}" class="flex min-w-0 flex-1 items-center gap-2 text-left"><i id="history-chevron-${index}" class="ph-bold ph-caret-right shrink-0 text-slate-400 transition-transform"></i><span class="min-w-0"><span class="block truncate text-xs font-semibold text-slate-800 dark:text-slate-100">${escapeHistoryText(summary)}</span><span class="mt-0.5 block text-[10px] text-slate-500">${new Date(entry.at).toLocaleString('pt-BR')}</span></span></button><button type="button" onclick="undoHistoryChange(${index})" class="shrink-0 rounded-lg bg-brand-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-brand-700">Desfazer</button></div><div id="history-details-${index}" class="hidden">${details}</div></div>`;
+            }).join('');
+        }
+        function toggleHistoryDetails(index) {
+            const panel = document.getElementById(`history-details-${index}`), button = panel?.previousElementSibling?.querySelector('button[aria-controls]');
+            if (!panel || !button) return;
+            const expanded = panel.classList.toggle('hidden') === false;
+            button.setAttribute('aria-expanded', String(expanded));
+            document.getElementById(`history-chevron-${index}`)?.classList.toggle('rotate-90', expanded);
+        }
         function undoHistoryChange(index) { const history=JSON.parse(localStorage.getItem('finflow_history_v1')||'[]'); const entry=history[index]; if(!entry?.before)return; banks=entry.before.banks||[]; transactions=entry.before.transactions||[]; monthlyBudget=entry.before.monthlyBudget||0; includeVaultsInTotal=!!entry.before.includeVaultsInTotal; history.splice(index,1); localStorage.setItem('finflow_history_v1',JSON.stringify(history)); localStorage.setItem('finflow_last_snapshot_v1',JSON.stringify({banks,transactions,monthlyBudget,includeVaultsInTotal})); saveState(); renderApp(); renderSettingsHistory(); showToast('Alteração desfeita.'); }
         async function clearAppCache() { try { if('caches' in window) await Promise.all((await caches.keys()).filter(key=>key.startsWith('finflow-')).map(key=>caches.delete(key))); showToast('Cache do app limpo. Recarregando…'); setTimeout(()=>location.reload(),700); } catch(error) { showToast('Não foi possível limpar o cache.','error'); } }
         function addCategory() {
