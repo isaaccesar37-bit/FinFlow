@@ -109,6 +109,16 @@
       <p id="app-loading-message" class="px-6 text-center text-sm font-medium text-slate-300">Atualizando suas informações…</p>
       <button id="app-loading-retry" type="button" onclick="retryFirebaseSync()" class="hidden rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">Tentar novamente</button>
     </section>
+    <section id="device-lock-screen" class="fixed inset-0 z-[120] hidden items-center justify-center bg-slate-950 p-4" aria-labelledby="device-lock-title">
+      <div class="w-full max-w-sm rounded-3xl border border-slate-700 bg-slate-900 p-6 text-center text-white shadow-2xl">
+        <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-500/15 text-indigo-300"><i class="ph-bold ph-fingerprint text-3xl"></i></div>
+        <h2 id="device-lock-title" class="text-lg font-bold">Desbloquear FinFlow</h2>
+        <p class="mt-2 text-sm text-slate-400">Confirme sua identidade com a biometria ou o bloqueio de tela deste aparelho.</p>
+        <p id="device-lock-error" class="mt-3 hidden text-sm text-rose-300" role="alert"></p>
+        <button id="device-unlock-button" type="button" onclick="window.unlockFinflowWithDevice?.()" class="mt-5 w-full rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white hover:bg-indigo-500">Desbloquear com este aparelho</button>
+        <button type="button" onclick="window.recoverFinflowWithPassword?.()" class="mt-3 rounded-lg px-3 py-2 text-xs font-semibold text-slate-400 hover:text-white">Usar senha da conta</button>
+      </div>
+    </section>
     <button id="install-app" class="fixed bottom-4 right-4 z-40 hidden rounded-full bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-lg">Instalar FinFlow</button>
 
     <!-- Toast Notification Container -->
@@ -947,6 +957,19 @@
                     <button type="button" onclick="showSettingsTab('history')" data-settings-tab="history" class="settings-tab min-w-0 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Histórico</button>
                 </div>
                 <section id="settings-tab-backup" class="settings-panel space-y-4">
+                <div class="rounded-2xl border border-indigo-200/70 bg-indigo-50/70 p-4 dark:border-indigo-500/20 dark:bg-indigo-500/5">
+                    <div class="flex items-start gap-3">
+                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300"><i class="ph-bold ph-fingerprint text-lg"></i></div>
+                        <div class="min-w-0 flex-1">
+                            <h4 class="text-sm font-bold text-slate-900 dark:text-white">Desbloqueio do aparelho</h4>
+                            <p id="device-unlock-status" class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Use biometria ou o PIN de tela para abrir o app neste dispositivo. A configuração é individual por aparelho.</p>
+                        </div>
+                    </div>
+                    <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <button id="device-unlock-enable" type="button" onclick="window.enableFinflowDeviceUnlock?.()" class="rounded-xl bg-indigo-600 px-3 py-2.5 text-xs font-semibold text-white hover:bg-indigo-500">Ativar neste aparelho</button>
+                        <button id="device-unlock-disable" type="button" onclick="window.disableFinflowDeviceUnlock?.()" class="hidden rounded-xl border border-slate-300 px-3 py-2.5 text-xs font-semibold text-slate-600 hover:bg-white dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">Desativar</button>
+                    </div>
+                </div>
                 <!-- Exportar Dados -->
                 <div class="p-4 sm:p-5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-3">
                     <div class="flex items-start gap-3">
@@ -3751,6 +3774,7 @@
 
         // --- Settings Modal & Full JSON Backup / Restore ---
         function openSettingsModal() {
+            window.updateFinflowDeviceUnlockUi?.();
             const summaryEl = document.getElementById('settings-data-summary');
             if (summaryEl) {
                 summaryEl.textContent = `${banks.length} conta${banks.length !== 1 ? 's' : ''} • ${transactions.length} lançamento${transactions.length !== 1 ? 's' : ''}`;
