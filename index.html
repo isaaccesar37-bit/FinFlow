@@ -1470,6 +1470,11 @@
         function completePendingTransaction(id) {
             const tx = transactions.find(item => item.id === id);
             if (!tx) return;
+            if (tx.type === 'expense' && tx.paymentMethod === 'credit') {
+                showToast('Compras no crédito só são efetivadas quando a fatura é paga.', 'error');
+                return;
+            }
+            if (tx.type === 'expense' && tx.date > TODAY_STR && !window.confirm('Efetivar agora a despesa "' + tx.desc + '"? O valor será descontado do saldo antes da data ' + formatDate(tx.date) + '.')) return;
             tx.status = 'completed'; tx.completedAt = TODAY_STR;
             saveState(); renderApp(); showToast('Lançamento efetivado e saldo atualizado.');
         }
@@ -2113,6 +2118,7 @@
                 const isTransfer = tx.type === 'transfer';
                 const isCredit = tx.paymentMethod === 'credit';
                 const isFuture = tx.date > TODAY_STR;
+                const canCompleteHere = containerId === 'summary-modal-list' && !isTransfer && tx.status !== 'completed' && (tx.status === 'pending' || isFuture) && !(tx.type === 'expense' && isCredit);
                 const catList = CATEGORIES[tx.type] || CATEGORIES.expense;
                 const catObj = catList.find(c => c.id === tx.category.split(' · ')[0]) || { icon: 'ph-tag', color: '#64748b' };
                 const transactionBank = banks.find(b => b.id === tx.bankId);
@@ -2173,6 +2179,7 @@
                                 ${amountPrefix}${formatCurrency(tx.amount)}
                             </span>
                             <div class="flex items-center gap-0.5 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
+                                ${canCompleteHere ? `<button type="button" onclick="completePendingTransaction('${tx.id}')" aria-label="Efetivar ${tx.type === 'income' ? 'receita' : 'despesa'} ${tx.desc}" title="Efetivar agora" class="p-1.5 rounded-lg text-emerald-500 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-500/10"><i class="ph ph-check-circle text-base"></i></button>` : ''}
                                 <button onclick="openModal('${tx.id}')" title="Editar" class="p-1.5 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-slate-100 dark:hover:bg-slate-800">
                                     <i class="ph ph-pencil-simple text-sm"></i>
                                 </button>
@@ -3024,10 +3031,13 @@
         }
 
         function deleteBank(bankId) {
+            const bankToDelete = banks.find(bank => bank.id === bankId);
+            if (!bankToDelete) return;
             if (banks.length <= 1) {
                 showToast('Você precisa manter pelo menos uma conta ativa.', 'error');
                 return;
             }
+            if (!window.confirm('Excluir ' + bankToDelete.name + '? Os lançamentos associados serão mantidos, mas ficarão sem esta conta.')) return;
             banks = banks.filter(b => b.id !== bankId);
             saveState();
             renderApp();
