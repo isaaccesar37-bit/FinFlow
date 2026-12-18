@@ -546,9 +546,10 @@
                     </div>
                 </div>
 
-                <div>
+                <div class="relative">
                     <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Descrição</label>
-                    <input type="text" id="tx-desc" required placeholder="Ex: Supermercado, Salário, Aluguel..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <input type="text" id="tx-desc" required autocomplete="off" aria-autocomplete="list" aria-controls="tx-suggestions" aria-expanded="false" placeholder="Ex: Supermercado, Salário, Aluguel..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <div id="tx-suggestions" role="listbox" aria-label="Sugestões do seu histórico" class="hidden absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 shadow-xl"></div>
                 </div>
 
                 <div id="tx-stability-group">
@@ -1173,6 +1174,7 @@
         }
 
         document.addEventListener('input', event => {
+            if (event.target.id === 'tx-desc') renderTransactionSuggestions();
             if (!event.target.matches('.money-input')) return;
             formatMoneyInputLive(event.target);
             if (event.target.id === 'tx-amount') updateInstallmentOptions();
@@ -2784,6 +2786,108 @@
             updateRecurrence();
         }
 
+        let activeTransactionSuggestions = [];
+        function normalizeTransactionDescription(value) {
+            return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]+/g, ' ').trim();
+        }
+        function suggestionBaseDescription(value) {
+            return String(value || '').replace(/\s*\(\s*\d+\s*\/\s*\d+\s*\)\s*$/, '').replace(/\s+\d+\s*\/\s*\d+\s*$/, '').trim();
+        }
+        function transactionDescriptionSimilarity(query, example) {
+            const queryTokens = [...new Set(normalizeTransactionDescription(query).split(' ').filter(token => token.length > 1))];
+            const exampleTokens = [...new Set(normalizeTransactionDescription(example).split(' ').filter(token => token.length > 1))];
+            if (!queryTokens.length || !exampleTokens.length) return 0;
+            const overlap = queryTokens.reduce((sum, token) => {
+                const best = Math.max(0, ...exampleTokens.map(candidate => token === candidate ? 1 : Math.min(token.length, candidate.length) >= 3 && (token.startsWith(candidate) || candidate.startsWith(token)) ? 0.65 : 0));
+                return sum + best;
+            }, 0);
+            return (2 * overlap) / (queryTokens.length + exampleTokens.length);
+        }
+        function hideTransactionSuggestions() {
+            activeTransactionSuggestions = [];
+            const list = document.getElementById('tx-suggestions');
+            if (list) list.classList.add('hidden');
+            document.getElementById('tx-desc')?.setAttribute('aria-expanded', 'false');
+        }
+        function renderTransactionSuggestions() {
+            const input = document.getElementById('tx-desc'), list = document.getElementById('tx-suggestions');
+            if (!input || !list || document.getElementById('tx-id').value) return hideTransactionSuggestions();
+            const query = normalizeTransactionDescription(input.value);
+            if (query.length < 2) return hideTransactionSuggestions();
+
+            const groups = new Map();
+            transactions.forEach(tx => {
+                if (!tx || !tx.desc || !['expense', 'income', 'transfer'].includes(tx.type) || tx.isCardInvoiceSummary || /^tx_\d+$/i.test(String(tx.id || ''))) return;
+                const description = suggestionBaseDescription(tx.desc), normalized = normalizeTransactionDescription(description);
+                const similarity = transactionDescriptionSimilarity(query, normalized);
+                const directMatch = normalized.includes(query);
+                if (!directMatch && similarity < 0.42) return;
+                const installments = Math.max(1, Number(tx.installments) || 1);
+                const signature = JSON.stringify([normalized, tx.type, tx.paymentMethod || 'account', tx.bankId || '', tx.toBankId || '', tx.category || '', tx.isFixed === true, installments]);
+                const current = groups.get(signature) || { tx, description, normalized, count: 0, installments, similarity, directMatch };
+                current.count++;
+                if (String(tx.date || '') >= String(current.tx.date || '')) { current.tx = tx; current.description = description; }
+                current.similarity = Math.max(current.similarity, similarity);
+                current.directMatch ||= directMatch;
+                groups.set(signature, current);
+            });
+
+            activeTransactionSuggestions = [...groups.values()].map(group => ({
+                ...group.tx,
+                desc: group.description,
+                amount: Number((Number(group.tx.amount || 0) * group.installments).toFixed(2)),
+                suggestedInstallments: group.installments,
+                useCount: group.count,
+                learnedMatch: !group.directMatch,
+                similarity: group.similarity,
+                matchRank: group.normalized === query ? 0 : group.normalized.startsWith(query) ? 1 : group.directMatch ? 2 : 3
+            })).sort((a, b) => a.matchRank - b.matchRank || b.similarity - a.similarity || b.useCount - a.useCount || String(b.date || '').localeCompare(String(a.date || ''))).slice(0, 5);
+
+            if (!activeTransactionSuggestions.length) return hideTransactionSuggestions();
+            list.innerHTML = `<p class="px-2 pb-1 pt-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Sugestões do seu histórico</p>${activeTransactionSuggestions.map((tx, index) => {
+                const bankName = banks.find(bank => bank.id === tx.bankId)?.name || 'Conta não encontrada';
+                const typeName = tx.type === 'income' ? 'Receita' : tx.type === 'transfer' ? 'Transferência' : tx.paymentMethod === 'credit' ? 'Despesa no cartão' : 'Despesa em conta';
+                const categoryName = tx.type === 'transfer' ? 'Movimentação entre contas' : tx.category || 'Sem categoria';
+                const used = `${tx.useCount} vez${tx.useCount === 1 ? '' : 'es'}`;
+                const matchLabel = tx.learnedMatch ? `Parecida com seu histórico · ${Math.round(tx.similarity * 100)}%` : `Usada ${used}`;
+                return `<button type="button" role="option" aria-selected="false" onclick="applyTransactionSuggestion(${index})" class="flex w-full items-start justify-between gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-slate-100 dark:hover:bg-slate-800 focus:bg-slate-100 dark:focus:bg-slate-800"><span class="min-w-0"><span class="block truncate text-xs font-semibold text-slate-800 dark:text-slate-100">${escapeHistoryText(tx.desc)}</span><span class="mt-0.5 block truncate text-[10px] text-slate-500 dark:text-slate-400">${escapeHistoryText([typeName, categoryName, bankName].join(' · '))}</span><span class="mt-0.5 block text-[10px] text-slate-400">${matchLabel}</span></span><span class="shrink-0 pt-0.5 text-right text-xs font-semibold tabular-nums text-slate-700 dark:text-slate-200">${formatCurrency(tx.amount)}</span></button>`;
+            }).join('')}`;
+            list.classList.remove('hidden');
+            input.setAttribute('aria-expanded', 'true');
+        }
+        function applyTransactionSuggestion(index) {
+            const suggestion = activeTransactionSuggestions[index];
+            if (!suggestion) return;
+            document.querySelector(`input[name="tx-type"][value="${suggestion.type}"]`).checked = true;
+            onTxTypeChange();
+            if (suggestion.type === 'expense') {
+                const method = suggestion.paymentMethod === 'credit' ? 'credit' : 'account';
+                document.querySelector(`input[name="tx-method"][value="${method}"]`).checked = true;
+                onPaymentMethodChange();
+            }
+            const stability = document.querySelector(`input[name="tx-stability"][value="${suggestion.isFixed === true ? 'fixed' : 'variable'}"]`);
+            if (stability) { stability.checked = true; stability.dispatchEvent(new Event('change', { bubbles: true })); }
+            document.getElementById('tx-desc').value = suggestion.desc;
+            const amountInput = document.getElementById('tx-amount');
+            amountInput.value = String(suggestion.amount || 0);
+            formatMoneyField(amountInput);
+            if (suggestion.type !== 'transfer') populateCategoryOptions(suggestion.type, suggestion.category || '');
+            populateBankOptions(suggestion.bankId || '', suggestion.toBankId || '');
+            if (suggestion.type === 'expense' && suggestion.paymentMethod === 'credit') {
+                const count = Math.max(1, Number(suggestion.suggestedInstallments) || 1);
+                if (count > 12) {
+                    toggleCustomInstallments(true);
+                    document.getElementById('tx-custom-installments').value = String(count);
+                    onCustomInstallmentsInput();
+                } else {
+                    toggleCustomInstallments(false);
+                    document.getElementById('tx-installments').value = String(count);
+                }
+                updateInstallmentOptions();
+            }
+            hideTransactionSuggestions();
+        }
+
         function populateInstallmentSelect(maxCount = 12) {
             const select = document.getElementById('tx-installments');
             if (!select) return;
@@ -2896,6 +3000,7 @@
             const modal = document.getElementById('transaction-modal');
             const form = document.getElementById('transaction-form');
             form.reset();
+            hideTransactionSuggestions();
             document.getElementById('tx-recurrence-count').disabled = false;
             document.getElementById('tx-recurrence-count').value = '12';
             document.getElementById('tx-recurrence-permanent').checked = false;
@@ -2940,6 +3045,7 @@
             const modal = document.getElementById('transaction-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
+            hideTransactionSuggestions();
         }
 
         function addMonthsToKey(month, offset) {
