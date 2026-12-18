@@ -1380,6 +1380,37 @@
             return /(?:parcela\s*)?\d+\s*\/\s*\d+/i.test(String(tx.desc || ''));
         }
 
+        function normalizeCardChargeDescription(description) {
+            return String(description || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+        }
+
+        function isRecurringCardCharge(tx, recurringDescriptions) {
+            if (tx?.isFixed === true || tx?.recurrenceId) return true;
+            return !!tx && !isCardInstallment(tx) && recurringDescriptions.has(normalizeCardChargeDescription(tx.desc));
+        }
+
+        function getCardLimitUsed(bank) {
+            if (!bank?.hasCreditCard) return 0;
+            const cardTransactions = transactions.filter(tx => tx.bankId === bank.id && (tx.type === 'expense' || tx.type === 'income') && tx.paymentMethod === 'credit' && !tx.isCardInvoiceSummary);
+            const descriptionMonths = new Map();
+            cardTransactions.filter(tx => !isCardInstallment(tx)).forEach(tx => {
+                const description = normalizeCardChargeDescription(tx.desc);
+                if (!description) return;
+                if (!descriptionMonths.has(description)) descriptionMonths.set(description, new Set());
+                descriptionMonths.get(description).add(getCardBillingMonth(tx, bank));
+            });
+            const recurringDescriptions = new Set([...descriptionMonths].filter(([, months]) => months.size > 1).map(([description]) => description));
+            const months = new Set(cardTransactions.map(tx => getCardBillingMonth(tx, bank)));
+            Object.keys(bank.cardInvoiceAdjustments || {}).forEach(month => months.add(month));
+            return [...months].reduce((used, month) => {
+                const effectivePurchases = cardTransactions
+                    .filter(tx => getCardBillingMonth(tx, bank) === month && !(isRecurringCardCharge(tx, recurringDescriptions) && tx.date > TODAY_STR))
+                    .reduce((sum, tx) => sum + (tx.type === 'income' ? -Number(tx.amount || 0) : Number(tx.amount || 0)), 0);
+                const invoiceAmount = Math.max(0, effectivePurchases + (Number(bank.cardInvoiceAdjustments?.[month]) || 0));
+                return used + Math.max(0, invoiceAmount - getCardPaidAmount(bank, month));
+            }, 0);
+        }
+
         function getCardInvoiceAmount(bank, month) {
             const purchases = transactions.filter(tx => tx.bankId === bank.id && (tx.type === 'expense' || tx.type === 'income') && tx.paymentMethod === 'credit' && !tx.isCardInvoiceSummary && getCardBillingMonth(tx, bank)).filter(tx => getCardBillingMonth(tx, bank) === month).reduce((sum, tx) => sum + (tx.type === 'income' ? -tx.amount : tx.amount), 0);
             return Math.max(0, purchases + (Number(bank.cardInvoiceAdjustments?.[month]) || 0));
@@ -1605,13 +1636,6 @@
             const refMonth = referenceMonth;
 
             const currentInvoice = getCardInvoiceOutstanding(bank, refMonth);
-            const invoiceMonths = new Set(transactions.filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit').map(tx => getCardBillingMonth(tx, bank)));
-            Object.keys(bank.cardInvoiceAdjustments || {}).forEach(month => invoiceMonths.add(month));
-            let overdueTotal = 0;
-            invoiceMonths.forEach(month => {
-                if (bank.cardPaidInvoices?.[month]) return;
-                if (month < refMonth) overdueTotal += getCardInvoiceOutstanding(bank, month);
-            });
             // All unpaid future statement balances use card limit, even when
             // transactions came from an import and lack installment metadata.
             const futureInvoiceMonths = new Set(transactions
@@ -1621,14 +1645,9 @@
             Object.keys(bank.cardInvoiceAdjustments || {}).forEach(month => { if (month > refMonth) futureInvoiceMonths.add(month); });
             const futureTotal = [...futureInvoiceMonths]
                 .reduce((sum, month) => sum + getCardInvoiceOutstanding(bank, month), 0);
-            // Open and upcoming invoices remain visible, but they do not consume
-            // the available limit until their statement closes.
-            const closedInvoiceMonths = new Set(transactions
-                .filter(tx => tx.bankId === bank.id && (tx.type === 'expense' || tx.type === 'income') && tx.paymentMethod === 'credit' && !tx.isCardInvoiceSummary)
-                .map(tx => getCardBillingMonth(tx, bank))
-                .filter(month => isCardInvoiceClosed(bank, month)));
-            Object.keys(bank.cardInvoiceAdjustments || {}).forEach(month => { if (isCardInvoiceClosed(bank, month)) closedInvoiceMonths.add(month); });
-            const totalUsed = [...closedInvoiceMonths].reduce((sum, month) => sum + getCardInvoiceOutstanding(bank, month), 0);
+            // Purchases and all unpaid installments use the limit immediately.
+            // A recurring card charge uses the limit only on or after its charge date.
+            const totalUsed = getCardLimitUsed(bank);
             const available = Math.max((bank.creditLimit || 0) - totalUsed, 0);
             const personalLimit = Number.isFinite(Number(bank.personalCreditLimit)) ? Number(bank.personalCreditLimit) : (bank.creditLimit || 0);
             const personalAvailable = Math.max(personalLimit - totalUsed, 0);
