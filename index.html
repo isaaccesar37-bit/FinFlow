@@ -316,7 +316,7 @@
                         </div>
                     </div>
                     <div id="category-view-stage" class="category-view-stage">
-                        <div id="category-chart-view" class="category-view grid grid-cols-1 sm:grid-cols-[minmax(175px,1.05fr)_minmax(140px,.95fr)] items-center gap-4 sm:gap-3" aria-hidden="false">
+                        <div id="category-chart-view" class="category-view grid grid-cols-1 items-center gap-3" aria-hidden="false">
                             <div class="relative mx-auto h-56 w-full max-w-[250px]">
                                 <canvas id="categoryChart"></canvas>
                                 <div id="category-center" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
@@ -329,7 +329,7 @@
                                     Sem despesas neste período
                                 </div>
                             </div>
-                            <div id="category-legend" class="grid grid-cols-1 gap-2"></div>
+                            <div id="category-legend" class="hidden"></div>
                         </div>
                         <div id="category-list-view" class="category-view hidden grid grid-cols-1 gap-2" aria-hidden="true">
                             <div id="category-list" class="grid grid-cols-1 gap-2"></div>
@@ -917,17 +917,16 @@
     </div>
 
     <!-- Modal: Configurações & Backup de Dados -->
-    <div id="settings-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-sm p-0 sm:p-4">
-        <div class="bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl w-full max-w-md p-5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
-            <div class="w-10 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mb-3 sm:hidden"></div>
-            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+    <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-3 sm:p-5">
+        <div class="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-2xl">
+            <div class="flex shrink-0 items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div class="flex items-center gap-2.5">
                     <div class="w-9 h-9 rounded-xl bg-brand-50 dark:bg-brand-500/15 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0">
                         <i class="ph-duotone ph-gear text-xl"></i>
                     </div>
                     <div>
                         <h3 class="text-base font-bold text-slate-900 dark:text-white">Configurações</h3>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Backup, importação e exportação de dados</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Gerencie backups, dados, categorias e histórico</p>
                     </div>
                 </div>
                 <button onclick="closeSettingsModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
@@ -935,17 +934,18 @@
                 </button>
             </div>
 
-            <div class="space-y-4">
-                <div class="flex gap-2 border-b border-slate-200 dark:border-slate-700 pb-2 overflow-x-auto">
-                    <button type="button" onclick="showSettingsTab('backup')" data-settings-tab="backup" class="settings-tab px-3 py-2 text-xs font-semibold rounded-lg bg-brand-600 text-white">Backup</button>
-                    <button type="button" onclick="showSettingsTab('conflicts')" data-settings-tab="conflicts" class="settings-tab px-3 py-2 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-300">Conflitos</button>
-                    <button type="button" onclick="showSettingsTab('categories')" data-settings-tab="categories" class="settings-tab px-3 py-2 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-300">Categorias</button><button type="button" onclick="showSettingsTab('history')" data-settings-tab="history" class="settings-tab px-3 py-2 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-300">Histórico</button>
+            <div class="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+                <div class="grid grid-cols-4 gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/80 p-1">
+                    <button type="button" onclick="showSettingsTab('backup')" data-settings-tab="backup" class="settings-tab min-w-0 rounded-lg px-1.5 py-2 text-[11px] sm:text-xs font-semibold bg-brand-600 text-white shadow-sm">Backup</button>
+                    <button type="button" onclick="showSettingsTab('conflicts')" data-settings-tab="conflicts" class="settings-tab min-w-0 rounded-lg px-1.5 py-2 text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300">Conflitos</button>
+                    <button type="button" onclick="showSettingsTab('categories')" data-settings-tab="categories" class="settings-tab min-w-0 rounded-lg px-1.5 py-2 text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300">Categorias</button>
+                    <button type="button" onclick="showSettingsTab('history')" data-settings-tab="history" class="settings-tab min-w-0 rounded-lg px-1.5 py-2 text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300">Histórico</button>
                 </div>
                 <section id="settings-tab-backup" class="settings-panel space-y-4">
                 <!-- Exportar Dados -->
-                <div class="p-4 rounded-2xl bg-slate-50/90 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 space-y-3">
+                <div class="p-4 sm:p-5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-3">
                     <div class="flex items-start gap-3">
-                        <div class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
                             <i class="ph-bold ph-export text-lg"></i>
                         </div>
                         <div>
@@ -954,7 +954,7 @@
                         </div>
                     </div>
                     <div class="grid grid-cols-1 gap-2 pt-1">
-                        <button type="button" onclick="exportFullBackup()" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm active:scale-95 transition-all">
+                        <button type="button" onclick="exportFullBackup()" class="flex items-center justify-center gap-1.5 py-3 px-3 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm active:scale-[.99] transition-all">
                             <i class="ph-bold ph-download-simple text-sm"></i>
                             <span>Backup (.JSON)</span>
                         </button>
@@ -962,9 +962,9 @@
                 </div>
 
                 <!-- Importar Dados -->
-                <div class="p-4 rounded-2xl bg-slate-50/90 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 space-y-3">
+                <div class="p-4 sm:p-5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-3">
                     <div class="flex items-start gap-3">
-                        <div class="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 mt-0.5">
+                        <div class="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 mt-0.5">
                             <i class="ph-bold ph-import text-lg"></i>
                         </div>
                         <div>
@@ -973,16 +973,16 @@
                         </div>
                     </div>
                     <input type="file" id="import-backup-input" accept=".json,application/json" onchange="handleImportBackup(event)" class="hidden">
-                    <button type="button" onclick="triggerImportBackup()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm active:scale-95 transition-all">
+                    <button type="button" onclick="triggerImportBackup()" class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm active:scale-[.99] transition-all">
                         <i class="ph-bold ph-upload-simple text-sm"></i>
                         <span>Selecionar arquivo JSON</span>
                     </button>
                 </div>
 
                 <!-- Resumo Local -->
-                <div class="px-3.5 py-2.5 rounded-xl bg-slate-100/70 dark:bg-slate-800/40 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                    <span>Dados armazenados localmente</span>
-                    <span id="settings-data-summary" class="font-semibold text-slate-700 dark:text-slate-300 tabular-nums">0 contas • 0 lançamentos</span>
+                <div class="px-3.5 py-3 rounded-xl border border-slate-200/70 dark:border-slate-700/70 bg-slate-100/70 dark:bg-slate-800/40 flex items-center justify-between gap-3 text-[11px] text-slate-500 dark:text-slate-400">
+                    <span class="inline-flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Dados armazenados localmente</span>
+                    <span id="settings-data-summary" class="text-right font-semibold text-slate-700 dark:text-slate-300 tabular-nums">0 contas • 0 lançamentos</span>
                 </div>
                 </section>
                 <section id="settings-tab-conflicts" class="settings-panel hidden space-y-3">
@@ -1369,7 +1369,7 @@
                 'Diners Club': 'diners-club', 'CredTODOS': 'credtodos', 'Elo': 'elo', 'Visa': 'visa',
                 'Mastercard': 'mastercard', 'Cabal': 'cabal'
             };
-            if (files[brand]) return `<img src="./assets/card-brands/${files[brand]}.png" alt="" aria-hidden="true" loading="lazy" class="h-4 w-6 shrink-0 object-contain">`;
+            if (files[brand]) return `<img src="./assets/card-brands/${files[brand]}.png" alt="" aria-hidden="true" loading="lazy" class="h-5 w-9 shrink-0 object-contain">`;
             if (brand === 'Outras') return `<i class="ph ph-credit-card text-[15px] text-slate-500" aria-hidden="true"></i>`;
             return '';
         }
@@ -2212,8 +2212,8 @@
                 const creditCardSection = bank.hasCreditCard ? `
                     <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-2">
                         <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1">
-                            <button type="button" onclick="event.stopPropagation(); openCardMonthsModal('${bank.id}')" aria-label="Abrir todos os valores do cartão ${bank.name} por mês" class="min-w-0 font-medium text-xs text-purple-600 dark:text-purple-400 flex items-center gap-1 rounded-md hover:text-purple-800 dark:hover:text-purple-300">
-                                <i class="ph-bold ph-credit-card shrink-0"></i><span>Cartão de crédito</span>${bank.cardBrand ? `<span class="ml-1 inline-flex h-7 w-9 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white px-1 shadow-sm dark:border-slate-600 dark:bg-slate-800" aria-label="Bandeira ${bank.cardBrand}" title="Bandeira ${bank.cardBrand}">${cardBrandIconMarkup(bank.cardBrand)}</span>` : ''}
+                            <button type="button" onclick="event.stopPropagation(); openCardMonthsModal('${bank.id}')" aria-label="Abrir todos os valores do cartão ${bank.name} por mês" class="min-w-0 max-w-full w-fit font-medium text-xs text-purple-600 dark:text-purple-300 inline-flex items-center gap-1.5 rounded-lg border border-purple-200 dark:border-purple-500/30 bg-purple-50/70 dark:bg-purple-500/10 px-2 py-1.5 hover:border-purple-300 hover:bg-purple-100 dark:hover:bg-purple-500/20 transition-colors">
+                                <i class="ph-bold ph-credit-card shrink-0"></i><span class="whitespace-nowrap">Cartão de crédito</span>${bank.cardBrand ? `<span class="inline-flex h-8 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md border border-slate-300 bg-white px-0.5 shadow-sm dark:border-slate-500" aria-label="Bandeira ${bank.cardBrand}" title="Bandeira ${bank.cardBrand}">${cardBrandIconMarkup(bank.cardBrand)}</span>` : ''}
                             </button>
                             <span class="row-span-2 text-right text-[10px] leading-tight text-slate-500 dark:text-slate-400">Disponível<br><strong class="whitespace-nowrap text-xs text-slate-700 dark:text-slate-200">${formatCurrency(liveCardStats.personalAvailable)}</strong></span>
                             <span class="text-[10px] leading-tight text-slate-500 dark:text-slate-400">Fecha dia ${bank.closingDay || Math.max(1, (bank.dueDay || 10) - 5)} <span class="px-0.5">·</span> vence dia ${bank.dueDay || 10}</span>
@@ -3652,7 +3652,7 @@
 
         function showSettingsTab(tab) {
             document.querySelectorAll('.settings-panel').forEach(el => el.classList.toggle('hidden', el.id !== `settings-tab-${tab}`));
-            document.querySelectorAll('.settings-tab').forEach(el => { const active = el.dataset.settingsTab === tab; el.className = `settings-tab px-3 py-2 text-xs font-semibold rounded-lg ${active ? 'bg-brand-600 text-white' : 'text-slate-600 dark:text-slate-300'}`; });
+            document.querySelectorAll('.settings-tab').forEach(el => { const active = el.dataset.settingsTab === tab; el.className = `settings-tab min-w-0 rounded-lg px-1.5 py-2 text-[11px] sm:text-xs font-semibold transition-colors ${active ? 'bg-brand-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700'}`; });
             if (tab === 'conflicts' && window.refreshFinflowConflicts) window.refreshFinflowConflicts();
             if (tab === 'categories') renderCategoryManager();
             if (tab === 'history') renderSettingsHistory();
