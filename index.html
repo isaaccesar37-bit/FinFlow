@@ -208,7 +208,7 @@
             </div>
 
             <!-- Receitas -->
-            <div onclick="openIncomeExpenseModal('income')" role="button" tabindex="0" title="Ver receitas do período" class="col-span-1 md:col-span-6 lg:col-span-3 group cursor-pointer bg-white dark:bg-slate-900/90 rounded-2xl sm:rounded-3xl p-2.5 sm:p-6 border border-slate-200/70 dark:border-slate-800/80 hover:border-emerald-300 dark:hover:border-emerald-700/80 shadow-soft hover:shadow-md active:scale-[0.99] transition-all flex flex-col justify-between min-w-0">
+            <div onclick="openIncomeExpenseModal('income')" role="button" tabindex="0" title="Ver receitas do período" class="col-span-1 md:col-span-6 lg:col-span-3 group cursor-pointer bg-emerald-50/60 dark:bg-emerald-950/25 rounded-2xl sm:rounded-3xl p-2.5 sm:p-6 border border-emerald-200/60 dark:border-emerald-500/20 hover:border-emerald-300 dark:hover:border-emerald-400/40 shadow-soft hover:shadow-md active:scale-[0.99] transition-all flex flex-col justify-between min-w-0">
                 <div class="flex items-center justify-between gap-1 mb-2.5 sm:mb-4">
                     <span class="min-w-0 flex-1 text-[10px] sm:text-xs font-semibold uppercase tracking-normal sm:tracking-wider text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate">Receitas</span>
                     <div class="flex items-center gap-1 shrink-0">
@@ -221,7 +221,7 @@
                     </div>
                 </div>
                 <div class="min-w-0">
-                    <div id="total-income" class="text-base sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white tabular-nums truncate">R$ 0,00</div>
+                    <div id="total-income" class="text-base sm:text-2xl font-bold tracking-tight text-emerald-700 dark:text-emerald-300 tabular-nums truncate">R$ 0,00</div>
                     <div class="flex items-center justify-between gap-1 mt-1 sm:mt-1.5">
                         <p class="text-[9px] sm:text-xs text-emerald-600 dark:text-emerald-400 font-medium truncate" id="income-count">
                             0 entradas registradas
@@ -234,7 +234,7 @@
             </div>
 
             <!-- Despesas -->
-            <div onclick="openIncomeExpenseModal('expense')" role="button" tabindex="0" title="Ver despesas do período" class="col-span-1 md:col-span-6 lg:col-span-3 group cursor-pointer bg-white dark:bg-slate-900/90 rounded-2xl sm:rounded-3xl p-2.5 sm:p-6 border border-slate-200/70 dark:border-slate-800/80 hover:border-rose-300 dark:hover:border-rose-700/80 shadow-soft hover:shadow-md active:scale-[0.99] transition-all flex flex-col justify-between min-w-0">
+            <div onclick="openIncomeExpenseModal('expense')" role="button" tabindex="0" title="Ver despesas do período" class="col-span-1 md:col-span-6 lg:col-span-3 group cursor-pointer bg-rose-50/60 dark:bg-rose-950/25 rounded-2xl sm:rounded-3xl p-2.5 sm:p-6 border border-rose-200/60 dark:border-rose-500/20 hover:border-rose-300 dark:hover:border-rose-400/40 shadow-soft hover:shadow-md active:scale-[0.99] transition-all flex flex-col justify-between min-w-0">
                 <div class="flex items-center justify-between gap-1.5 mb-2.5 sm:mb-4">
                     <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400 group-hover:text-rose-600 dark:group-hover:text-rose-400 transition-colors truncate">Despesas</span>
                     <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 group-hover:scale-105 transition-transform flex items-center justify-center shrink-0">
@@ -242,7 +242,7 @@
                     </div>
                 </div>
                 <div class="min-w-0">
-                    <div id="total-expense" class="text-base sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white tabular-nums truncate">R$ 0,00</div>
+                    <div id="total-expense" class="text-base sm:text-2xl font-bold tracking-tight text-rose-700 dark:text-rose-300 tabular-nums truncate">R$ 0,00</div>
                     <div class="flex items-center justify-between gap-1 mt-1 sm:mt-1.5">
                         <p class="text-[10px] sm:text-xs text-rose-600 dark:text-rose-400 font-medium truncate" id="expense-count">
                             0 saídas registradas
@@ -255,11 +255,11 @@
             </div>
         </section>
 
-        <section id="monthly-forecast" class="mb-4 rounded-2xl border border-indigo-200/70 dark:border-indigo-500/20 bg-indigo-50/70 dark:bg-indigo-500/10 px-4 py-3">
-            <p class="mb-2 text-[10px] uppercase tracking-wide font-semibold text-indigo-600 dark:text-indigo-300">Previsão de saldo no fim do mês</p>
-            <div class="grid gap-1.5">
-<div class="flex items-center justify-between gap-3"><span id="forecast-month-label" class="text-xs text-slate-500 dark:text-slate-400"></span><strong id="estimated-balance" class="shrink-0 whitespace-nowrap text-right text-sm font-bold tabular-nums text-slate-900 dark:text-white">R$ 0,00</strong></div>
-                <div class="flex items-center justify-between gap-3"><span id="forecast-next-month-label" class="text-xs text-slate-500 dark:text-slate-400"></span><strong id="estimated-next-balance" class="shrink-0 whitespace-nowrap text-right text-sm font-bold tabular-nums text-slate-900 dark:text-white">R$ 0,00</strong></div>
+        <section id="monthly-forecast" class="mb-4 rounded-2xl border border-indigo-200/70 dark:border-indigo-400/20 bg-white dark:bg-[#0f1726] px-4 py-3.5 shadow-soft">
+            <p class="mb-2.5 flex items-center gap-2 text-[10px] uppercase tracking-wide font-semibold text-indigo-600 dark:text-indigo-300"><i class="ph-duotone ph-calendar-check text-sm"></i> Previsão de saldo no fim do mês</p>
+            <div class="grid gap-2">
+                <div class="flex min-w-0 items-center gap-2"><span id="forecast-month-label" class="shrink-0 text-xs text-slate-500 dark:text-slate-400"></span><span class="h-px min-w-3 flex-1 bg-slate-200 dark:bg-slate-700"></span><strong id="estimated-balance" class="shrink-0 whitespace-nowrap text-right text-sm font-bold tabular-nums text-slate-900 dark:text-white">R$ 0,00</strong></div>
+                <div class="flex min-w-0 items-center gap-2"><span id="forecast-next-month-label" class="shrink-0 text-xs text-slate-500 dark:text-slate-400"></span><span class="h-px min-w-3 flex-1 bg-slate-200 dark:bg-slate-700"></span><strong id="estimated-next-balance" class="shrink-0 whitespace-nowrap text-right text-sm font-bold tabular-nums text-emerald-600 dark:text-emerald-400">R$ 0,00</strong></div>
             </div>
         </section>
         <section id="pending-section" class="hidden mb-7 rounded-3xl border border-amber-200/80 dark:border-amber-500/20 bg-white dark:bg-slate-900/90 p-4 sm:p-5 shadow-soft">
@@ -294,25 +294,33 @@
             <div class="lg:col-span-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-5 sm:gap-6">
                 
                 <!-- Expense Breakdown Chart -->
-                <div class="order-2 bg-white dark:bg-slate-900/90 rounded-3xl p-5 sm:p-6 border border-slate-200/70 dark:border-slate-800/80 shadow-soft">
+                <div class="order-2 bg-white dark:bg-[#0f1726] rounded-3xl p-5 sm:p-6 border border-slate-200/70 dark:border-slate-700/70 shadow-soft dark:shadow-[0_18px_48px_-32px_rgba(56,189,248,.25)]">
                     <div class="flex items-center justify-between mb-4">
                         <div>
                             <h2 class="text-base font-bold text-slate-900 dark:text-white">Despesas por Categoria</h2>
                             <p class="text-[11px] text-slate-400">Distribuição percentual dos gastos</p>
                         </div>
-                        <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Gráfico</span>
+                        <div class="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800/80 p-0.5 text-[10px] font-semibold"><span class="rounded-md px-2 py-1 text-slate-400"><i class="ph ph-list-bullets"></i> Lista</span><span class="rounded-md bg-white dark:bg-slate-700 px-2 py-1 text-slate-700 dark:text-white shadow-sm"><i class="ph-bold ph-chart-bar"></i> Gráfico</span></div>
                     </div>
-                    <div class="relative h-60 sm:h-56 w-full flex items-center justify-center">
-                        <canvas id="categoryChart"></canvas>
-                        <div id="empty-chart-msg" class="hidden text-center text-sm text-slate-400">
-                            <i class="ph ph-chart-pie-slice text-3xl mb-1 block mx-auto opacity-50"></i>
-                            Sem despesas neste período
+                    <div class="grid grid-cols-1 sm:grid-cols-[minmax(175px,1.05fr)_minmax(140px,.95fr)] items-center gap-4 sm:gap-3">
+                        <div class="relative mx-auto h-56 w-full max-w-[250px]">
+                            <canvas id="categoryChart"></canvas>
+                            <div id="category-center" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                                <span class="text-[11px] text-slate-500 dark:text-slate-400">Total gasto</span>
+                                <strong id="category-total" class="mt-0.5 text-lg font-extrabold tabular-nums text-slate-900 dark:text-white">R$ 0,00</strong>
+                                <span id="category-count" class="text-[10px] text-slate-400">0 categorias</span>
+                            </div>
+                            <div id="empty-chart-msg" class="hidden absolute inset-0 flex-col items-center justify-center text-center text-sm text-slate-400">
+                                <i class="ph ph-chart-pie-slice text-3xl mb-1 block opacity-50"></i>
+                                Sem despesas neste período
+                            </div>
                         </div>
+                        <div id="category-legend" class="grid grid-cols-1 gap-2"></div>
                     </div>
 
                     <!-- Categoria de Maior Porcentagem -->
-                    <div id="top-category-card" class="hidden mt-4 pt-4 border-t border-slate-100 dark:border-slate-800/80">
-                        <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60">
+                    <div id="top-category-card" class="hidden mt-4 pt-4 border-t border-slate-100 dark:border-slate-700/70">
+                        <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/65 border border-slate-200/60 dark:border-slate-700/70">
                             <div class="flex items-center gap-3 min-w-0">
                                 <div id="top-category-icon-wrap" class="w-10 h-10 rounded-2xl flex items-center justify-center text-white shrink-0 shadow-sm bg-indigo-500">
                                     <i id="top-category-icon" class="ph-fill ph-house-line text-lg"></i>
@@ -331,7 +339,7 @@
                 </div>
 
                 <!-- Economia Mensal -->
-                <div class="order-1 bg-white dark:bg-slate-900/90 rounded-3xl p-5 sm:p-6 border border-slate-200/70 dark:border-slate-800/80 shadow-soft flex flex-col justify-between">
+                <div class="order-1 bg-white dark:bg-[#0f1726] rounded-3xl p-5 sm:p-6 border border-slate-200/70 dark:border-slate-700/70 shadow-soft dark:shadow-[0_18px_48px_-32px_rgba(16,185,129,.2)] flex flex-col justify-between">
                     <div class="flex items-center justify-between mb-3">
                         <div>
                             <h2 class="text-base font-bold text-slate-900 dark:text-white">Economia mensal</h2>
@@ -370,16 +378,16 @@
                         </div>
 
                         <div class="space-y-2.5">
-                            <button type="button" onclick="openIncomeExpenseModal('income')" class="w-full flex items-center justify-between gap-2 rounded-2xl border border-emerald-200/60 dark:border-emerald-500/20 bg-emerald-50/70 dark:bg-emerald-500/10 p-3 text-left hover:border-emerald-400 transition-colors">
-                                <span><span class="block text-[11px] font-medium text-slate-500 dark:text-slate-400">Receitas consideradas</span><span id="savings-income" class="text-sm font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">R$ 0,00</span></span>
+                            <button type="button" onclick="openIncomeExpenseModal('income')" class="w-full flex items-center justify-between gap-2 rounded-2xl border border-emerald-200/60 dark:border-emerald-400/20 bg-emerald-50/70 dark:bg-emerald-500/10 p-3 text-left hover:border-emerald-400 transition-colors">
+                                <span class="flex min-w-0 items-center gap-2.5"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300"><i class="ph-bold ph-arrow-square-in text-base"></i></span><span><span class="block text-[11px] font-medium text-slate-500 dark:text-slate-400">Receitas consideradas</span><span id="savings-income" class="text-sm font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">R$ 0,00</span></span></span>
                                 <i class="ph-bold ph-caret-right text-xs text-emerald-600 dark:text-emerald-400"></i>
                             </button>
-                            <button type="button" onclick="openIncomeExpenseModal('expense')" class="w-full flex items-center justify-between gap-2 rounded-2xl border border-rose-200/60 dark:border-rose-500/20 bg-rose-50/70 dark:bg-rose-500/10 p-3 text-left hover:border-rose-400 transition-colors">
-                                <span><span class="block text-[11px] font-medium text-slate-500 dark:text-slate-400">Despesas consideradas</span><span id="savings-expense" class="text-sm font-bold text-rose-600 dark:text-rose-400 tabular-nums">R$ 0,00</span></span>
+                            <button type="button" onclick="openIncomeExpenseModal('expense')" class="w-full flex items-center justify-between gap-2 rounded-2xl border border-rose-200/60 dark:border-rose-400/20 bg-rose-50/70 dark:bg-rose-500/10 p-3 text-left hover:border-rose-400 transition-colors">
+                                <span class="flex min-w-0 items-center gap-2.5"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300"><i class="ph-bold ph-arrow-square-out text-base"></i></span><span><span class="block text-[11px] font-medium text-slate-500 dark:text-slate-400">Despesas consideradas</span><span id="savings-expense" class="text-sm font-bold text-rose-600 dark:text-rose-400 tabular-nums">R$ 0,00</span></span></span>
                                 <i class="ph-bold ph-caret-right text-xs text-rose-600 dark:text-rose-400"></i>
                             </button>
                             <div id="savings-badge" class="flex items-center gap-2 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 px-3 py-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                                <i class="ph-fill ph-star text-emerald-500 shrink-0 text-sm"></i>
+                                <i id="savings-badge-icon" class="ph-fill ph-star text-emerald-500 shrink-0 text-sm"></i>
                                 <span id="budget-status-text">Incrível! Você sabe mesmo economizar.</span>
                             </div>
                         </div>
@@ -430,7 +438,7 @@
                 </div>
 
                 <!-- Transaction Items Container -->
-                <div id="transactions-list" class="flex-1 overflow-y-auto max-h-[520px] divide-y divide-slate-100 dark:divide-slate-800/60 pr-1">
+                <div id="transactions-list" class="flex-1 overflow-y-auto max-h-[520px] space-y-2 pr-1">
                     <!-- Populated via JS -->
                 </div>
 
@@ -533,7 +541,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label id="tx-amount-label" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Valor (R$)</label>
-                        <input type="text" id="tx-amount" oninput="updateInstallmentOptions()" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" inputmode="decimal" required placeholder="0,00" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <input type="text" id="tx-amount" oninput="updateInstallmentOptions()" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" inputmode="decimal" required placeholder="0,00" class="money-input w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Data</label>
@@ -628,7 +636,7 @@
             <form onsubmit="saveBalanceAdjustment(event)" class="space-y-4">
                 <input type="hidden" id="balance-adjustment-bank-id"><input type="hidden" id="balance-adjustment-mode"><input type="hidden" id="balance-adjustment-month">
                 <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3 text-sm text-slate-600 dark:text-slate-300">Valor atual: <strong id="balance-adjustment-current" class="tabular-nums text-slate-900 dark:text-white"></strong></div>
-                    <div><label id="balance-adjustment-input-label" for="balance-adjustment-value" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Saldo correto (R$)</label><input type="text" id="balance-adjustment-value" inputmode="decimal" required onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" oninput="updateBalanceAdjustmentPreview()" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></div>
+                    <div><label id="balance-adjustment-input-label" for="balance-adjustment-value" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Saldo correto (R$)</label><input type="text" id="balance-adjustment-value" inputmode="decimal" required onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" oninput="updateBalanceAdjustmentPreview()" class="money-input w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></div>
                 <p id="balance-adjustment-difference" class="text-sm font-semibold text-slate-600 dark:text-slate-300"></p>
                 <label id="record-balance-difference-wrap" class="flex items-start gap-2 rounded-xl bg-brand-50 dark:bg-brand-500/10 p-3 text-xs text-slate-700 dark:text-slate-200"><input type="checkbox" id="record-balance-difference" checked class="mt-0.5 accent-brand-600"><span>Registrar a diferença no histórico como receita ou despesa.</span></label>
                 <p id="card-adjustment-note" class="hidden rounded-xl bg-purple-50 dark:bg-purple-500/10 p-3 text-xs text-purple-800 dark:text-purple-200">O ajuste altera somente o valor da fatura do cartão neste mês. Não cria receita ou despesa e não altera o saldo da conta.</p>
@@ -701,7 +709,7 @@
             <form onsubmit="saveBudget(event)" class="space-y-4">
                 <div>
                     <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Limite máximo de despesas (R$)</label>
-                    <input type="text" id="budget-input" inputmode="decimal" required onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <input type="text" id="budget-input" inputmode="decimal" required onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" class="money-input w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" onclick="closeBudgetModal()" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancelar</button>
@@ -741,7 +749,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Saldo Inicial (R$)</label>
-                        <input type="text" id="bank-balance" inputmode="decimal" required onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" placeholder="0,00" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <input type="text" id="bank-balance" inputmode="decimal" required onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" placeholder="0,00" class="money-input w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Tipo de Conta</label>
@@ -770,11 +778,11 @@
                     <div id="bank-card-fields" class="hidden grid grid-cols-2 gap-3 mt-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
                         <div>
                             <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Limite Total (R$)</label>
-                            <input type="text" id="bank-card-limit" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" placeholder="5.000,00" class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <input type="text" id="bank-card-limit" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" placeholder="5.000,00" class="money-input w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Meu limite de gastos (R$)</label>
-                            <input type="text" id="bank-card-spend-limit" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" placeholder="Igual ao limite total" class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <input type="text" id="bank-card-spend-limit" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" placeholder="Igual ao limite total" class="money-input w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
                         </div>
                         <div class="col-span-2">
                             <label for="bank-card-brand" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Bandeira do cartão</label>
@@ -785,6 +793,10 @@
                                 <option value="Elo">Elo</option>
                                 <option value="American Express">American Express</option>
                                 <option value="Hipercard">Hipercard</option>
+                                <option value="Diners Club">Diners Club</option>
+                                <option value="Banescard">Banescard</option>
+                                <option value="CredTODOS">CredTODOS</option>
+                                <option value="Cabal">Cabal</option>
                                 <option value="Outras">Outras</option>
                             </select>
                         </div>
@@ -870,8 +882,8 @@
                 </p>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <input type="text" id="new-vault-name" required placeholder="Nome (Ex: Emergência)" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 sm:py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
-                    <input type="text" id="new-vault-amount" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" required placeholder="Valor inicial (R$)" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 sm:py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
-                    <input type="text" id="new-vault-goal" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" placeholder="Meta opcional (R$)" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 sm:py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <input type="text" id="new-vault-amount" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" required placeholder="Valor inicial (R$)" class="money-input bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 sm:py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <input type="text" id="new-vault-goal" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" placeholder="Meta opcional (R$)" class="money-input bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 sm:py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
                 </div>
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
                     <label class="flex items-center gap-2 text-xs sm:text-[11px] text-slate-500 dark:text-slate-400 cursor-pointer">
@@ -1124,6 +1136,38 @@
             if (Number.isFinite(value)) input.value = value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
 
+        function formatMoneyInputLive(input) {
+            let original = input.value;
+            if (!original.includes(',') && /^\d*\.\d{0,2}$/.test(original)) original = original.replace('.', ',');
+            const caret = input.selectionStart ?? original.length;
+            const beforeCaret = original.slice(0, caret);
+            const commaBeforeCaret = beforeCaret.includes(',');
+            const integerDigitsBeforeCaret = (beforeCaret.split(',')[0].match(/\d/g) || []).length;
+            const decimalDigitsBeforeCaret = commaBeforeCaret ? ((beforeCaret.split(',').slice(1).join(',').match(/\d/g) || []).length) : 0;
+            const hasDecimal = original.includes(',');
+            const [rawInteger, ...rawDecimals] = original.split(',');
+            const integerDigits = rawInteger.replace(/\D/g, '');
+            const decimalDigits = rawDecimals.join('').replace(/\D/g, '').slice(0, 2);
+            const groupedInteger = integerDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            const formatted = groupedInteger + (hasDecimal ? `,${decimalDigits}` : '');
+            input.value = formatted;
+
+            let nextCaret = 0;
+            let digitCount = 0;
+            while (nextCaret < groupedInteger.length && digitCount < integerDigitsBeforeCaret) {
+                if (/\d/.test(groupedInteger[nextCaret])) digitCount++;
+                nextCaret++;
+            }
+            if (commaBeforeCaret && hasDecimal) {
+                nextCaret = groupedInteger.length + 1 + Math.min(decimalDigitsBeforeCaret, decimalDigits.length);
+            }
+            input.setSelectionRange(nextCaret, nextCaret);
+        }
+
+        document.addEventListener('input', event => {
+            if (event.target.matches('.money-input')) formatMoneyInputLive(event.target);
+        });
+
         function unformatMoneyField(input) {
             input.value = input.value.replace(/\./g, '').replace(',', '.');
         }
@@ -1302,12 +1346,12 @@
         }
 
         function cardBrandIconMarkup(brand) {
-            const common = 'aria-hidden="true" class="shrink-0"';
-            if (brand === 'Mastercard') return `<svg ${common} width="25" height="16" viewBox="0 0 32 20"><circle cx="12" cy="10" r="8" fill="#EB001B"/><circle cx="20" cy="10" r="8" fill="#F79E1B"/><path d="M16 3.07a8 8 0 0 1 0 13.86 8 8 0 0 1 0-13.86Z" fill="#FF5F00"/></svg>`;
-            if (brand === 'Visa') return `<svg ${common} width="30" height="16" viewBox="0 0 36 20"><text x="1" y="16" fill="#1A1F71" font-family="Arial,sans-serif" font-size="16" font-style="italic" font-weight="700">VISA</text></svg>`;
-            if (brand === 'Elo') return `<svg ${common} width="25" height="16" viewBox="0 0 32 20"><circle cx="16" cy="10" r="8" fill="#111827"/><path d="M16 2a8 8 0 0 1 7.1 4.3h-4.2A4.8 4.8 0 0 0 16 5.2V2Z" fill="#F6C900"/><path d="M23.1 6.3A8 8 0 0 1 22 16l-2.8-3.1a4.8 4.8 0 0 0 .6-4.5l3.3-2.1Z" fill="#00A4E4"/><path d="M22 16A8 8 0 0 1 8.9 6.3l3.3 2.1a4.8 4.8 0 0 0 .6 4.5L10 16Z" fill="#EF3340"/></svg>`;
-            if (brand === 'American Express') return `<svg ${common} width="25" height="17" viewBox="0 0 32 22"><rect width="32" height="22" rx="3" fill="#1677C8"/><text x="16" y="9" text-anchor="middle" fill="white" font-family="Arial,sans-serif" font-size="6" font-weight="700">AMERICAN</text><text x="16" y="17" text-anchor="middle" fill="white" font-family="Arial,sans-serif" font-size="8" font-weight="700">EXPRESS</text></svg>`;
-            if (brand === 'Hipercard') return `<svg ${common} width="27" height="17" viewBox="0 0 34 22"><rect x="1" y="1" width="32" height="20" rx="4" fill="#fff" stroke="#B3132B" stroke-width="2"/><text x="17" y="14.5" text-anchor="middle" fill="#B3132B" font-family="Arial,sans-serif" font-size="7" font-weight="700">HIPER</text></svg>`;
+            const files = {
+                'American Express': 'american-express', 'Hipercard': 'hipercard', 'Banescard': 'banescard',
+                'Diners Club': 'diners-club', 'CredTODOS': 'credtodos', 'Elo': 'elo', 'Visa': 'visa',
+                'Mastercard': 'mastercard', 'Cabal': 'cabal'
+            };
+            if (files[brand]) return `<img src="./assets/card-brands/${files[brand]}.png" alt="" aria-hidden="true" loading="lazy" class="h-5 w-8 shrink-0 object-contain">`;
             if (brand === 'Outras') return `<i class="ph ph-credit-card text-[15px] text-slate-500" aria-hidden="true"></i>`;
             return '';
         }
@@ -2294,16 +2338,19 @@
             if (budgetBar) {
                 budgetBar.style.width = `${budgetPct}%`;
                 if (expense > monthlyBudget) {
-                    budgetBar.className = 'h-full bg-rose-500 rounded-full transition-all duration-500';
-                    badge.className = 'mt-3.5 flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 text-xs font-semibold';
+                    budgetBar.className = 'h-full bg-gradient-to-r from-rose-500 to-red-400 rounded-full shadow-[0_0_14px_rgba(244,63,94,.45)] transition-all duration-500';
+                    badge.className = 'mt-3.5 flex items-center gap-2 px-3.5 py-2.5 rounded-2xl border border-rose-200 dark:border-rose-400/20 bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 text-xs font-semibold';
+                    document.getElementById('savings-badge-icon').className = 'ph-fill ph-warning-circle text-rose-500 shrink-0 text-sm';
                     statusText.textContent = 'Atenção: teto de gastos ultrapassado neste período.';
                 } else if (budgetPct >= 80) {
-                    budgetBar.className = 'h-full bg-amber-500 rounded-full transition-all duration-500';
-                    badge.className = 'mt-3.5 flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-semibold';
+                    budgetBar.className = 'h-full bg-gradient-to-r from-amber-500 to-yellow-300 rounded-full shadow-[0_0_14px_rgba(245,158,11,.35)] transition-all duration-500';
+                    badge.className = 'mt-3.5 flex items-center gap-2 px-3.5 py-2.5 rounded-2xl border border-amber-200 dark:border-amber-400/20 bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-semibold';
+                    document.getElementById('savings-badge-icon').className = 'ph-fill ph-warning text-amber-500 shrink-0 text-sm';
                     statusText.textContent = 'Cuidado: você já utilizou mais de 80% do teto.';
                 } else {
-                    budgetBar.className = 'h-full bg-brand-600 rounded-full transition-all duration-500';
-                    badge.className = 'mt-3.5 flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-semibold';
+                    budgetBar.className = 'h-full bg-gradient-to-r from-emerald-500 to-teal-300 rounded-full shadow-[0_0_14px_rgba(16,185,129,.3)] transition-all duration-500';
+                    badge.className = 'mt-3.5 flex items-center gap-2 px-3.5 py-2.5 rounded-2xl border border-emerald-200 dark:border-emerald-400/20 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-semibold';
+                    document.getElementById('savings-badge-icon').className = 'ph-fill ph-star text-emerald-500 shrink-0 text-sm';
                     statusText.textContent = 'Incrível! Você sabe mesmo economizar.';
                 }
             }
@@ -2362,7 +2409,7 @@
                 const amountPrefix = isTransfer ? '⇄ ' : (isIncome ? '+ ' : '- ');
 
                 return `
-                    <div class="py-3.5 grid grid-cols-[2.5rem_minmax(0,1fr)] sm:flex sm:items-center sm:justify-between gap-x-3 gap-y-1 group hover:bg-slate-50/80 dark:hover:bg-slate-800/40 px-2 rounded-2xl transition-colors">
+                    <div class="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-2xl border border-slate-100 bg-white/70 px-3 py-3 group transition-colors hover:border-slate-200 hover:bg-slate-50 sm:flex sm:items-center sm:justify-between dark:border-slate-800/80 dark:bg-slate-900/35 dark:hover:border-slate-700 dark:hover:bg-slate-800/50">
                         <div class="col-span-2 flex min-w-0 items-center gap-3 sm:col-span-1">
                             <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-white shrink-0 shadow-sm" style="background-color: ${catObj.color}">
                                 <i class="ph-fill ${catObj.icon} text-lg"></i>
@@ -2409,11 +2456,15 @@
             const canvas = document.getElementById('categoryChart');
             const emptyMsg = document.getElementById('empty-chart-msg');
             const topCard = document.getElementById('top-category-card');
+            const legend = document.getElementById('category-legend');
+            const center = document.getElementById('category-center');
 
             if (typeof Chart === 'undefined') {
                 canvas.classList.add('hidden');
                 emptyMsg.classList.remove('hidden');
                 emptyMsg.textContent = 'Gráfico indisponível sem conexão.';
+                legend.replaceChildren();
+                center.classList.add('hidden');
                 topCard.classList.add('hidden');
                 return;
             }
@@ -2421,6 +2472,8 @@
             if (!expenses.length) {
                 canvas.classList.add('hidden');
                 emptyMsg.classList.remove('hidden');
+                legend.replaceChildren();
+                center.classList.add('hidden');
                 topCard.classList.add('hidden');
                 if (chartInstance) {
                     chartInstance.destroy();
@@ -2431,6 +2484,7 @@
 
             canvas.classList.remove('hidden');
             emptyMsg.classList.add('hidden');
+            center.classList.remove('hidden');
 
             const totalsByCat = {};
             expenses.forEach(t => {
@@ -2439,6 +2493,26 @@
 
             const sortedEntries = Object.entries(totalsByCat).sort((a, b) => b[1] - a[1]);
             const totalExpenseSum = sortedEntries.reduce((acc, [, v]) => acc + v, 0);
+            document.getElementById('category-total').textContent = formatCurrency(totalExpenseSum);
+            document.getElementById('category-count').textContent = `${sortedEntries.length} categoria${sortedEntries.length === 1 ? '' : 's'}`;
+            legend.replaceChildren(...sortedEntries.map(([name, amount]) => {
+                const meta = CATEGORIES.expense.find(category => category.id === name) || { icon: 'ph-tag', color: '#64748b' };
+                const pct = totalExpenseSum > 0 ? Math.round((amount / totalExpenseSum) * 100) : 0;
+                const row = document.createElement('div');
+                row.className = 'flex min-w-0 items-center gap-2 text-xs';
+                const icon = document.createElement('span');
+                icon.className = 'flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-white shadow-sm';
+                icon.style.backgroundColor = meta.color;
+                icon.innerHTML = `<i class="ph-fill ${meta.icon} text-xs"></i>`;
+                const label = document.createElement('span');
+                label.className = 'min-w-0 flex-1 break-words font-medium text-slate-600 dark:text-slate-300';
+                label.textContent = name;
+                const percent = document.createElement('strong');
+                percent.className = 'shrink-0 tabular-nums text-slate-800 dark:text-slate-100';
+                percent.textContent = `${pct}%`;
+                row.append(icon, label, percent);
+                return row;
+            }));
 
             // Update Top Category Highlight Card
             const [topCatName, topCatAmount] = sortedEntries[0];
@@ -2448,7 +2522,7 @@
             topCard.classList.remove('hidden');
             document.getElementById('top-category-name').textContent = topCatName;
             document.getElementById('top-category-amount').textContent = formatCurrency(topCatAmount);
-            document.getElementById('top-category-percent').textContent = `${topCatPct}%`;
+            document.getElementById('top-category-percent').textContent = `${topCatPct}% do total`;
             document.getElementById('top-category-icon').className = `ph-fill ${topCatMeta.icon} text-lg`;
             document.getElementById('top-category-icon-wrap').style.backgroundColor = topCatMeta.color;
 
@@ -2460,8 +2534,6 @@
             });
 
             const isDark = document.documentElement.classList.contains('dark');
-            const isMobile = window.innerWidth < 640;
-
             if (chartInstance) chartInstance.destroy();
             chartInstance = new Chart(canvas, {
                 type: 'doughnut',
@@ -2470,9 +2542,11 @@
                     datasets: [{
                         data,
                         backgroundColor: colors,
-                        borderWidth: 2,
-                        borderColor: isDark ? '#0f172a' : '#ffffff',
-                        hoverOffset: 6
+                        borderWidth: 4,
+                        borderColor: isDark ? '#0f1726' : '#ffffff',
+                        borderRadius: 7,
+                        spacing: 3,
+                        hoverOffset: 9
                     }]
                 },
                 options: {
@@ -2480,16 +2554,7 @@
                     maintainAspectRatio: false,
                     cutout: '66%',
                     plugins: {
-                        legend: {
-                            position: isMobile ? 'bottom' : 'right',
-                            labels: {
-                                color: isDark ? '#cbd5e1' : '#475569',
-                                usePointStyle: true,
-                                pointStyle: 'circle',
-                                padding: 14,
-                                font: { family: 'Inter', size: 12, weight: '500' }
-                            }
-                        },
+                        legend: { display: false },
                         tooltip: {
                             backgroundColor: isDark ? '#1e293b' : '#0f172a',
                             padding: 12,
@@ -3336,7 +3401,7 @@
                         ` : ''}
 
                         <div class="flex items-center gap-2 pt-1">
-                            <input type="text" id="vault-move-${v.id}" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" placeholder="Valor (R$)" class="flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <input type="text" id="vault-move-${v.id}" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" placeholder="Valor (R$)" class="money-input flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
                             <button type="button" onclick="adjustVaultBalance('${bank.id}', '${v.id}', 'deposit')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors">
                                 + Guardar
                             </button>
