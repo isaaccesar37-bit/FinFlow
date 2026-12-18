@@ -1,6 +1,6 @@
 import { auth, db, firebaseConfigured } from './firebase-config.js';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
-import { collection, doc, getDoc, getDocs, onSnapshot, setDoc, serverTimestamp, writeBatch } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+import { collection, doc, getDocFromServer, getDocs, onSnapshot, setDoc, serverTimestamp, writeBatch } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 
 let mode = 'login';
 let activeUid = null;
@@ -187,7 +187,7 @@ async function loadUserData(user) {
   window.renderApp();
   try {
     const ref = doc(db, 'users', user.uid);
-    const snap = await withTimeout(getDoc(ref));
+    const snap = await withTimeout(getDocFromServer(ref));
     if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid) return;
     if (snap.exists()) {
       const data = snap.data();
@@ -292,8 +292,8 @@ function scheduleFinflowHistorySync() {
 
 function subscribeToFinflowHistory(user, generation) {
   unsubscribeHistory?.();
-  unsubscribeHistory = onSnapshot(collection(db, 'users', user.uid, 'history'), snapshot => {
-    if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid || !cloudReady) return;
+  unsubscribeHistory = onSnapshot(collection(db, 'users', user.uid, 'history'), { includeMetadataChanges: true }, snapshot => {
+    if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid || !cloudReady || snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
     const remoteEntries = [];
     const deletedIds = new Set(readDeletedHistoryIds());
     snapshot.docs.forEach(item => {
@@ -342,8 +342,8 @@ function normalizeCloudData(data) {
 
 function subscribeToCloudChanges(user, generation) {
   unsubscribeCloud?.();
-  unsubscribeCloud = onSnapshot(doc(db, 'users', user.uid), snap => {
-    if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid || !cloudReady || !snap.exists()) return;
+  unsubscribeCloud = onSnapshot(doc(db, 'users', user.uid), { includeMetadataChanges: true }, snap => {
+    if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid || !cloudReady || snap.metadata.fromCache || snap.metadata.hasPendingWrites || !snap.exists()) return;
     const remote = normalizeCloudData(snap.data());
     const local = currentLocalData();
     const remoteJson = JSON.stringify(remote);
@@ -421,7 +421,7 @@ window.searchFinflowCloudLatest = async () => {
   if (label) label.textContent = 'Buscando na nuvem…';
   if (result) { result.textContent = ''; result.classList.add('hidden'); }
   try {
-    const snap = await withTimeout(getDoc(doc(db, 'users', user.uid)));
+    const snap = await withTimeout(getDocFromServer(doc(db, 'users', user.uid)));
     if (auth.currentUser?.uid !== user.uid) return;
     const localData = currentLocalData();
     localSnapshot = localData;

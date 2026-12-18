@@ -3854,7 +3854,32 @@
             const title = kind === 'bank' ? `Conta ${({ adicionado: 'adicionada', removido: 'excluída', alterado: 'atualizada' })[action]}` : `Lançamento ${action}`;
             const name = historyEntityName(change.after || change.before, kind);
             const panel = (label, item, tone) => `<div class="min-w-0 rounded-xl border p-3 ${tone}"><p class="mb-1.5 text-[10px] font-bold uppercase tracking-wide opacity-75">${label}</p><p class="break-words text-xs font-semibold">${escapeHistoryText(item ? historyEntityName(item, kind) : label === 'Antes' ? 'Ainda não existia' : 'Registro removido')}</p><ul class="mt-2 space-y-1 text-[11px] opacity-80">${(item ? historyEntityDetails(item, kind) : [label === 'Antes' ? 'Criado nesta alteração' : 'Removido nesta alteração']).map(line => `<li class="break-words">${escapeHistoryText(line)}</li>`).join('')}</ul></div>`;
-            return `<article class="border-t border-slate-200 dark:border-slate-700 px-3 py-3"><h5 class="text-xs font-bold text-slate-800 dark:text-slate-100">${escapeHistoryText(title)}</h5><p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">${escapeHistoryText(name)}</p><div class="mt-2 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-2">${panel('Antes', change.before, 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200')}<div class="hidden sm:flex items-center justify-center px-1 text-slate-400"><i class="ph-bold ph-arrow-right"></i></div>${panel('Depois', change.after, change.after ? 'border-brand-200 bg-brand-50/70 text-slate-700 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-slate-200' : 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200')}</div></article>`;
+            const restore = kind === 'transaction' && change.after && canRestoreHistoryTransaction(change.after.id)
+                ? `<button type="button" onclick="restoreHistoryTransaction(decodeURIComponent('${encodeURIComponent(String(change.after.id))}'))" class="mt-3 rounded-lg border border-amber-300 px-3 py-2 text-[11px] font-semibold text-amber-700 hover:bg-amber-50 dark:border-amber-500/40 dark:text-amber-300 dark:hover:bg-amber-500/10">Recuperar lançamento nas despesas</button>`
+                : '';
+            return `<article class="border-t border-slate-200 dark:border-slate-700 px-3 py-3"><h5 class="text-xs font-bold text-slate-800 dark:text-slate-100">${escapeHistoryText(title)}</h5><p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">${escapeHistoryText(name)}</p><div class="mt-2 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-2">${panel('Antes', change.before, 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200')}<div class="hidden sm:flex items-center justify-center px-1 text-slate-400"><i class="ph-bold ph-arrow-right"></i></div>${panel('Depois', change.after, change.after ? 'border-brand-200 bg-brand-50/70 text-slate-700 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-slate-200' : 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200')}</div>${restore}</article>`;
+        }
+        function latestHistoryTransactionChange(transactionId) {
+            const history = JSON.parse(localStorage.getItem('finflow_history_v1') || '[]');
+            for (let index = 0; index < history.length; index++) {
+                const entry = history[index];
+                const after = entry.after || (index > 0 ? history[index - 1].before : { banks, transactions, monthlyBudget, includeVaultsInTotal });
+                const change = getHistoryChanges(entry.before, after, 'transactions').find(item => String((item.after || item.before)?.id) === String(transactionId));
+                if (change) return change;
+            }
+            return null;
+        }
+        function canRestoreHistoryTransaction(transactionId) {
+            const latest = latestHistoryTransactionChange(transactionId);
+            return !transactions.some(item => String(item.id) === String(transactionId)) && latest?.after?.type === 'expense';
+        }
+        function restoreHistoryTransaction(transactionId) {
+            if (transactions.some(item => String(item.id) === String(transactionId))) return showToast('Esse lançamento já está nas despesas.');
+            const change = latestHistoryTransactionChange(transactionId);
+            if (change?.after?.type !== 'expense') return showToast('Não há uma despesa atual desse lançamento para recuperar.', 'error');
+            transactions.push(change.after);
+            saveState(); renderApp(); renderSettingsHistory();
+            showToast(`Lançamento recuperado: ${change.after.desc || 'Despesa'}.`);
         }
         function renderSettingsHistory() {
             const host = document.getElementById('settings-history-list'); if (!host) return;
