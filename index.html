@@ -1014,6 +1014,7 @@
                 </div>
                 </section>
                 <section id="settings-tab-conflicts" class="settings-panel hidden space-y-3">
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">A comparação é entre este dispositivo e a nuvem. Alterações ainda não sincronizadas em outro aparelho só aparecem depois que ele se conectar e enviar os dados.</p>
                     <button id="conflict-cloud-search" type="button" onclick="window.searchFinflowCloudLatest?.()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-brand-300 dark:border-brand-700 text-brand-700 dark:text-brand-300 text-xs font-semibold hover:bg-brand-50 dark:hover:bg-brand-900/20 transition-colors">
                         <i class="ph-bold ph-cloud-arrow-down text-sm"></i>
                         <span>Buscar última sincronização na nuvem</span>
@@ -3798,7 +3799,10 @@
         function showSettingsTab(tab) {
             document.querySelectorAll('.settings-panel').forEach(el => el.classList.toggle('hidden', el.id !== `settings-tab-${tab}`));
             document.querySelectorAll('.settings-tab').forEach(el => { const active = el.dataset.settingsTab === tab; el.className = `settings-tab min-w-0 rounded-lg px-1.5 py-2 text-[11px] sm:text-xs font-semibold transition-colors ${active ? 'bg-brand-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700'}`; });
-            if (tab === 'conflicts' && window.refreshFinflowConflicts) window.refreshFinflowConflicts();
+            if (tab === 'conflicts') {
+                if (window.searchFinflowCloudLatest) window.searchFinflowCloudLatest();
+                else if (window.refreshFinflowConflicts) window.refreshFinflowConflicts();
+            }
             if (tab === 'categories') renderCategoryManager();
             if (tab === 'history') renderSettingsHistory();
         }
