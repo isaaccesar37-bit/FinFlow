@@ -3387,6 +3387,30 @@
                         return;
                     }
 
+                    if ((parsed?.type === 'card-invoice-reset' || payload?.type === 'card-invoice-reset')) {
+                        const normalizeAccountName = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                        const accountName = payload.accountName || payload.bankName || 'Nubank';
+                        const bank = banks.find(item => normalizeAccountName(item.name) === normalizeAccountName(accountName) && item.hasCreditCard);
+                        if (!bank) {
+                            showToast('O cartão indicado no arquivo não está cadastrado.', 'error');
+                            return;
+                        }
+                        const summaryPattern = /^fatura(?:\s+(?:do|de|da))?\s+(?:janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?:\s+(?:de\s+)?20\d{2})?$/i;
+                        const before = transactions.length;
+                        transactions = transactions.filter(tx => {
+                            if (tx.bankId !== bank.id || tx.paymentMethod !== 'credit') return true;
+                            return !(tx.isCardInvoiceSummary || summaryPattern.test(String(tx.desc || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '')));
+                        });
+                        const removed = before - transactions.length;
+                        delete bank.cardInvoiceAdjustments;
+                        (payload.unpaidMonths || []).forEach(month => { if (/^\d{4}-\d{2}$/.test(month)) delete bank.cardPaidInvoices?.[month]; });
+                        saveState();
+                        renderApp();
+                        closeSettingsModal();
+                        showToast('Valores resumidos removidos do Nubank. ' + removed + ' lançamento' + (removed === 1 ? '' : 's') + ' de fatura removido' + (removed === 1 ? '' : 's') + '.');
+                        return;
+                    }
+
                     if ((parsed?.type === 'card-invoice-update' || payload?.type === 'card-invoice-update') && Array.isArray(payload?.invoices)) {
                         const normalizeAccountName = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
                         let updated = 0;
