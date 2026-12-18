@@ -49,6 +49,10 @@
             initial-value: 0px;
         }
         .tabular-nums { font-variant-numeric: tabular-nums; }
+        .calc-key { min-height: 2.75rem; border-radius: .75rem; background: #f1f5f9; color: #0f172a; font-weight: 600; }
+        .calc-key:hover { background: #e2e8f0; }
+        .dark .calc-key { background: #1e293b; color: #e2e8f0; }
+        .dark .calc-key:hover { background: #334155; }
         body { transition: background-color 160ms ease-out, color 160ms ease-out; }
         ::view-transition-old(root) { animation: none; }
         ::view-transition-new(root) {
@@ -126,13 +130,17 @@
                 <button onclick="toggleTheme(event)" aria-label="Alternar tema" class="sm:hidden p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 active:scale-95 transition-transform">
                     <i id="theme-icon-mobile" class="ph ph-moon text-lg"></i>
                 </button>
+                <button id="sign-out" type="button" onclick="finflowSignOut()" class="hidden rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 sm:hidden">Sair</button>
             </div>
 
             <div class="flex items-center gap-2.5 w-full sm:w-auto">
-                <button id="sign-out" type="button" onclick="finflowSignOut()" class="hidden rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Sair</button>
                 <!-- Settings Button (Left of Date Selector) -->
                 <button type="button" onclick="openSettingsModal()" aria-label="Configurações" title="Configurações, Importar e Exportar Dados" class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-brand-400 active:scale-95 transition-all shrink-0">
                     <i class="ph-bold ph-gear text-base sm:text-lg"></i>
+                </button>
+
+                <button type="button" onclick="openCalculatorModal()" aria-label="Calculadora" title="Calculadora" class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-brand-400 active:scale-95 transition-all shrink-0">
+                    <i class="ph-bold ph-calculator text-base sm:text-lg"></i>
                 </button>
 
                 <!-- Month Filter Pill with Side Arrows -->
@@ -154,6 +162,7 @@
                 <button onclick="toggleTheme(event)" aria-label="Alternar tema" class="hidden sm:flex p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors">
                     <i id="theme-icon" class="ph ph-moon text-lg"></i>
                 </button>
+                <button id="sign-out-desktop" type="button" onclick="finflowSignOut()" class="hidden rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Sair</button>
 
                 <!-- Add Transaction Button (Desktop/Tablet) -->
                 <button onclick="openModal()" class="hidden sm:flex items-center gap-2 bg-slate-900 hover:bg-slate-800 dark:bg-brand-600 dark:hover:bg-brand-500 text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-md transition-all active:scale-95 shrink-0">
@@ -431,11 +440,25 @@
     </div>
 
     <!-- Mobile Fixed Bottom Action Bar -->
-    <div class="sm:hidden fixed bottom-5 right-4 z-40 pointer-events-none">
+    <div class="sm:hidden fixed bottom-5 inset-x-0 z-40 flex justify-center pointer-events-none">
         <button onclick="openModal()" class="pointer-events-auto flex items-center justify-center gap-2 py-3 px-5 rounded-full text-sm font-semibold bg-brand-600 text-white shadow-xl shadow-brand-600/30 active:scale-95 transition-transform">
             <i class="ph-bold ph-plus text-base"></i>
             <span>Nova Transação</span>
         </button>
+    </div>
+
+    <div id="calculator-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" onclick="if(event.target===this)closeCalculatorModal()">
+        <div class="w-full max-w-xs rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+            <div class="mb-3 flex items-center justify-between"><h3 class="font-bold text-slate-900 dark:text-white">Calculadora</h3><button type="button" onclick="closeCalculatorModal()" aria-label="Fechar calculadora" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x"></i></button></div>
+            <div class="mb-3 rounded-xl bg-slate-100 p-3 text-right dark:bg-slate-800"><div id="calculator-expression" class="min-h-6 break-all text-sm text-slate-500">0</div><div id="calculator-result" class="mt-1 min-h-7 break-all text-2xl font-bold text-slate-900 dark:text-white">0</div></div>
+            <div class="grid grid-cols-4 gap-2">
+                <button type="button" onclick="clearCalculator()" class="calc-key">AC</button><button type="button" onclick="backspaceCalculator()" class="calc-key">⌫</button><button type="button" onclick="appendCalculator('/')" class="calc-key">÷</button><button type="button" onclick="appendCalculator('*')" class="calc-key">×</button>
+                <button type="button" onclick="appendCalculator('7')" class="calc-key">7</button><button type="button" onclick="appendCalculator('8')" class="calc-key">8</button><button type="button" onclick="appendCalculator('9')" class="calc-key">9</button><button type="button" onclick="appendCalculator('-')" class="calc-key">−</button>
+                <button type="button" onclick="appendCalculator('4')" class="calc-key">4</button><button type="button" onclick="appendCalculator('5')" class="calc-key">5</button><button type="button" onclick="appendCalculator('6')" class="calc-key">6</button><button type="button" onclick="appendCalculator('+')" class="calc-key">+</button>
+                <button type="button" onclick="appendCalculator('1')" class="calc-key">1</button><button type="button" onclick="appendCalculator('2')" class="calc-key">2</button><button type="button" onclick="appendCalculator('3')" class="calc-key">3</button><button type="button" onclick="evaluateCalculator()" class="row-span-2 rounded-xl bg-brand-600 text-lg font-bold text-white hover:bg-brand-700">=</button>
+                <button type="button" onclick="appendCalculator('0')" class="calc-key col-span-2">0</button><button type="button" onclick="appendCalculator('.')" class="calc-key">.</button>
+            </div>
+        </div>
     </div>
 
     <!-- Modal: Add / Edit Transaction -->
@@ -510,7 +533,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label id="tx-amount-label" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Valor (R$)</label>
-                        <input type="number" id="tx-amount" oninput="updateInstallmentOptions()" inputmode="decimal" step="0.01" min="0.01" required placeholder="0,00" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <input type="text" id="tx-amount" oninput="updateInstallmentOptions()" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" inputmode="decimal" required placeholder="0,00" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Data</label>
@@ -605,7 +628,7 @@
             <form onsubmit="saveBalanceAdjustment(event)" class="space-y-4">
                 <input type="hidden" id="balance-adjustment-bank-id"><input type="hidden" id="balance-adjustment-mode"><input type="hidden" id="balance-adjustment-month">
                 <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3 text-sm text-slate-600 dark:text-slate-300">Valor atual: <strong id="balance-adjustment-current" class="tabular-nums text-slate-900 dark:text-white"></strong></div>
-                <div><label id="balance-adjustment-input-label" for="balance-adjustment-value" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Saldo correto (R$)</label><input type="number" id="balance-adjustment-value" inputmode="decimal" step="0.01" required oninput="updateBalanceAdjustmentPreview()" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></div>
+                    <div><label id="balance-adjustment-input-label" for="balance-adjustment-value" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Saldo correto (R$)</label><input type="text" id="balance-adjustment-value" inputmode="decimal" required onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" oninput="updateBalanceAdjustmentPreview()" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></div>
                 <p id="balance-adjustment-difference" class="text-sm font-semibold text-slate-600 dark:text-slate-300"></p>
                 <label id="record-balance-difference-wrap" class="flex items-start gap-2 rounded-xl bg-brand-50 dark:bg-brand-500/10 p-3 text-xs text-slate-700 dark:text-slate-200"><input type="checkbox" id="record-balance-difference" checked class="mt-0.5 accent-brand-600"><span>Registrar a diferença no histórico como receita ou despesa.</span></label>
                 <p id="card-adjustment-note" class="hidden rounded-xl bg-purple-50 dark:bg-purple-500/10 p-3 text-xs text-purple-800 dark:text-purple-200">O ajuste altera somente o valor da fatura do cartão neste mês. Não cria receita ou despesa e não altera o saldo da conta.</p>
@@ -678,7 +701,7 @@
             <form onsubmit="saveBudget(event)" class="space-y-4">
                 <div>
                     <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Limite máximo de despesas (R$)</label>
-                    <input type="number" id="budget-input" inputmode="decimal" step="10" min="0" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <input type="text" id="budget-input" inputmode="decimal" required onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" onclick="closeBudgetModal()" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancelar</button>
@@ -718,7 +741,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Saldo Inicial (R$)</label>
-                        <input type="number" id="bank-balance" inputmode="decimal" step="0.01" required placeholder="0,00" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <input type="text" id="bank-balance" inputmode="decimal" required onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" placeholder="0,00" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Tipo de Conta</label>
@@ -747,11 +770,11 @@
                     <div id="bank-card-fields" class="hidden grid grid-cols-2 gap-3 mt-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
                         <div>
                             <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Limite Total (R$)</label>
-                            <input type="number" id="bank-card-limit" inputmode="decimal" step="0.01" min="0" placeholder="5000,00" class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <input type="text" id="bank-card-limit" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" placeholder="5.000,00" class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Meu limite de gastos (R$)</label>
-                            <input type="number" id="bank-card-spend-limit" inputmode="decimal" step="0.01" min="0" placeholder="Igual ao limite total" class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <input type="text" id="bank-card-spend-limit" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" placeholder="Igual ao limite total" class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
                         </div>
                         <div class="col-span-2">
                             <label for="bank-card-brand" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Bandeira do cartão</label>
@@ -847,8 +870,8 @@
                 </p>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <input type="text" id="new-vault-name" required placeholder="Nome (Ex: Emergência)" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 sm:py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
-                    <input type="number" id="new-vault-amount" inputmode="decimal" step="0.01" min="0" required placeholder="Valor inicial (R$)" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 sm:py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
-                    <input type="number" id="new-vault-goal" inputmode="decimal" step="0.01" min="0" placeholder="Meta opcional (R$)" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 sm:py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <input type="text" id="new-vault-amount" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" required placeholder="Valor inicial (R$)" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 sm:py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <input type="text" id="new-vault-goal" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" placeholder="Meta opcional (R$)" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 sm:py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
                 </div>
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
                     <label class="flex items-center gap-2 text-xs sm:text-[11px] text-slate-500 dark:text-slate-400 cursor-pointer">
@@ -1088,6 +1111,67 @@
         const formatCurrency = (val) => {
             return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         };
+
+        function parseMoneyInput(value) {
+            const raw = String(value ?? '').trim().replace(/[^\d,.-]/g, '');
+            if (!raw) return NaN;
+            const normalized = raw.includes(',') ? raw.replace(/\./g, '').replace(',', '.') : raw;
+            return Number(normalized);
+        }
+
+        function formatMoneyField(input) {
+            const value = parseMoneyInput(input.value);
+            if (Number.isFinite(value)) input.value = value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function unformatMoneyField(input) {
+            input.value = input.value.replace(/\./g, '').replace(',', '.');
+        }
+
+        let calculatorExpression = '';
+        function openCalculatorModal() {
+            calculatorExpression = '';
+            document.getElementById('calculator-expression').textContent = '0';
+            document.getElementById('calculator-result').textContent = '0';
+            const modal = document.getElementById('calculator-modal');
+            modal.classList.remove('hidden'); modal.classList.add('flex');
+        }
+        function closeCalculatorModal() {
+            const modal = document.getElementById('calculator-modal');
+            modal.classList.add('hidden'); modal.classList.remove('flex');
+        }
+        function appendCalculator(value) {
+            calculatorExpression += value;
+            document.getElementById('calculator-expression').textContent = calculatorExpression || '0';
+        }
+        function clearCalculator() {
+            calculatorExpression = '';
+            document.getElementById('calculator-expression').textContent = '0';
+            document.getElementById('calculator-result').textContent = '0';
+        }
+        function backspaceCalculator() {
+            calculatorExpression = calculatorExpression.slice(0, -1);
+            document.getElementById('calculator-expression').textContent = calculatorExpression || '0';
+        }
+        function evaluateCalculator() {
+            const source = calculatorExpression.replace(/,/g, '.').replace(/\s/g, '');
+            const tokens = source.match(/(?:\d+(?:\.\d*)?|\.\d+)|[()+\-*/]/g) || [];
+            if (!source || tokens.join('') !== source) return;
+            let pos = 0;
+            const factor = () => {
+                if (tokens[pos] === '+') { pos++; return factor(); }
+                if (tokens[pos] === '-') { pos++; return -factor(); }
+                if (tokens[pos] === '(') { pos++; const value = expression(); if (tokens[pos++] !== ')') throw Error(); return value; }
+                const number = Number(tokens[pos++]); if (!Number.isFinite(number)) throw Error(); return number;
+            };
+            const term = () => { let value = factor(); while (tokens[pos] === '*' || tokens[pos] === '/') { const op = tokens[pos++], right = factor(); value = op === '*' ? value * right : value / right; } return value; };
+            const expression = () => { let value = term(); while (tokens[pos] === '+' || tokens[pos] === '-') { const op = tokens[pos++], right = term(); value = op === '+' ? value + right : value - right; } return value; };
+            try {
+                const result = expression();
+                if (pos !== tokens.length || !Number.isFinite(result)) throw Error();
+                document.getElementById('calculator-result').textContent = result.toLocaleString('pt-BR', { maximumFractionDigits: 8 });
+            } catch { document.getElementById('calculator-result').textContent = 'Expressão inválida'; }
+        }
 
         function setMonthCurrency(id, value, animate = isMonthTransition) {
             const element = document.getElementById(id);
@@ -2044,7 +2128,7 @@
                     <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-2">
                         <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1">
                             <button type="button" onclick="event.stopPropagation(); openCardMonthsModal('${bank.id}')" aria-label="Abrir todos os valores do cartão ${bank.name} por mês" class="min-w-0 font-medium text-xs text-purple-600 dark:text-purple-400 flex items-center gap-1 rounded-md hover:text-purple-800 dark:hover:text-purple-300">
-                                <i class="ph-bold ph-credit-card shrink-0"></i><span>Cartão de crédito</span>${bank.cardBrand ? `<span class="ml-1 inline-flex items-center gap-1 rounded-md bg-purple-50 dark:bg-purple-500/15 px-1.5 py-0.5 text-[9px] font-bold text-purple-700 dark:text-purple-300">${cardBrandIconMarkup(bank.cardBrand)}<span>${bank.cardBrand}</span></span>` : ''}
+                                <i class="ph-bold ph-credit-card shrink-0"></i><span>Cartão de crédito</span>${bank.cardBrand ? `<span class="ml-1 inline-flex items-center gap-1 rounded-md bg-purple-50 dark:bg-purple-500/15 px-1.5 py-0.5 text-[9px] font-bold text-purple-700 dark:text-purple-300"><span class="inline-flex items-center justify-center rounded bg-white px-0.5 py-0.5">${cardBrandIconMarkup(bank.cardBrand)}</span><span>${bank.cardBrand}</span></span>` : ''}
                             </button>
                             <span class="row-span-2 text-right text-[10px] leading-tight text-slate-500 dark:text-slate-400">Disponível<br><strong class="whitespace-nowrap text-xs text-slate-700 dark:text-slate-200">${formatCurrency(liveCardStats.personalAvailable)}</strong></span>
                             <span class="text-[10px] leading-tight text-slate-500 dark:text-slate-400">Fecha dia ${bank.closingDay || Math.max(1, (bank.dueDay || 10) - 5)} <span class="px-0.5">·</span> vence dia ${bank.dueDay || 10}</span>
@@ -2575,7 +2659,7 @@
         function onCustomInstallmentsInput() {
             const customInput = document.getElementById('tx-custom-installments');
             const previewEl = document.getElementById('custom-installment-preview');
-            const amount = parseFloat(document.getElementById('tx-amount').value);
+            const amount = parseMoneyInput(document.getElementById('tx-amount').value);
             const count = parseInt(customInput.value, 10);
 
             if (!isNaN(amount) && amount > 0 && !isNaN(count) && count >= 1) {
@@ -2590,7 +2674,7 @@
             if (!select) return;
             if (!select.options.length) populateInstallmentSelect(12);
 
-            const amount = parseFloat(document.getElementById('tx-amount').value);
+            const amount = parseMoneyInput(document.getElementById('tx-amount').value);
             const hasValidAmount = !isNaN(amount) && amount > 0;
 
             Array.from(select.options).forEach(opt => {
@@ -2656,6 +2740,7 @@
                 }
                 document.getElementById('tx-desc').value = tx.desc;
                 document.getElementById('tx-amount').value = tx.amount;
+                formatMoneyField(document.getElementById('tx-amount'));
                 document.getElementById('tx-date').value = tx.date;
                 if (tx.recurrenceEndMonth) { document.getElementById('tx-recurrence-count').value = Math.max(1, ((Number(tx.recurrenceEndMonth.slice(0,4))-Number(tx.date.slice(0,4)))*12 + Number(tx.recurrenceEndMonth.slice(5,7))-Number(tx.date.slice(5,7)) + 1)); } else if (tx.recurrenceId) document.getElementById('tx-recurrence-permanent').checked = true;
                 populateCategoryOptions(tx.type, tx.category);
@@ -2805,7 +2890,7 @@
             const paymentMethod = (type === 'income' || type === 'transfer') ? 'account' : document.querySelector('input[name="tx-method"]:checked').value;
             const isFixed = type !== 'transfer' && document.querySelector('input[name="tx-stability"]:checked').value === 'fixed';
             const descInputVal = document.getElementById('tx-desc').value.trim();
-            const amount = parseFloat(document.getElementById('tx-amount').value);
+            const amount = parseMoneyInput(document.getElementById('tx-amount').value);
             const date = document.getElementById('tx-date').value;
             const mainCategory = type === 'transfer' ? 'Transferência' : document.getElementById('tx-category').value;
             const selectedSubcategory = type === 'transfer' ? '' : document.getElementById('tx-subcategory').value;
@@ -2936,6 +3021,7 @@
         // --- Budget Modal ---
         function openBudgetModal() {
             document.getElementById('budget-input').value = monthlyBudget;
+            formatMoneyField(document.getElementById('budget-input'));
             const modal = document.getElementById('budget-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -2957,7 +3043,7 @@
 
         function saveBudget(e) {
             e.preventDefault();
-            const val = parseFloat(document.getElementById('budget-input').value);
+            const val = parseMoneyInput(document.getElementById('budget-input').value);
             if (!isNaN(val) && val >= 0) {
                 monthlyBudget = val;
                 saveState();
@@ -2984,6 +3070,7 @@
             const input = document.getElementById('balance-adjustment-value');
             input.min = isCard ? '0' : '';
             input.value = Number(current).toFixed(2);
+            formatMoneyField(input);
             document.getElementById('record-balance-difference-wrap').classList.toggle('hidden', isCard);
             document.getElementById('card-adjustment-note').classList.toggle('hidden', !isCard);
             document.getElementById('record-balance-difference').checked = true;
@@ -2995,7 +3082,7 @@
 
         function updateBalanceAdjustmentPreview() {
             const current = parseFloat(document.getElementById('balance-adjustment-current').textContent.replace(/[^0-9,.-]/g, '').replace(/\./g, '').replace(',', '.')) || 0;
-            const target = parseFloat(document.getElementById('balance-adjustment-value').value) || 0;
+            const target = parseMoneyInput(document.getElementById('balance-adjustment-value').value) || 0;
             const difference = target - current;
             const isCard = document.getElementById('balance-adjustment-mode').value === 'card';
             const label = isCard ? 'Diferença na fatura' : difference > 0 ? 'Diferença: receita' : difference < 0 ? 'Diferença: despesa' : 'Sem diferença';
@@ -3016,7 +3103,7 @@
             const bank = banks.find(item => item.id === document.getElementById('balance-adjustment-bank-id').value);
             if (!bank) return;
             const mode = document.getElementById('balance-adjustment-mode').value;
-            const target = parseFloat(document.getElementById('balance-adjustment-value').value);
+            const target = parseMoneyInput(document.getElementById('balance-adjustment-value').value);
             if (!Number.isFinite(target) || (mode === 'card' && target < 0)) return;
 
             if (mode === 'card') {
@@ -3102,6 +3189,7 @@
                 document.getElementById('bank-card-brand').value = bank.cardBrand || '';
                 document.getElementById('bank-card-due').value = bank.dueDay || 10;
                 document.getElementById('bank-card-closing').value = bank.closingDay || Math.max(1, (bank.dueDay || 10) - 5);
+                ['bank-balance', 'bank-card-limit', 'bank-card-spend-limit'].forEach(fieldId => formatMoneyField(document.getElementById(fieldId)));
                 toggleCardFields();
 
                 const colorRadio = document.querySelector(`input[name="bank-color"][value="${bank.color}"]`);
@@ -3125,12 +3213,12 @@
             const id = document.getElementById('bank-id').value;
             const name = document.getElementById('bank-name').value.trim();
             const logoIspb = document.getElementById('bank-logo-ispb').value || '';
-            const initialBalance = parseFloat(document.getElementById('bank-balance').value) || 0;
+            const initialBalance = parseMoneyInput(document.getElementById('bank-balance').value) || 0;
             const type = document.getElementById('bank-type').value;
             const hasCreditCard = document.getElementById('bank-has-card').checked;
             const cardBrand = hasCreditCard ? document.getElementById('bank-card-brand').value : '';
-            const creditLimit = hasCreditCard ? (parseFloat(document.getElementById('bank-card-limit').value) || 0) : 0;
-            const enteredPersonalLimit = parseFloat(document.getElementById('bank-card-spend-limit').value);
+            const creditLimit = hasCreditCard ? (parseMoneyInput(document.getElementById('bank-card-limit').value) || 0) : 0;
+            const enteredPersonalLimit = parseMoneyInput(document.getElementById('bank-card-spend-limit').value);
             const personalCreditLimit = hasCreditCard
                 ? Math.min(Number.isFinite(enteredPersonalLimit) ? enteredPersonalLimit : creditLimit, creditLimit)
                 : 0;
@@ -3248,7 +3336,7 @@
                         ` : ''}
 
                         <div class="flex items-center gap-2 pt-1">
-                            <input type="number" id="vault-move-${v.id}" inputmode="decimal" step="0.01" min="0.01" placeholder="Valor (R$)" class="flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <input type="text" id="vault-move-${v.id}" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" placeholder="Valor (R$)" class="flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
                             <button type="button" onclick="adjustVaultBalance('${bank.id}', '${v.id}', 'deposit')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors">
                                 + Guardar
                             </button>
@@ -3268,8 +3356,8 @@
             if (!bank) return;
 
             const name = document.getElementById('new-vault-name').value.trim();
-            const amount = parseFloat(document.getElementById('new-vault-amount').value) || 0;
-            const goal = parseFloat(document.getElementById('new-vault-goal').value) || 0;
+            const amount = parseMoneyInput(document.getElementById('new-vault-amount').value) || 0;
+            const goal = parseMoneyInput(document.getElementById('new-vault-goal').value) || 0;
             const deduct = document.getElementById('new-vault-deduct').checked;
 
             if (!name) return;
@@ -3303,7 +3391,7 @@
             if (!vault) return;
 
             const input = document.getElementById(`vault-move-${vaultId}`);
-            const val = parseFloat(input.value);
+            const val = parseMoneyInput(input.value);
             if (isNaN(val) || val <= 0) {
                 showToast('Informe um valor válido.', 'error');
                 return;
