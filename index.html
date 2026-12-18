@@ -3395,7 +3395,7 @@
                             showToast('O cartão indicado no arquivo não está cadastrado.', 'error');
                             return;
                         }
-                        const summaryPattern = /^fatura(?:\s+(?:do|de|da))?\s+(?:janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?:\s+(?:de\s+)?20\d{2})?$/i;
+                        const summaryPattern = /^fatura(?:\s+(?:(?:do|de|da)\s+)?(?:janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?:\s+(?:de\s+)?20\d{2})?)?$/i;
                         const before = transactions.length;
                         transactions = transactions.filter(tx => {
                             if (tx.bankId !== bank.id || tx.paymentMethod !== 'credit') return true;
@@ -3498,6 +3498,9 @@
                                     type: 'expense',
                                     paymentMethod: 'credit',
                                     isCardRefund: isRefund,
+                                    isFixed: entry.fixed === true,
+                                    recurrenceId: entry.fixed === true ? (entry.recurrenceId || existing?.recurrenceId || `card-fixed:${bank.id}:${descKey}`) : undefined,
+                                    recurrenceMonth: entry.fixed === true ? entry.date.slice(0, 7) : undefined,
                                     invoiceMonth: entry.invoiceMonth,
                                     date: entry.date,
                                     status: getCardTransactionStatus(bank.id, entry.date),
