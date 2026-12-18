@@ -1556,16 +1556,15 @@
                 if (bank.cardPaidInvoices?.[month]) return;
                 if (month < refMonth) overdueTotal += getCardInvoiceOutstanding(bank, month);
             });
-            // Monthly invoice estimates belong in the invoice view, but they do not
-            // occupy the card limit before those charges are actually posted. Only
-            // confirmed future installments count as future card commitments.
-            const futureTotal = transactions
-                .filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit' && isCardInstallment(tx))
-                .filter(tx => {
-                    const month = getCardBillingMonth(tx, bank);
-                    return month > refMonth && !bank.cardPaidInvoices?.[month];
-                })
-                .reduce((sum, tx) => sum + tx.amount, 0);
+            // All unpaid future statement balances use card limit, even when
+            // transactions came from an import and lack installment metadata.
+            const futureInvoiceMonths = new Set(transactions
+                .filter(tx => tx.bankId === bank.id && (tx.type === 'expense' || tx.type === 'income') && tx.paymentMethod === 'credit' && !tx.isCardInvoiceSummary)
+                .map(tx => getCardBillingMonth(tx, bank))
+                .filter(month => month > refMonth));
+            Object.keys(bank.cardInvoiceAdjustments || {}).forEach(month => { if (month > refMonth) futureInvoiceMonths.add(month); });
+            const futureTotal = [...futureInvoiceMonths]
+                .reduce((sum, month) => sum + getCardInvoiceOutstanding(bank, month), 0);
             const totalUsed = currentInvoice + overdueTotal + futureTotal;
             const available = Math.max((bank.creditLimit || 0) - totalUsed, 0);
             const personalLimit = Number.isFinite(Number(bank.personalCreditLimit)) ? Number(bank.personalCreditLimit) : (bank.creditLimit || 0);
@@ -1632,7 +1631,7 @@
             const months = [...new Set(transactions
                 .filter(tx => tx.bankId === bankId && (tx.type === 'expense' || tx.type === 'income') && tx.paymentMethod === 'credit' && !tx.isCardInvoiceSummary)
                 .map(tx => getCardBillingMonth(tx, bank))
-                .filter(month => month > activeMonth && !bank.cardPaidInvoices?.[month]))].sort();
+                .filter(month => month > activeMonth && getCardInvoiceOutstanding(bank, month) > 0))].sort();
             if (!months.length) months.push(addMonthsToKey(activeMonth, 1));
             const monthSelect = document.getElementById('card-invoice-month');
             monthSelect.innerHTML = months.map(month => `<option value="${month}">${formatInvoiceMonth(month)}</option>`).join('');
