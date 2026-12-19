@@ -93,15 +93,25 @@
       <div class="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl">
         <div class="mb-6 flex items-center gap-3"><div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500 to-teal-500 text-white text-xl">◈</div><div><h1 class="text-xl font-bold text-slate-900">FinFlow</h1><p class="text-sm text-slate-500">Suas finanças, em todos os dispositivos</p></div></div>
         <div id="firebase-setup-notice" class="mb-4 hidden rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Configure o projeto Firebase em <b>firebase-config.js</b> para ativar sua conta.</div>
-        <div class="mb-5 grid grid-cols-2 rounded-xl bg-slate-100 p-1"><button id="login-tab" class="rounded-lg bg-white py-2 text-sm font-semibold text-slate-800" type="button" onclick="setAuthMode('login')">Entrar</button><button id="register-tab" class="rounded-lg py-2 text-sm font-semibold text-slate-500" type="button" onclick="setAuthMode('register')">Criar conta</button></div>
+        <div id="auth-mode-tabs" class="mb-5 grid grid-cols-2 rounded-xl bg-slate-100 p-1"><button id="login-tab" class="rounded-lg bg-white py-2 text-sm font-semibold text-slate-800" type="button" onclick="setAuthMode('login')">Entrar</button><button id="register-tab" class="rounded-lg py-2 text-sm font-semibold text-slate-500" type="button" onclick="setAuthMode('register')">Criar conta</button></div>
         <form id="auth-form" class="space-y-4">
           <label id="auth-name-wrap" class="hidden text-sm font-medium text-slate-700">Nome<input id="auth-name" autocomplete="name" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3" placeholder="Seu nome"></label>
           <label class="block text-sm font-medium text-slate-700">E-mail<input id="auth-email" type="email" required autocomplete="email" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3" placeholder="voce@email.com"></label>
           <label class="block text-sm font-medium text-slate-700">Senha<input id="auth-password" type="password" required minlength="6" autocomplete="current-password" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3" placeholder="Mínimo de 6 caracteres"></label>
-          <div id="forgot-password-wrap" class="-mt-2 flex justify-end"><button type="button" onclick="window.sendFinflowPasswordReset?.()" class="text-sm font-semibold text-indigo-600 hover:text-indigo-700">Esqueci minha senha</button></div>
+          <div id="forgot-password-wrap" class="-mt-2 flex justify-end"><button type="button" onclick="window.openFinflowPasswordRecovery?.()" class="text-sm font-semibold text-indigo-600 hover:text-indigo-700">Esqueci minha senha</button></div>
           <p id="auth-error" class="hidden text-sm text-rose-600" role="alert"></p>
           <button id="auth-submit" class="w-full rounded-xl bg-indigo-600 py-3 font-semibold text-white hover:bg-indigo-700" type="submit">Entrar</button>
         </form>
+        <section id="password-recovery-screen" class="hidden" aria-labelledby="password-recovery-title">
+          <h2 id="password-recovery-title" class="text-lg font-bold text-slate-900">Recuperar senha</h2>
+          <p class="mt-1 mb-4 text-sm text-slate-500">Digite o e-mail da sua conta. Enviaremos um link para redefinir sua senha.</p>
+          <form id="password-recovery-form" class="space-y-4">
+            <label class="block text-sm font-medium text-slate-700">E-mail de recuperação<input id="password-recovery-email" type="email" required autocomplete="email" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3" placeholder="voce@email.com"></label>
+            <p id="password-recovery-message" class="hidden text-sm" role="status" aria-live="polite"></p>
+            <button id="password-recovery-submit" type="submit" class="w-full rounded-xl bg-indigo-600 py-3 font-semibold text-white hover:bg-indigo-700">Enviar link de recuperação</button>
+            <button type="button" onclick="window.returnToFinflowLogin?.()" class="w-full rounded-xl border border-slate-200 py-3 font-semibold text-slate-600 hover:bg-slate-50">Voltar ao login</button>
+          </form>
+        </section>
         <p class="mt-5 text-center text-xs text-slate-400">Seus dados financeiros ficam privados na sua conta.</p>
       </div>
     </section>

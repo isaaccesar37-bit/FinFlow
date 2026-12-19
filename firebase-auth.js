@@ -17,6 +17,9 @@ const loading = document.getElementById('app-loading');
 const showError = message => { const el=document.getElementById('auth-error'); el.textContent=message; el.classList.remove('hidden','text-emerald-600'); el.classList.add('text-rose-600'); };
 window.setAuthMode = next => {
   mode=next; document.getElementById('auth-error').classList.add('hidden');
+  document.getElementById('password-recovery-screen').classList.add('hidden');
+  document.getElementById('auth-mode-tabs').classList.remove('hidden');
+  document.getElementById('auth-form').classList.remove('hidden');
   const reg=next==='register'; document.getElementById('auth-name-wrap').classList.toggle('hidden',!reg);
   document.getElementById('forgot-password-wrap').classList.toggle('hidden',reg);
   document.getElementById('auth-submit').textContent=reg?'Criar conta':'Entrar';
@@ -24,27 +27,39 @@ window.setAuthMode = next => {
   document.getElementById('register-tab').className=reg?'rounded-lg bg-white py-2 text-sm font-semibold text-slate-800':'rounded-lg py-2 text-sm font-semibold text-slate-500';
   document.getElementById('auth-password').autocomplete=reg?'new-password':'current-password';
 };
-window.sendFinflowPasswordReset = async () => {
-  const email = document.getElementById('auth-email').value.trim();
-  const message = document.getElementById('auth-error');
+window.openFinflowPasswordRecovery = () => {
+  document.getElementById('auth-form').classList.add('hidden');
+  document.getElementById('auth-mode-tabs').classList.add('hidden');
+  document.getElementById('password-recovery-screen').classList.remove('hidden');
+  const loginEmail = document.getElementById('auth-email').value.trim();
+  document.getElementById('password-recovery-email').value = loginEmail;
+  const message = document.getElementById('password-recovery-message');
+  message.textContent = '';
   message.classList.add('hidden');
-  if (!firebaseConfigured) return showError('A recuperação de senha não está configurada no Firebase.');
-  if (!email) {
-    document.getElementById('auth-email').focus();
-    return showError('Informe seu e-mail para receber o link de redefinição.');
-  }
-  const button = document.querySelector('#forgot-password-wrap button');
+  document.getElementById('password-recovery-email').focus();
+};
+window.returnToFinflowLogin = () => {
+  document.getElementById('password-recovery-screen').classList.add('hidden');
+  document.getElementById('auth-mode-tabs').classList.remove('hidden');
+  document.getElementById('auth-form').classList.remove('hidden');
+  document.getElementById('auth-email').focus();
+};
+window.sendFinflowPasswordReset = async () => {
+  const email = document.getElementById('password-recovery-email').value.trim();
+  const message = document.getElementById('password-recovery-message');
+  message.classList.add('hidden');
+  if (!firebaseConfigured) { message.textContent = 'A recuperação de senha não está configurada no Firebase.'; message.className = 'text-sm text-rose-600'; return; }
+  const button = document.getElementById('password-recovery-submit');
   if (button) { button.disabled = true; button.textContent = 'Enviando…'; }
   try {
     await sendPasswordResetEmail(auth, email);
     message.textContent = 'Se este e-mail estiver cadastrado, você receberá um link para redefinir sua senha.';
-    message.classList.remove('hidden');
-    message.classList.remove('text-rose-600');
-    message.classList.add('text-emerald-600');
+    message.className = 'text-sm text-emerald-600';
   } catch (error) {
-    showError(error.code === 'auth/invalid-email' ? 'Informe um endereço de e-mail válido.' : 'Não foi possível enviar o link agora. Verifique o e-mail e tente novamente.');
+    message.textContent = error.code === 'auth/invalid-email' ? 'Informe um endereço de e-mail válido.' : 'Não foi possível enviar o link agora. Verifique o e-mail e tente novamente.';
+    message.className = 'text-sm text-rose-600';
   } finally {
-    if (button) { button.disabled = false; button.textContent = 'Esqueci minha senha'; }
+    if (button) { button.disabled = false; button.textContent = 'Enviar link de recuperação'; }
   }
 };
 window.finflowSignOut = () => signOut(auth);
@@ -193,6 +208,11 @@ document.getElementById('auth-form').addEventListener('submit', async e => {
     else await signInWithEmailAndPassword(auth,email,password);
   } catch(err) { showError(({ 'auth/email-already-in-use':'Este e-mail já está cadastrado.','auth/invalid-email':'Informe um e-mail válido.','auth/weak-password':'A senha precisa ter pelo menos 6 caracteres.','auth/invalid-credential':'E-mail ou senha incorretos.','auth/too-many-requests':'Muitas tentativas. Aguarde e tente novamente.'})[err.code] || 'Não foi possível entrar. Verifique sua conexão e as configurações do Firebase.'); }
   finally { button.disabled=false; }
+});
+
+document.getElementById('password-recovery-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  await window.sendFinflowPasswordReset();
 });
 
 let loadGeneration = 0;
