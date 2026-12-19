@@ -3626,6 +3626,15 @@
             showToast(scope === 'all' ? 'Todas as ocorrências foram excluídas.' : scope === 'month' ? 'Despesa excluída apenas deste mês.' : 'Despesa excluída deste mês em diante.');
         }
 
+        function createTransactionId() {
+            let id;
+            do {
+                const unique = globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2, 12);
+                id = `user_tx_${Date.now()}_${unique}`;
+            } while (transactions.some(tx => String(tx.id) === id));
+            return id;
+        }
+
         function saveTransaction(e, recurrenceEditScope = null, recurrenceFromMonth = null) {
             e?.preventDefault?.();
             const id = document.getElementById('tx-id').value;
@@ -3713,6 +3722,7 @@
             } else if (type === 'expense' && paymentMethod === 'credit' && installments > 1) {
                 const installmentAmount = parseFloat((amount / installments).toFixed(2));
                 const [year, month, day] = date.split('-').map(Number);
+                const installmentSeriesId = createTransactionId();
 
                 for (let i = 0; i < installments; i++) {
                     const targetDate = new Date(year, (month - 1) + i, day);
@@ -3721,7 +3731,7 @@
                     const dStr = String(targetDate.getDate()).padStart(2, '0');
                     const installmentDate = `${yStr}-${mStr}-${dStr}`;
                     transactions.push({
-                        id: `user_tx_${Date.now()}_${i}`,
+                        id: `${installmentSeriesId}_${i + 1}`,
                         desc: `${desc} (${i + 1}/${installments})`,
                         amount: installmentAmount,
                         type,
@@ -3738,7 +3748,7 @@
                 }
                 showToast(`Compra parcelada em ${installments}x lançada!`);
             } else {
-                const newId = `user_tx_${Date.now()}`;
+                const newId = createTransactionId();
                 transactions.push({
                     id: newId,
                     desc,
@@ -4309,8 +4319,17 @@
         function historyEntityKey(item, index) { return item?.id != null ? String(item.id) : `${item?.date || ''}|${item?.desc || item?.name || ''}|${item?.amount ?? item?.balance ?? ''}|${index}`; }
         function getHistoryChanges(before, after, key) {
             const oldItems = before?.[key] || [], newItems = after?.[key] || [];
-            const oldMap = new Map(oldItems.map((item, i) => [historyEntityKey(item, i), item]));
-            const newMap = new Map(newItems.map((item, i) => [historyEntityKey(item, i), item]));
+            const indexEntities = items => {
+                const occurrences = new Map(), indexed = new Map();
+                items.forEach((item, i) => {
+                    const base = historyEntityKey(item, i), occurrence = occurrences.get(base) || 0;
+                    occurrences.set(base, occurrence + 1);
+                    indexed.set(`${base}\u0000${occurrence}`, item);
+                });
+                return indexed;
+            };
+            const oldMap = indexEntities(oldItems);
+            const newMap = indexEntities(newItems);
             const kind = key === 'banks' ? 'bank' : 'transaction', changes = [];
             for (const id of oldMap.keys()) {
                 if (!newMap.has(id)) continue;
@@ -4417,51 +4436,67 @@
                 }
                 return `<div class="min-w-0 rounded-xl border p-3 ${tone}"><p class="mb-1.5 text-[10px] font-bold uppercase tracking-wide opacity-75">${label}</p><p class="break-words text-xs font-semibold">${escapeHistoryText(item ? historyEntityName(item, kind) : label === 'Antes' ? 'Ainda não existia' : 'Registro removido')}</p><ul class="mt-2 space-y-1 text-[11px] opacity-80">${lines.map(line => `<li class="break-words">${escapeHistoryText(line)}</li>`).join('')}</ul></div>`;
             };
-            const restore = kind === 'transaction' && change.after && canRestoreHistoryTransaction(change.after.id)
-                ? `<button type="button" onclick="restoreHistoryTransaction(decodeURIComponent('${encodeURIComponent(String(change.after.id))}'))" class="mt-3 rounded-lg border border-amber-300 px-3 py-2 text-[11px] font-semibold text-amber-700 hover:bg-amber-50 dark:border-amber-500/40 dark:text-amber-300 dark:hover:bg-amber-500/10">Recuperar lançamento nas despesas</button>`
+            const encodedTransaction = change.after ? encodeURIComponent(JSON.stringify(change.after)).replace(/'/g, '%27') : '';
+            const restore = kind === 'transaction' && change.after && canRestoreHistoryTransaction(change.after)
+                ? `<button type="button" onclick="restoreHistoryTransactionSnapshot(decodeURIComponent('${encodedTransaction}'))" class="mt-3 rounded-lg border border-amber-300 px-3 py-2 text-[11px] font-semibold text-amber-700 hover:bg-amber-50 dark:border-amber-500/40 dark:text-amber-300 dark:hover:bg-amber-500/10">Recuperar lançamento nas despesas</button>`
                 : '';
             return `<article class="border-t border-slate-200 dark:border-slate-700 px-3 py-3"><h5 class="text-xs font-bold text-slate-800 dark:text-slate-100">${escapeHistoryText(title)}</h5><p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">${escapeHistoryText(name)}</p><div class="mt-2 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-2">${panel('Antes', change.before, 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200')}<div class="hidden sm:flex items-center justify-center px-1 text-slate-400"><i class="ph-bold ph-arrow-right"></i></div>${panel('Depois', change.after, change.after ? 'border-brand-200 bg-brand-50/70 text-slate-700 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-slate-200' : 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200')}</div>${restore}</article>`;
         }
-        function latestHistoryTransactionChange(transactionId) {
-            const history = JSON.parse(localStorage.getItem('finflow_history_v1') || '[]');
-            for (let index = 0; index < history.length; index++) {
-                const entry = history[index];
-                const after = entry.after || (index > 0 ? history[index - 1].before : { banks, transactions, monthlyBudget, includeVaultsInTotal });
-                const change = getHistoryChanges(entry.before, after, 'transactions').find(item => String((item.after || item.before)?.id) === String(transactionId));
-                if (change) return change;
-            }
-            return null;
+        function canRestoreHistoryTransaction(transaction) {
+            const samePurchase = (left, right) => ['type', 'paymentMethod', 'isFixed', 'desc', 'amount', 'date', 'category', 'bankId', 'toBankId', 'installmentNumber', 'installments']
+                .every(key => sameHistoryValue(left?.[key], right?.[key]));
+            return transaction?.type === 'expense' && !transactions.some(item => String(item.id) === String(transaction.id) || samePurchase(item, transaction));
         }
-        function canRestoreHistoryTransaction(transactionId) {
-            const latest = latestHistoryTransactionChange(transactionId);
-            return !transactions.some(item => String(item.id) === String(transactionId)) && latest?.after?.type === 'expense';
+        function captureSettingsHistoryViewport() {
+            const host = document.getElementById('settings-history-list');
+            if (!host) return null;
+            const hostTop = host.getBoundingClientRect().top;
+            const anchor = [...host.children].find(item => item.getBoundingClientRect().bottom > hostTop + 1);
+            return { scrollTop: host.scrollTop, entryId: anchor?.dataset.historyEntryId || '', offset: anchor ? anchor.getBoundingClientRect().top - hostTop : 0 };
         }
-        function restoreHistoryTransaction(transactionId) {
-            if (transactions.some(item => String(item.id) === String(transactionId))) return showToast('Esse lançamento já está nas despesas.');
-            const change = latestHistoryTransactionChange(transactionId);
-            if (change?.after?.type !== 'expense') return showToast('Não há uma despesa atual desse lançamento para recuperar.', 'error');
-            transactions.push(change.after);
-            saveState(); renderApp(); renderSettingsHistory();
-            showToast(`Lançamento recuperado: ${change.after.desc || 'Despesa'}.`);
+        function restoreSettingsHistoryViewport(viewport) {
+            if (!viewport) return;
+            requestAnimationFrame(() => {
+                const host = document.getElementById('settings-history-list');
+                if (!host) return;
+                const anchor = [...host.children].find(item => item.dataset.historyEntryId === viewport.entryId);
+                if (anchor) host.scrollTop += anchor.getBoundingClientRect().top - host.getBoundingClientRect().top - viewport.offset;
+                else host.scrollTop = viewport.scrollTop;
+            });
+        }
+        function restoreHistoryTransactionSnapshot(encodedTransaction) {
+            let transaction;
+            try { transaction = JSON.parse(encodedTransaction); } catch { return showToast('Não foi possível recuperar este lançamento.', 'error'); }
+            if (!canRestoreHistoryTransaction(transaction)) return showToast('Esse lançamento já está nas despesas.');
+            const viewport = captureSettingsHistoryViewport();
+            if (transactions.some(item => String(item.id) === String(transaction.id))) transaction.id = createTransactionId();
+            transactions.push(transaction);
+            saveState();
+            renderApp();
+            renderSettingsHistory();
+            restoreSettingsHistoryViewport(viewport);
+            showToast(`Lançamento recuperado: ${transaction.desc || 'Despesa'}.`);
         }
         function renderSettingsHistory() {
             const host = document.getElementById('settings-history-list'); if (!host) return;
+            const viewport = captureSettingsHistoryViewport();
             const history = JSON.parse(localStorage.getItem('finflow_history_v1') || '[]');
-            if (!history.length) { host.innerHTML = '<p class="py-6 text-center text-xs text-slate-500">Nenhuma movimentação registrada ainda.</p>'; return; }
+            const current = { banks, transactions, monthlyBudget, includeVaultsInTotal };
+            if (!history.length) { host.innerHTML = '<p class="py-6 text-center text-xs text-slate-500">Nenhuma movimentação registrada ainda.</p>'; restoreSettingsHistoryViewport(viewport); return; }
             host.innerHTML = history.map((entry, index) => ({ entry, index })).filter(({ entry, index }) => {
                 const after = entry.after || (index > 0 ? history[index - 1].before : current);
                 const changes = [...getHistoryChanges(entry.before, after, 'banks'), ...getHistoryChanges(entry.before, after, 'transactions')];
                 return changes.length || !sameHistoryValue(entry.before?.monthlyBudget ?? 0, after?.monthlyBudget ?? 0) || !sameHistoryValue(!!entry.before?.includeVaultsInTotal, !!after?.includeVaultsInTotal);
             }).map(({ entry, index }) => {
-                const current = { banks, transactions, monthlyBudget, includeVaultsInTotal };
                 const after = entry.after || (index > 0 ? history[index - 1].before : current);
                 const changes = [...getHistoryChanges(entry.before, after, 'banks'), ...getHistoryChanges(entry.before, after, 'transactions')];
                 const derivedSummary = describeSnapshotChange(entry.before, after);
                 const summary = entry.summary && entry.summary !== 'Alteração de dados financeiros' && !/^\d+ itens alterados/i.test(entry.summary) ? entry.summary : derivedSummary;
                 const groupedChanges = groupRecurringHistoryChanges(changes);
                 const details = changes.length ? groupedChanges.map((change, i) => historyChangeDetails(change, i)).join('') : `<article class="border-t border-slate-200 dark:border-slate-700 p-3"><p class="text-xs font-semibold text-slate-700 dark:text-slate-200">${escapeHistoryText(summary)}</p><p class="mt-1 text-[11px] text-slate-500">${escapeHistoryText(describeSnapshotChange(entry.before, after))}</p></article>`;
-                return `<div class="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700"><div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/70 px-3 py-2.5"><button type="button" onclick="toggleHistoryDetails(${index})" aria-expanded="false" aria-controls="history-details-${index}" class="flex min-w-0 flex-1 items-center gap-2 text-left"><i id="history-chevron-${index}" class="ph-bold ph-caret-right shrink-0 text-slate-400 transition-transform"></i><span class="min-w-0"><span class="block truncate text-xs font-semibold text-slate-800 dark:text-slate-100">${escapeHistoryText(summary)}</span><span class="mt-0.5 block text-[10px] text-slate-500">${new Date(entry.at).toLocaleString('pt-BR')}</span></span></button><button type="button" onclick="undoHistoryChange(${index})" class="shrink-0 rounded-lg bg-brand-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-brand-700">Desfazer</button></div><div id="history-details-${index}" class="hidden">${details}</div></div>`;
+                return `<div data-history-entry-id="${escapeHistoryText(entry.id || `history-${index}`)}" class="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700"><div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/70 px-3 py-2.5"><button type="button" onclick="toggleHistoryDetails(${index})" aria-expanded="false" aria-controls="history-details-${index}" class="flex min-w-0 flex-1 items-center gap-2 text-left"><i id="history-chevron-${index}" class="ph-bold ph-caret-right shrink-0 text-slate-400 transition-transform"></i><span class="min-w-0"><span class="block truncate text-xs font-semibold text-slate-800 dark:text-slate-100">${escapeHistoryText(summary)}</span><span class="mt-0.5 block text-[10px] text-slate-500">${new Date(entry.at).toLocaleString('pt-BR')}</span></span></button><button type="button" onclick="undoHistoryChange(${index})" class="shrink-0 rounded-lg bg-brand-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-brand-700">Desfazer</button></div><div id="history-details-${index}" class="hidden">${details}</div></div>`;
             }).join('');
+            restoreSettingsHistoryViewport(viewport);
         }
         window.addEventListener('finflow-history-updated', () => {
             if (!document.getElementById('settings-modal')?.classList.contains('hidden') && document.getElementById('settings-tab-history')?.classList.contains('hidden') === false) renderSettingsHistory();
