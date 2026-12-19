@@ -223,10 +223,13 @@
                         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                         <span id="balance-card-title" class="text-xs sm:text-sm font-medium text-slate-300">Saldo Livre em Conta</span>
                     </div>
-                    <button onclick="toggleIncludeVaults()" id="toggle-vaults-btn" title="Alternar exibição das reservas no saldo total" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/15 text-white border border-white/15 backdrop-blur-md active:scale-95 transition-all">
-                        <i id="toggle-vaults-icon" class="ph-bold ph-eye-slash"></i>
-                        <span id="toggle-vaults-label">Sem reservas</span>
-                    </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" data-visibility-toggle="balance" onclick="toggleDisplayField('balance')" aria-label="Ocultar valores do saldo" title="Ocultar valores do saldo" class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white hover:bg-white/20 transition-colors"><i class="ph ph-eye"></i></button>
+                        <button onclick="toggleIncludeVaults()" id="toggle-vaults-btn" title="Alternar exibição das reservas no saldo total" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/15 text-white border border-white/15 backdrop-blur-md active:scale-95 transition-all">
+                            <i id="toggle-vaults-icon" class="ph-bold ph-eye-slash"></i>
+                            <span id="toggle-vaults-label">Sem reservas</span>
+                        </button>
+                    </div>
                 </div>
 
                 <div class="relative z-10 my-1">
@@ -246,7 +249,7 @@
                 <div class="flex items-center justify-between gap-1 mb-2.5 sm:mb-4">
                     <span class="min-w-0 flex-1 text-[10px] sm:text-xs font-semibold uppercase tracking-normal sm:tracking-wider text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate">Receitas</span>
                     <div class="flex items-center gap-1 shrink-0">
-                        <button type="button" id="income-eye-toggle" onclick="event.stopPropagation(); toggleIncomeAmountVisibility()" aria-label="Ocultar valores das receitas" title="Ocultar valores das receitas" class="w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-colors flex items-center justify-center">
+                        <button type="button" id="income-eye-toggle" data-visibility-toggle="income" onclick="event.stopPropagation(); toggleIncomeAmountVisibility()" aria-label="Ocultar valores das receitas" title="Ocultar valores das receitas" class="w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-colors flex items-center justify-center">
                             <i id="income-eye-icon" class="ph ph-eye text-base sm:text-lg"></i>
                         </button>
                         <div class="w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 group-hover:scale-105 transition-transform flex items-center justify-center">
@@ -271,8 +274,11 @@
             <div onclick="openIncomeExpenseModal('expense')" role="button" tabindex="0" title="Ver despesas do período" class="col-span-1 md:col-span-6 lg:col-span-3 group cursor-pointer bg-rose-50/60 dark:bg-rose-950/25 rounded-2xl sm:rounded-3xl p-2.5 sm:p-6 border border-rose-200/60 dark:border-rose-500/20 hover:border-rose-300 dark:hover:border-rose-400/40 shadow-soft hover:shadow-md active:scale-[0.99] transition-all flex flex-col justify-between min-w-0">
                 <div class="flex items-center justify-between gap-1.5 mb-2.5 sm:mb-4">
                     <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400 group-hover:text-rose-600 dark:group-hover:text-rose-400 transition-colors truncate">Despesas</span>
-                    <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 group-hover:scale-105 transition-transform flex items-center justify-center shrink-0">
-                        <i class="ph-bold ph-trend-down text-base sm:text-lg"></i>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" data-visibility-toggle="expense" onclick="event.stopPropagation(); toggleDisplayField('expense')" aria-label="Ocultar valores das despesas" title="Ocultar valores das despesas" class="h-8 w-8 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition-colors flex items-center justify-center"><i class="ph ph-eye"></i></button>
+                        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 group-hover:scale-105 transition-transform flex items-center justify-center">
+                            <i class="ph-bold ph-trend-down text-base sm:text-lg"></i>
+                        </div>
                     </div>
                 </div>
                 <div class="min-w-0">
@@ -290,7 +296,7 @@
         </section>
 
         <section id="monthly-forecast" class="mb-4 min-w-0 overflow-hidden rounded-2xl border border-indigo-200/70 dark:border-indigo-400/20 bg-white dark:bg-[#0f1726] px-4 py-3.5 shadow-soft">
-            <p class="mb-2.5 flex items-center gap-2 text-[10px] uppercase tracking-wide font-semibold text-indigo-600 dark:text-indigo-300"><i class="ph-duotone ph-calendar-check text-sm"></i> Previsão de saldo no fim do mês</p>
+            <div class="mb-2.5 flex items-center justify-between gap-2"><p class="flex items-center gap-2 text-[10px] uppercase tracking-wide font-semibold text-indigo-600 dark:text-indigo-300"><i class="ph-duotone ph-calendar-check text-sm"></i> Previsão de saldo no fim do mês</p><button type="button" data-visibility-toggle="balance" onclick="toggleDisplayField('balance')" aria-label="Ocultar valores previstos do saldo" title="Ocultar valores previstos do saldo" class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-indigo-500 hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-indigo-500/10"><i class="ph ph-eye"></i></button></div>
             <div class="grid gap-2">
                 <div class="flex min-w-0 items-center gap-2"><span id="forecast-month-label" class="min-w-0 text-xs leading-tight text-slate-500 dark:text-slate-400"></span><span class="h-px min-w-3 flex-1 bg-slate-200 dark:bg-slate-700"></span><strong id="estimated-balance" class="shrink-0 whitespace-nowrap text-right text-xs sm:text-sm font-bold tabular-nums text-slate-900 dark:text-white">R$ 0,00</strong></div>
                 <div class="flex min-w-0 items-center gap-2"><span id="forecast-next-month-label" class="min-w-0 text-xs leading-tight text-slate-500 dark:text-slate-400"></span><span class="h-px min-w-3 flex-1 bg-slate-200 dark:bg-slate-700"></span><strong id="estimated-next-balance" class="shrink-0 whitespace-nowrap text-right text-xs sm:text-sm font-bold tabular-nums text-emerald-600 dark:text-emerald-400">R$ 0,00</strong></div>
@@ -384,7 +390,7 @@
                 <div class="order-1 bg-white dark:bg-[#0f1726] rounded-3xl p-5 sm:p-6 border border-slate-200/70 dark:border-slate-700/70 shadow-soft dark:shadow-[0_18px_48px_-32px_rgba(16,185,129,.2)] flex flex-col justify-between">
                     <div class="flex items-center justify-between mb-3">
                         <h2 class="text-base font-bold text-slate-900 dark:text-white">Economia mensal</h2>
-                        <button type="button" onclick="openBudgetModal()" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-brand-400 transition-colors">Editar</button>
+                        <div class="flex items-center gap-1.5"><button type="button" data-visibility-toggle="savings" onclick="toggleDisplayField('savings')" aria-label="Ocultar valores da economia mensal" title="Ocultar valores da economia mensal" class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"><i class="ph ph-eye"></i></button><button type="button" onclick="openBudgetModal()" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-brand-400 transition-colors">Editar</button></div>
                     </div>
                     
                     <div class="savings-layout grid min-w-0 items-center gap-3 sm:gap-4 py-2">
@@ -413,14 +419,14 @@
                         </div>
 
                         <div class="min-w-0 space-y-2.5">
-                            <button type="button" onclick="openIncomeExpenseModal('income')" class="w-full flex items-center justify-between gap-2 rounded-2xl border border-emerald-200/60 dark:border-emerald-400/20 bg-emerald-50/70 dark:bg-emerald-500/10 p-3 text-left hover:border-emerald-400 transition-colors">
+                            <div role="button" tabindex="0" onclick="openIncomeExpenseModal('income')" onkeydown="if(!event.target.closest('button')&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openIncomeExpenseModal('income')}" class="w-full cursor-pointer flex items-center justify-between gap-2 rounded-2xl border border-emerald-200/60 dark:border-emerald-400/20 bg-emerald-50/70 dark:bg-emerald-500/10 p-3 text-left hover:border-emerald-400 transition-colors">
                                 <span class="flex min-w-0 items-center gap-2.5"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300"><i class="ph-bold ph-arrow-square-in text-base"></i></span><span><span class="block text-[11px] font-medium text-slate-500 dark:text-slate-400">Receitas consideradas</span><span id="savings-income" class="text-sm font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">R$ 0,00</span></span></span>
-                                <i class="ph-bold ph-caret-right text-xs text-emerald-600 dark:text-emerald-400"></i>
-                            </button>
-                            <button type="button" onclick="openIncomeExpenseModal('expense')" class="w-full flex items-center justify-between gap-2 rounded-2xl border border-rose-200/60 dark:border-rose-400/20 bg-rose-50/70 dark:bg-rose-500/10 p-3 text-left hover:border-rose-400 transition-colors">
+                                <span class="flex shrink-0 items-center gap-1"><button type="button" data-visibility-toggle="income" onclick="event.stopPropagation(); toggleDisplayField('income')" aria-label="Ocultar valores das receitas" title="Ocultar valores das receitas" class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/20"><i class="ph ph-eye"></i></button><i class="ph-bold ph-caret-right text-xs text-emerald-600 dark:text-emerald-400"></i></span>
+                            </div>
+                            <div role="button" tabindex="0" onclick="openIncomeExpenseModal('expense')" onkeydown="if(!event.target.closest('button')&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openIncomeExpenseModal('expense')}" class="w-full cursor-pointer flex items-center justify-between gap-2 rounded-2xl border border-rose-200/60 dark:border-rose-400/20 bg-rose-50/70 dark:bg-rose-500/10 p-3 text-left hover:border-rose-400 transition-colors">
                                 <span class="flex min-w-0 items-center gap-2.5"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300"><i class="ph-bold ph-arrow-square-out text-base"></i></span><span><span class="block text-[11px] font-medium text-slate-500 dark:text-slate-400">Despesas consideradas</span><span id="savings-expense" class="text-sm font-bold text-rose-600 dark:text-rose-400 tabular-nums">R$ 0,00</span></span></span>
-                                <i class="ph-bold ph-caret-right text-xs text-rose-600 dark:text-rose-400"></i>
-                            </button>
+                                <span class="flex shrink-0 items-center gap-1"><button type="button" data-visibility-toggle="expense" onclick="event.stopPropagation(); toggleDisplayField('expense')" aria-label="Ocultar valores das despesas" title="Ocultar valores das despesas" class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/20"><i class="ph ph-eye"></i></button><i class="ph-bold ph-caret-right text-xs text-rose-600 dark:text-rose-400"></i></span>
+                            </div>
                             <div id="savings-badge" class="flex items-center gap-2 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 px-3 py-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                                 <i id="savings-badge-icon" class="ph-fill ph-star text-emerald-500 shrink-0 text-sm"></i>
                                 <span id="budget-status-text">Incrível! Você sabe mesmo economizar.</span>
@@ -734,7 +740,7 @@
             <input id="card-months-bank-id" type="hidden">
             <div class="flex items-start justify-between gap-4 mb-4">
                 <div class="min-w-0 flex-1"><h3 id="card-months-title" class="text-lg font-bold text-slate-900 dark:text-white">Cartão de crédito</h3><p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Faturas e lançamentos por mês</p></div>
-                <button type="button" onclick="closeCardMonthsModal()" aria-label="Fechar" class="shrink-0 p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x text-lg"></i></button>
+                <div class="flex shrink-0 items-center gap-1"><button type="button" data-visibility-toggle="credit" onclick="toggleDisplayField('credit')" aria-label="Ocultar valores do cartão" title="Ocultar valores do cartão" class="rounded-xl p-2 text-slate-500 hover:bg-purple-50 dark:text-slate-300 dark:hover:bg-purple-500/10"><i class="ph ph-eye"></i></button><button type="button" onclick="closeCardMonthsModal()" aria-label="Fechar" class="rounded-xl p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x text-lg"></i></button></div>
             </div>
             <div id="card-months-list" class="min-h-24 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60 pr-1"></div>
         </div>
@@ -746,7 +752,7 @@
             <input id="card-invoice-bank-id" type="hidden">
             <div class="flex items-start justify-between gap-4 mb-4">
                 <div class="min-w-0 flex-1"><h3 id="card-invoice-title" class="text-lg font-bold text-slate-900 dark:text-white">Fatura do cartão</h3><p id="card-invoice-summary" class="mt-1 text-sm text-slate-500 dark:text-slate-400"></p></div>
-                <button type="button" onclick="closeCardInvoiceModal()" aria-label="Fechar" class="shrink-0 p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x text-lg"></i></button>
+                <div class="flex shrink-0 items-center gap-1"><button type="button" data-visibility-toggle="credit" onclick="toggleDisplayField('credit')" aria-label="Ocultar valores do cartão" title="Ocultar valores do cartão" class="rounded-xl p-2 text-slate-500 hover:bg-purple-50 dark:text-slate-300 dark:hover:bg-purple-500/10"><i class="ph ph-eye"></i></button><button type="button" onclick="closeCardInvoiceModal()" aria-label="Fechar" class="rounded-xl p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x text-lg"></i></button></div>
             </div>
             <div class="mb-3 flex flex-col gap-3">
                 <div class="relative flex items-center justify-center px-12">
@@ -1087,11 +1093,11 @@
                             <input type="checkbox" data-hidden-field="balance" onchange="setDisplayFieldHidden('balance', this.checked)" class="h-4 w-4 accent-brand-600">
                         </label>
                         <label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-3 text-xs">
-                            <span><strong class="block text-slate-800 dark:text-slate-100">Receitas</strong><span class="text-slate-500 dark:text-slate-400">Resumo e economia mensal</span></span>
+                            <span><strong class="block text-slate-800 dark:text-slate-100">Receitas</strong><span class="text-slate-500 dark:text-slate-400">Resumo de receitas do período</span></span>
                             <input type="checkbox" data-hidden-field="income" onchange="setDisplayFieldHidden('income', this.checked)" class="h-4 w-4 accent-brand-600">
                         </label>
                         <label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-3 text-xs">
-                            <span><strong class="block text-slate-800 dark:text-slate-100">Despesas</strong><span class="text-slate-500 dark:text-slate-400">Resumo e economia mensal</span></span>
+                            <span><strong class="block text-slate-800 dark:text-slate-100">Despesas</strong><span class="text-slate-500 dark:text-slate-400">Resumo de despesas do período</span></span>
                             <input type="checkbox" data-hidden-field="expense" onchange="setDisplayFieldHidden('expense', this.checked)" class="h-4 w-4 accent-brand-600">
                         </label>
                         <label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-3 text-xs">
@@ -1101,6 +1107,10 @@
                         <label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-3 text-xs">
                             <span><strong class="block text-slate-800 dark:text-slate-100">Cartões de crédito</strong><span class="text-slate-500 dark:text-slate-400">Limites, faturas e próximo lançamento</span></span>
                             <input type="checkbox" data-hidden-field="credit" onchange="setDisplayFieldHidden('credit', this.checked)" class="h-4 w-4 accent-brand-600">
+                        </label>
+                        <label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-3 text-xs">
+                            <span><strong class="block text-slate-800 dark:text-slate-100">Economia mensal</strong><span class="text-slate-500 dark:text-slate-400">Valor economizado e percentual</span></span>
+                            <input type="checkbox" data-hidden-field="savings" onchange="setDisplayFieldHidden('savings', this.checked)" class="h-4 w-4 accent-brand-600">
                         </label>
                     </div>
                 </section>
@@ -1232,15 +1242,21 @@
         let monthlyBudget = parseFloat(localStorage.getItem('finflow_budget_v6')) || 4500;
         let includeVaultsInTotal = localStorage.getItem('finflow_include_vaults_v6') === 'true';
         const DISPLAY_PREFS_KEY = 'finflow_display_preferences_v1';
-        const DISPLAY_FIELDS = ['balance', 'income', 'expense', 'reserves', 'credit'];
+        const DISPLAY_PREFS_VERSION_KEY = 'finflow_display_preferences_version';
+        const DISPLAY_FIELDS = ['balance', 'income', 'expense', 'reserves', 'credit', 'savings'];
         function readDisplayPreferences() {
             try {
                 const saved = JSON.parse(localStorage.getItem(DISPLAY_PREFS_KEY) || 'null');
-                if (Array.isArray(saved)) return saved.filter(field => DISPLAY_FIELDS.includes(field));
+                if (Array.isArray(saved)) {
+                    const normalized = saved.filter(field => DISPLAY_FIELDS.includes(field));
+                    if (Number(localStorage.getItem(DISPLAY_PREFS_VERSION_KEY)) < 2 && !normalized.includes('savings') && (normalized.includes('income') || normalized.includes('expense'))) normalized.push('savings');
+                    return normalized;
+                }
             } catch (error) { console.warn('Preferências de exibição inválidas.', error); }
             const hidden = [];
             if (localStorage.getItem('finflow_hide_income_amounts') !== 'false') hidden.push('income');
             if (localStorage.getItem('finflow_hide_reserve_amounts') !== 'false') hidden.push('reserves');
+            if (hidden.includes('income')) hidden.push('savings');
             return hidden;
         }
         let hiddenAmountFields = new Set(readDisplayPreferences());
@@ -1249,6 +1265,7 @@
         let hideExpenseAmounts = hiddenAmountFields.has('expense');
         let hideReserveAmounts = hiddenAmountFields.has('reserves');
         let hideCreditAmounts = hiddenAmountFields.has('credit');
+        let hideSavingsAmounts = hiddenAmountFields.has('savings');
         let chartInstance = null;
         let cardInvoiceViewMode = 'invoice';
         let lastRenderedMonth = null;
@@ -1386,7 +1403,7 @@
                     ? hideIncomeAmounts
                     : id === 'total-expense' || id === 'savings-expense'
                         ? hideExpenseAmounts
-                        : id === 'savings-amount' && (hideIncomeAmounts || hideExpenseAmounts);
+                        : id === 'savings-amount' && hideSavingsAmounts;
             if (hidden) {
                 element.textContent = '••••••';
                 element._finflowDisplayedAmount = target;
@@ -1638,11 +1655,24 @@
         function toggleIncomeAmountVisibility() {
             setDisplayFieldHidden('income', !hideIncomeAmounts);
         }
+        function toggleDisplayField(field) { setDisplayFieldHidden(field, !isDisplayFieldHidden(field)); }
 
         function isDisplayFieldHidden(field) { return hiddenAmountFields.has(field); }
         function displayAmount(field, value) { return isDisplayFieldHidden(field) ? '••••••' : formatCurrency(value); }
         function syncDisplaySettingsControls() {
             document.querySelectorAll('[data-hidden-field]').forEach(input => { input.checked = isDisplayFieldHidden(input.dataset.hiddenField); });
+            syncVisibilityButtons();
+        }
+        function syncVisibilityButtons() {
+            document.querySelectorAll('[data-visibility-toggle]').forEach(button => {
+                const field = button.dataset.visibilityToggle;
+                const hidden = isDisplayFieldHidden(field);
+                const label = button.dataset.visibilityLabel || ({ balance: 'valores do saldo', income: 'valores das receitas', expense: 'valores das despesas', reserves: 'valores das reservas', credit: 'valores do cartão', savings: 'valores da economia mensal' }[field] || 'valores');
+                button.setAttribute('aria-label', `${hidden ? 'Exibir' : 'Ocultar'} ${label}`);
+                button.title = `${hidden ? 'Exibir' : 'Ocultar'} ${label}`;
+                const icon = button.querySelector('i');
+                if (icon) icon.className = `ph ${hidden ? 'ph-eye-slash' : 'ph-eye'}`;
+            });
         }
         function applyDisplayPreferences(preferences, { persist = false, render = true } = {}) {
             if (!Array.isArray(preferences)) return;
@@ -1652,13 +1682,21 @@
             hideExpenseAmounts = hiddenAmountFields.has('expense');
             hideReserveAmounts = hiddenAmountFields.has('reserves');
             hideCreditAmounts = hiddenAmountFields.has('credit');
+            hideSavingsAmounts = hiddenAmountFields.has('savings');
             const value = JSON.stringify([...hiddenAmountFields]);
             localStorage.setItem(DISPLAY_PREFS_KEY, value);
+            localStorage.setItem(DISPLAY_PREFS_VERSION_KEY, '2');
             localStorage.setItem('finflow_hide_income_amounts', String(hideIncomeAmounts));
             localStorage.setItem('finflow_hide_reserve_amounts', String(hideReserveAmounts));
             syncDisplaySettingsControls();
             if (persist) window.persistFinflowDisplayPreferences?.([...hiddenAmountFields]);
-            if (render) renderApp();
+            if (render) {
+                renderApp();
+                const monthsModal = document.getElementById('card-months-modal');
+                if (monthsModal && !monthsModal.classList.contains('hidden')) openCardMonthsModal(document.getElementById('card-months-bank-id').value);
+                const invoiceModal = document.getElementById('card-invoice-modal');
+                if (invoiceModal && !invoiceModal.classList.contains('hidden')) renderCardInvoiceDetails();
+            }
         }
         function setDisplayFieldHidden(field, hidden) {
             if (!DISPLAY_FIELDS.includes(field)) return;
@@ -1966,7 +2004,7 @@
                 if (item.kind === 'card') {
                     const dueDay = Number(item.bank.dueDay) || 10, lastDay = new Date(Number(item.month.slice(0, 4)), Number(item.month.slice(5, 7)), 0).getDate();
                     const dueDate = `${item.month}-${String(Math.min(dueDay, lastDay)).padStart(2, '0')}`;
-                    return `<div class="flex items-center gap-3 py-3"><button type="button" onclick="completeCardInvoice('${item.bank.id}', '${item.month}')" aria-label="Confirmar pagamento da fatura ${item.bank.name}" title="Confirmar pagamento" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-rose-600"><i class="ph ph-clock text-3xl"></i></button><div class="min-w-0 flex-1"><p class="break-words text-sm font-semibold text-slate-900 dark:text-white">${item.overdue ? 'Fatura em atraso' : 'Fatura do cartão'} • ${item.bank.name}</p><p class="text-xs text-slate-500 dark:text-slate-400">${item.overdue ? 'Em atraso desde ' : 'Vencimento em '}${formatDate(dueDate)} • ${formatCurrency(item.amount)}</p></div><div class="flex shrink-0 items-center gap-1"><button type="button" onclick="openBalanceAdjustmentModal('${item.bank.id}', 'card', '${item.month}')" aria-label="Ajustar valor da fatura ${item.bank.name}" title="Ajustar valor da fatura" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-600 dark:hover:bg-slate-800 dark:hover:text-brand-300"><i class="ph ph-pencil-simple text-base"></i></button><span class="text-right text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400">${formatCurrency(item.amount)}</span></div></div>`;
+                    return `<div class="flex items-center gap-3 py-3"><button type="button" onclick="completeCardInvoice('${item.bank.id}', '${item.month}')" aria-label="Confirmar pagamento da fatura ${item.bank.name}" title="Confirmar pagamento" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-rose-600"><i class="ph ph-clock text-3xl"></i></button><div class="min-w-0 flex-1"><p class="break-words text-sm font-semibold text-slate-900 dark:text-white">${item.overdue ? 'Fatura em atraso' : 'Fatura do cartão'} • ${item.bank.name}</p><p class="text-xs text-slate-500 dark:text-slate-400">${item.overdue ? 'Em atraso desde ' : 'Vencimento em '}${formatDate(dueDate)} • ${displayAmount('credit', item.amount)}</p></div><div class="flex shrink-0 items-center gap-1"><button type="button" onclick="openBalanceAdjustmentModal('${item.bank.id}', 'card', '${item.month}')" aria-label="Ajustar valor da fatura ${item.bank.name}" title="Ajustar valor da fatura" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-600 dark:hover:bg-slate-800 dark:hover:text-brand-300"><i class="ph ph-pencil-simple text-base"></i></button><span class="text-right text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400">${displayAmount('credit', item.amount)}</span></div></div>`;
                 }
                 const tx = item.tx, bank = banks.find(entry => entry.id === tx.bankId), income = tx.type === 'income';
                 const isOverdue = !income && tx.date.slice(0, 7) < month;
@@ -2063,7 +2101,7 @@
                 const count = transactions.filter(tx => tx.bankId === bankId && (tx.type === 'expense' || tx.type === 'income') && tx.paymentMethod === 'credit' && !tx.isCardInvoiceSummary && getCardBillingMonth(tx, bank) === month).length;
                 const paid = Boolean(bank.cardPaidInvoices?.[month]);
                 const status = paid ? 'Paga' : isCardInvoiceClosed(bank, month) ? 'Fechada' : 'Aberta';
-                return `<button type="button" onclick="openCardMonthDetails('${bankId}', '${month}')" class="flex w-full items-center justify-between gap-3 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 rounded-xl px-2"><span class="min-w-0"><span class="block text-sm font-semibold text-slate-900 dark:text-white">${formatInvoiceMonth(month)}</span><span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">${count} lançamento${count === 1 ? '' : 's'} • ${status}</span></span><span class="shrink-0 text-sm font-bold tabular-nums text-purple-700 dark:text-purple-300">${formatCurrency(amount)} <i class="ph-bold ph-caret-right ml-1"></i></span></button>`;
+                return `<button type="button" onclick="openCardMonthDetails('${bankId}', '${month}')" class="flex w-full items-center justify-between gap-3 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 rounded-xl px-2"><span class="min-w-0"><span class="block text-sm font-semibold text-slate-900 dark:text-white">${formatInvoiceMonth(month)}</span><span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">${count} lançamento${count === 1 ? '' : 's'} • ${status}</span></span><span class="shrink-0 text-sm font-bold tabular-nums text-purple-700 dark:text-purple-300">${displayAmount('credit', amount)} <i class="ph-bold ph-caret-right ml-1"></i></span></button>`;
             }).join('');
             const modal = document.getElementById('card-months-modal');
             modal.classList.remove('hidden');
@@ -2132,12 +2170,12 @@
             document.getElementById('card-invoice-month-label').textContent = formatInvoiceMonth(month);
             document.getElementById('card-invoice-summary').textContent = cardInvoiceViewMode === 'future'
                 ? `${entries.length} lançamento${entries.length === 1 ? '' : 's'} neste mês`
-                : `${entries.length} lançamento${entries.length === 1 ? '' : 's'} • ${status}${paidAmount > 0 ? ` • ${formatCurrency(outstanding)} pendente` : ''}`;
-            document.getElementById('card-invoice-total').textContent = formatCurrency(total);
+                : `${entries.length} lançamento${entries.length === 1 ? '' : 's'} • ${status}${paidAmount > 0 ? ` • ${displayAmount('credit', outstanding)} pendente` : ''}`;
+            document.getElementById('card-invoice-total').textContent = displayAmount('credit', total);
             const rows = entries.map(tx => {
                 const credit = tx.type === 'income' || tx.isCardRefund || Number(tx.amount) < 0;
                 const amount = credit ? -Math.abs(Number(tx.amount)) : Number(tx.amount);
-                return `<div class="flex items-start justify-between gap-3 py-3"><div class="min-w-0 flex-1"><p class="break-words text-sm font-semibold ${credit ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'}">${tx.desc}${tx.isCardRefund ? ' • Estorno' : ''}</p><p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">${credit ? 'Crédito em ' : 'Compra em '}${formatDate(tx.date)}${tx.category ? ` • ${tx.category}` : ''}</p></div><strong class="shrink-0 whitespace-nowrap text-sm tabular-nums ${credit ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-200'}">${formatCurrency(amount)}</strong><button type="button" onclick="editCardInvoiceTransaction('${tx.id}')" aria-label="Editar ${tx.desc}" title="Editar lançamento" class="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-600 dark:hover:bg-slate-800 dark:hover:text-brand-300"><i class="ph ph-pencil-simple text-base"></i></button></div>`;
+                return `<div class="flex items-start justify-between gap-3 py-3"><div class="min-w-0 flex-1"><p class="break-words text-sm font-semibold ${credit ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'}">${tx.desc}${tx.isCardRefund ? ' • Estorno' : ''}</p><p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">${credit ? 'Crédito em ' : 'Compra em '}${formatDate(tx.date)}${tx.category ? ` • ${tx.category}` : ''}</p></div><strong class="shrink-0 whitespace-nowrap text-sm tabular-nums ${credit ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-200'}">${displayAmount('credit', amount)}</strong><button type="button" onclick="editCardInvoiceTransaction('${tx.id}')" aria-label="Editar ${tx.desc}" title="Editar lançamento" class="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-600 dark:hover:bg-slate-800 dark:hover:text-brand-300"><i class="ph ph-pencil-simple text-base"></i></button></div>`;
             });
             if (adjustment) rows.push(`<div class="flex items-center justify-between gap-3 py-3 text-xs text-slate-500 dark:text-slate-400"><span>Ajuste manual da fatura</span><strong class="tabular-nums">${formatCurrency(adjustment)}</strong></div>`);
             document.getElementById('card-invoice-list').innerHTML = rows.length ? rows.join('') : `<p class="py-10 text-center text-sm text-slate-500">${cardInvoiceViewMode === 'future' ? 'Nenhum lançamento futuro neste mês.' : 'Nenhuma compra lançada nesta fatura.'}</p>`;
@@ -2408,7 +2446,7 @@
                 const cardStats = getBankCreditStats(bank, invoiceMonth);
                 const invoiceClosed = isCardInvoiceClosed(bank, invoiceMonth);
                 const liveCardStats = cardStats;
-                const limitPct = bank.hasCreditCard && liveCardStats.personalLimit > 0
+                const limitPct = !hideCreditAmounts && bank.hasCreditCard && liveCardStats.personalLimit > 0
                     ? Math.min(Math.round((liveCardStats.totalUsed / liveCardStats.personalLimit) * 100), 100)
                     : 0;
 
@@ -2430,7 +2468,7 @@
                             <div>
                                 <span class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
                                     <i class="ph-duotone ph-piggy-bank text-emerald-500 text-sm"></i> Reservas
-                                    <button type="button" onclick="toggleReserveVisibility()" aria-label="${hideReserveAmounts ? 'Exibir valores das reservas' : 'Ocultar valores das reservas'}" title="${hideReserveAmounts ? 'Exibir valores' : 'Ocultar valores'}" class="ml-1 rounded-md p-1 text-slate-400 hover:text-emerald-600"><i class="ph ${hideReserveAmounts ? 'ph-eye-slash' : 'ph-eye'} text-sm"></i></button>
+                                    <button type="button" data-visibility-toggle="reserves" onclick="event.stopPropagation(); toggleReserveVisibility()" aria-label="${hideReserveAmounts ? 'Exibir valores das reservas' : 'Ocultar valores das reservas'}" title="${hideReserveAmounts ? 'Exibir valores' : 'Ocultar valores'}" class="ml-1 rounded-md p-1 text-slate-400 hover:text-emerald-600"><i class="ph ${hideReserveAmounts ? 'ph-eye-slash' : 'ph-eye'} text-sm"></i></button>
                                 </span>
                                 <span class="text-sm font-bold text-emerald-600 dark:text-emerald-400">${reserveAmountText(vaultsTotal)}</span>
                             </div>
@@ -2450,7 +2488,7 @@
                             <button type="button" onclick="event.stopPropagation(); openCardMonthsModal('${bank.id}')" aria-label="Abrir todos os valores do cartão ${bank.name} por mês" class="min-w-0 max-w-full w-fit font-medium text-xs text-purple-600 dark:text-purple-300 inline-flex items-center gap-1.5 rounded-lg border border-purple-200 dark:border-purple-500/30 bg-purple-50/70 dark:bg-purple-500/10 px-2 py-1.5 hover:border-purple-300 hover:bg-purple-100 dark:hover:bg-purple-500/20 transition-colors">
                                 <i class="ph-bold ph-credit-card shrink-0"></i><span class="whitespace-nowrap">Cartão de crédito</span>
                             </button>
-                            <span class="row-span-2 text-right text-[10px] leading-tight text-slate-500 dark:text-slate-400">Disponível<br><strong class="whitespace-nowrap text-xs text-slate-700 dark:text-slate-200">${displayAmount('credit', liveCardStats.personalAvailable)}</strong></span>
+                            <span class="row-span-2 inline-flex items-center gap-1.5 text-right text-[10px] leading-tight text-slate-500 dark:text-slate-400"><span>Disponível<br><strong class="whitespace-nowrap text-xs text-slate-700 dark:text-slate-200">${displayAmount('credit', liveCardStats.personalAvailable)}</strong></span><button type="button" data-visibility-toggle="credit" onclick="event.stopPropagation(); toggleDisplayField('credit')" aria-label="Ocultar valores do cartão" title="Ocultar valores do cartão" class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-purple-50 hover:text-purple-600 dark:hover:bg-purple-500/10 dark:hover:text-purple-300"><i class="ph ${hideCreditAmounts ? 'ph-eye-slash' : 'ph-eye'}"></i></button></span>
                             <span class="text-[10px] leading-tight text-slate-500 dark:text-slate-400">Fecha dia ${bank.closingDay || Math.max(1, (bank.dueDay || 10) - 5)} <span class="px-0.5">·</span> vence dia ${bank.dueDay || 10}</span>
                         </div>
                         <div class="grid grid-cols-2 gap-2 text-[10px] text-slate-500 dark:text-slate-400"><span class="min-w-0">Limite total<br><strong class="whitespace-nowrap text-slate-700 dark:text-slate-200">${displayAmount('credit', bank.creditLimit || 0)}</strong></span><span class="min-w-0 text-right">Meu limite<br><strong class="whitespace-nowrap text-slate-700 dark:text-slate-200">${displayAmount('credit', cardStats.personalLimit)}</strong></span></div>
@@ -2502,8 +2540,8 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-baseline justify-between">
-                                <span class="text-xs text-slate-400">${isFutureProjection ? 'Saldo previsto' : isHistoricalMonth ? 'Saldo no fim do mês' : 'Saldo livre em conta'}</span>
+                            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
+                                <span class="flex items-center gap-1 text-xs text-slate-400">${isFutureProjection ? 'Saldo previsto' : isHistoricalMonth ? 'Saldo no fim do mês' : 'Saldo livre em conta'}<button type="button" data-visibility-toggle="balance" onclick="event.stopPropagation(); toggleDisplayField('balance')" aria-label="Ocultar valores do saldo" title="Ocultar valores do saldo" class="inline-flex h-6 w-6 items-center justify-center rounded-md hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"><i class="ph ${hideBalanceAmounts ? 'ph-eye-slash' : 'ph-eye'}"></i></button></span>
                                 <span class="text-base font-bold ${currentBalance >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'}">${displayAmount('balance', currentBalance)}</span>
                             </div>
                         </div>
@@ -2517,6 +2555,7 @@
 
         // --- Main Render Orchestrator ---
         function renderApp() {
+            syncVisibilityButtons();
             ensureFixedExpenseOccurrencesThrough(addMonthsToKey(TODAY_STR.slice(0, 7), 11));
             syncCardTransactionStatuses();
             updateMonthFilterOptions();
@@ -2598,7 +2637,7 @@
         function renderSavingsAndBudget(income, expense) {
             const savedVal = Math.max(income - expense, 0);
             const savingsPct = income > 0 ? Math.max(Math.min(Math.round(((income - expense) / income) * 100), 100), 0) : 0;
-            const hideSavingsBreakdown = hideIncomeAmounts || hideExpenseAmounts;
+            const hideSavingsBreakdown = hideSavingsAmounts;
 
             document.getElementById('savings-percent').textContent = hideSavingsBreakdown ? '•••' : `${savingsPct}%`;
             setMonthCurrency('savings-amount', income - expense);
@@ -2612,8 +2651,8 @@
             }
 
             const budgetPct = monthlyBudget > 0 ? Math.min(Math.round((expense / monthlyBudget) * 100), 100) : 0;
-            document.getElementById('budget-limit').textContent = formatCurrency(monthlyBudget);
-            document.getElementById('budget-percent').textContent = `${budgetPct}%`;
+            document.getElementById('budget-limit').textContent = displayAmount('savings', monthlyBudget);
+            document.getElementById('budget-percent').textContent = hideSavingsAmounts ? '•••' : `${budgetPct}%`;
             const savingsTrendIcon = document.getElementById('savings-trend-icon');
             if (savingsTrendIcon) savingsTrendIcon.className = `ph-bold ${income - expense < 0 ? 'ph-trend-down text-rose-500' : 'ph-trend-up text-emerald-500'} text-xl`;
 
@@ -2622,7 +2661,7 @@
             const statusText = document.getElementById('budget-status-text');
 
             if (budgetBar) {
-                budgetBar.style.width = `${budgetPct}%`;
+                budgetBar.style.width = `${hideSavingsAmounts ? 0 : budgetPct}%`;
                 if (expense > monthlyBudget) {
                     budgetBar.className = 'h-full bg-gradient-to-r from-rose-500 to-red-400 rounded-full shadow-[0_0_14px_rgba(244,63,94,.45)] transition-all duration-500';
                     badge.className = 'mt-3.5 flex items-center gap-2 px-3.5 py-2.5 rounded-2xl border border-rose-200 dark:border-rose-400/20 bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 text-xs font-semibold';
