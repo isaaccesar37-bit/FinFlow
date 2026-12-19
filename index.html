@@ -576,7 +576,7 @@
                     </div>
                 </div>
 
-                <div id="tx-recurrence-group" class="hidden rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2"><p class="text-xs font-semibold">Repetir mensalmente</p><div class="flex items-center gap-2"><label class="flex-1 text-[11px] text-slate-500">Por quantos meses<input id="tx-recurrence-count" type="number" min="1" max="120" value="12" class="mt-1 w-full rounded-lg border bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"></label><label class="flex items-center gap-2 pt-4 text-xs"><input id="tx-recurrence-permanent" type="checkbox" class="accent-brand-600" onchange="document.getElementById('tx-recurrence-count').disabled=this.checked">Permanente</label></div></div>
+                <div id="tx-recurrence-group" class="hidden rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2"><p class="text-xs font-semibold">Repetir mensalmente</p><div class="flex items-center gap-2"><input id="tx-recurrence-count" type="number" min="1" max="120" placeholder="12" aria-label="Quantidade de meses" class="min-w-0 flex-1 rounded-lg border bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"><label class="flex shrink-0 items-center gap-2 text-xs"><input id="tx-recurrence-permanent" type="checkbox" class="accent-brand-600" onchange="document.getElementById('tx-recurrence-count').disabled=this.checked">Permanente</label></div></div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label id="tx-amount-label" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Valor (R$)</label>
@@ -3379,7 +3379,7 @@
             form.reset();
             hideTransactionSuggestions();
             document.getElementById('tx-recurrence-count').disabled = false;
-            document.getElementById('tx-recurrence-count').value = '12';
+            document.getElementById('tx-recurrence-count').value = '';
             document.getElementById('tx-recurrence-permanent').checked = false;
             document.getElementById('tx-id').value = '';
             populateBankOptions();
@@ -3411,7 +3411,7 @@
                 document.querySelector('input[name="tx-type"][value="expense"]').checked = true;
                 document.querySelector('input[name="tx-method"][value="account"]').checked = true;
                 document.getElementById('tx-date').value = TODAY_STR;
-                document.getElementById('tx-recurrence-count').value = '12'; document.getElementById('tx-recurrence-permanent').checked = false; document.getElementById('tx-recurrence-count').disabled = false;
+                document.getElementById('tx-recurrence-count').value = ''; document.getElementById('tx-recurrence-permanent').checked = false; document.getElementById('tx-recurrence-count').disabled = false;
                 onTxTypeChange();
                 updateInstallmentOptions();
             }
@@ -3708,7 +3708,7 @@
                             recurrenceMonth: repeatsMonthly ? date.slice(0, 7) : undefined,
                             recurrenceStartMonth: repeatsMonthly ? (previous.recurrenceStartMonth || date.slice(0, 7)) : undefined,
                             recurrenceAnchorDay: repeatsMonthly ? (previous.recurrenceAnchorDay || Number(date.slice(8, 10))) : undefined,
-                            recurrenceEndMonth: repeatsMonthly && document.getElementById('tx-recurrence-permanent').checked ? undefined : repeatsMonthly ? addMonthsToKey(date.slice(0,7), Math.max(1, Number(document.getElementById('tx-recurrence-count').value)||1)-1) : undefined
+                            recurrenceEndMonth: repeatsMonthly && document.getElementById('tx-recurrence-permanent').checked ? undefined : repeatsMonthly ? addMonthsToKey(date.slice(0,7), Math.max(1, Number(document.getElementById('tx-recurrence-count').value)||12)-1) : undefined
                         };
                         if (recurrenceId) {
                             const seriesEndMonth = transactions[idx].recurrenceEndMonth;
@@ -3769,7 +3769,7 @@
                     recurrenceMonth: repeatsMonthly ? date.slice(0, 7) : undefined,
                     recurrenceStartMonth: repeatsMonthly ? date.slice(0, 7) : undefined,
                     recurrenceAnchorDay: repeatsMonthly ? Number(date.slice(8, 10)) : undefined,
-                    recurrenceEndMonth: repeatsMonthly && document.getElementById('tx-recurrence-permanent').checked ? undefined : repeatsMonthly ? addMonthsToKey(date.slice(0,7), Math.max(1, Number(document.getElementById('tx-recurrence-count').value)||1)-1) : undefined
+                    recurrenceEndMonth: repeatsMonthly && document.getElementById('tx-recurrence-permanent').checked ? undefined : repeatsMonthly ? addMonthsToKey(date.slice(0,7), Math.max(1, Number(document.getElementById('tx-recurrence-count').value)||12)-1) : undefined
                 });
                 successMessage = type === 'transfer' ? 'Transferência realizada com sucesso!' : 'Transação registrada com sucesso!';
             }
