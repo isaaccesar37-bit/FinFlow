@@ -1,5 +1,5 @@
 import { auth, db, firebaseConfigured } from './firebase-config.js';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged, updateProfile, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import { collection, doc, getDocFromServer, getDocs, onSnapshot, setDoc, serverTimestamp, writeBatch } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 
 let mode = 'login';
@@ -14,14 +14,38 @@ let unsubscribeHistory = null;
 let historyWriteTimer;
 const screen = document.getElementById('auth-screen');
 const loading = document.getElementById('app-loading');
-const showError = message => { const el=document.getElementById('auth-error'); el.textContent=message; el.classList.remove('hidden'); };
+const showError = message => { const el=document.getElementById('auth-error'); el.textContent=message; el.classList.remove('hidden','text-emerald-600'); el.classList.add('text-rose-600'); };
 window.setAuthMode = next => {
   mode=next; document.getElementById('auth-error').classList.add('hidden');
   const reg=next==='register'; document.getElementById('auth-name-wrap').classList.toggle('hidden',!reg);
+  document.getElementById('forgot-password-wrap').classList.toggle('hidden',reg);
   document.getElementById('auth-submit').textContent=reg?'Criar conta':'Entrar';
   document.getElementById('login-tab').className=reg?'rounded-lg py-2 text-sm font-semibold text-slate-500':'rounded-lg bg-white py-2 text-sm font-semibold text-slate-800';
   document.getElementById('register-tab').className=reg?'rounded-lg bg-white py-2 text-sm font-semibold text-slate-800':'rounded-lg py-2 text-sm font-semibold text-slate-500';
   document.getElementById('auth-password').autocomplete=reg?'new-password':'current-password';
+};
+window.sendFinflowPasswordReset = async () => {
+  const email = document.getElementById('auth-email').value.trim();
+  const message = document.getElementById('auth-error');
+  message.classList.add('hidden');
+  if (!firebaseConfigured) return showError('A recuperação de senha não está configurada no Firebase.');
+  if (!email) {
+    document.getElementById('auth-email').focus();
+    return showError('Informe seu e-mail para receber o link de redefinição.');
+  }
+  const button = document.querySelector('#forgot-password-wrap button');
+  if (button) { button.disabled = true; button.textContent = 'Enviando…'; }
+  try {
+    await sendPasswordResetEmail(auth, email);
+    message.textContent = 'Se este e-mail estiver cadastrado, você receberá um link para redefinir sua senha.';
+    message.classList.remove('hidden');
+    message.classList.remove('text-rose-600');
+    message.classList.add('text-emerald-600');
+  } catch (error) {
+    showError(error.code === 'auth/invalid-email' ? 'Informe um endereço de e-mail válido.' : 'Não foi possível enviar o link agora. Verifique o e-mail e tente novamente.');
+  } finally {
+    if (button) { button.disabled = false; button.textContent = 'Esqueci minha senha'; }
+  }
 };
 window.finflowSignOut = () => signOut(auth);
 

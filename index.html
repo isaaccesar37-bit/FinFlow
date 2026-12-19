@@ -98,6 +98,7 @@
           <label id="auth-name-wrap" class="hidden text-sm font-medium text-slate-700">Nome<input id="auth-name" autocomplete="name" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3" placeholder="Seu nome"></label>
           <label class="block text-sm font-medium text-slate-700">E-mail<input id="auth-email" type="email" required autocomplete="email" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3" placeholder="voce@email.com"></label>
           <label class="block text-sm font-medium text-slate-700">Senha<input id="auth-password" type="password" required minlength="6" autocomplete="current-password" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3" placeholder="Mínimo de 6 caracteres"></label>
+          <div id="forgot-password-wrap" class="-mt-2 flex justify-end"><button type="button" onclick="window.sendFinflowPasswordReset?.()" class="text-sm font-semibold text-indigo-600 hover:text-indigo-700">Esqueci minha senha</button></div>
           <p id="auth-error" class="hidden text-sm text-rose-600" role="alert"></p>
           <button id="auth-submit" class="w-full rounded-xl bg-indigo-600 py-3 font-semibold text-white hover:bg-indigo-700" type="submit">Entrar</button>
         </form>
@@ -4235,6 +4236,25 @@
                 try {
                     const parsed = JSON.parse(e.target.result);
                     const payload = parsed?.data || parsed;
+
+                    if ((parsed?.type === 'finflow-demo-merge' || payload?.type === 'finflow-demo-merge') && Array.isArray(payload?.banks) && Array.isArray(payload?.transactions)) {
+                        const existingBankIds = new Set(banks.map(bank => String(bank.id)));
+                        const acceptedBanks = payload.banks.filter(bank => bank?.id && !existingBankIds.has(String(bank.id)));
+                        const acceptedBankIds = new Set(acceptedBanks.map(bank => String(bank.id)));
+                        const existingTransactionIds = new Set(transactions.map(tx => String(tx.id)));
+                        const acceptedTransactions = payload.transactions.filter(tx => tx?.id && !existingTransactionIds.has(String(tx.id)) && acceptedBankIds.has(String(tx.bankId)));
+                        if (!acceptedBanks.length || !acceptedTransactions.length) {
+                            showToast('Nenhum dado de demonstração novo para importar.', 'error');
+                            return;
+                        }
+                        banks = [...banks, ...acceptedBanks];
+                        transactions = [...transactions, ...acceptedTransactions];
+                        saveState();
+                        renderApp();
+                        closeSettingsModal();
+                        showToast(`Demonstração adicionada: ${acceptedBanks.length} contas/cartões e ${acceptedTransactions.length} lançamentos.`);
+                        return;
+                    }
 
                     if ((parsed?.type === 'balance-update' || payload?.type === 'balance-update') && Array.isArray(payload?.balances)) {
                         const normalizeAccountName = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
