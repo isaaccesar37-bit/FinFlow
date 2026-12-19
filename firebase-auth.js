@@ -52,11 +52,18 @@ window.sendFinflowPasswordReset = async () => {
   const button = document.getElementById('password-recovery-submit');
   if (button) { button.disabled = true; button.textContent = 'Enviando…'; }
   try {
+    auth.languageCode = 'pt-BR';
     await sendPasswordResetEmail(auth, email);
-    message.textContent = 'Se este e-mail estiver cadastrado, você receberá um link para redefinir sua senha.';
+    message.textContent = 'Solicitação enviada. Se houver uma conta com esse e-mail, o Firebase enviará o link. Confira também Spam e Promoções.';
     message.className = 'text-sm text-emerald-600';
   } catch (error) {
-    message.textContent = error.code === 'auth/invalid-email' ? 'Informe um endereço de e-mail válido.' : 'Não foi possível enviar o link agora. Verifique o e-mail e tente novamente.';
+    const resetErrors = {
+      'auth/invalid-email': 'Informe um endereço de e-mail válido.',
+      'auth/too-many-requests': 'Muitas tentativas. Aguarde alguns minutos e tente novamente.',
+      'auth/quota-exceeded': 'O limite de envio de e-mails foi atingido. Tente novamente mais tarde.',
+      'auth/operation-not-allowed': 'A redefinição por e-mail não está habilitada no Firebase.'
+    };
+    message.textContent = resetErrors[error.code] || 'Não foi possível enviar a solicitação. Verifique a conexão e tente novamente.';
     message.className = 'text-sm text-rose-600';
   } finally {
     if (button) { button.disabled = false; button.textContent = 'Enviar link de recuperação'; }

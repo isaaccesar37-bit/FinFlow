@@ -102,9 +102,7 @@
           <p id="auth-error" class="hidden text-sm text-rose-600" role="alert"></p>
           <button id="auth-submit" class="w-full rounded-xl bg-indigo-600 py-3 font-semibold text-white hover:bg-indigo-700" type="submit">Entrar</button>
         </form>
-        <section id="password-recovery-screen" class="hidden" aria-labelledby="password-recovery-title">
-          <h2 id="password-recovery-title" class="text-lg font-bold text-slate-900">Recuperar senha</h2>
-          <p class="mt-1 mb-4 text-sm text-slate-500">Digite o e-mail da sua conta. Enviaremos um link para redefinir sua senha.</p>
+        <section id="password-recovery-screen" class="hidden" aria-label="Recuperação de senha">
           <form id="password-recovery-form" class="space-y-4">
             <label class="block text-sm font-medium text-slate-700">E-mail de recuperação<input id="password-recovery-email" type="email" required autocomplete="email" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3" placeholder="voce@email.com"></label>
             <p id="password-recovery-message" class="hidden text-sm" role="status" aria-live="polite"></p>
