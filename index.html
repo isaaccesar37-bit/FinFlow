@@ -2703,6 +2703,47 @@
                     </div>
                 `;
             }).join('');
+            const creditBanks = orderedBanks.filter(bank => bank.hasCreditCard);
+            if (creditBanks.length) {
+                const creditSummary = creditBanks.reduce((summary, bank) => {
+                    const stats = getBankCreditStats(bank, getActiveCardInvoiceMonth(bank));
+                    summary.limit += Number(bank.creditLimit) || 0;
+                    summary.available += stats.available;
+                    summary.used += stats.totalUsed;
+                    summary.openInvoices += getCardInvoiceOutstanding(bank, getActiveCardInvoiceMonth(bank));
+                    return summary;
+                }, { limit: 0, available: 0, used: 0, openInvoices: 0 });
+                const today = new Date(`${TODAY_STR}T12:00:00`);
+                const nextDue = creditBanks.map(bank => {
+                    const dueDay = Number(bank.dueDay) || 10;
+                    let year = today.getFullYear(), month = today.getMonth();
+                    const lastDay = new Date(year, month + 1, 0).getDate();
+                    let due = new Date(year, month, Math.min(dueDay, lastDay), 12);
+                    if (due < today) {
+                        month += 1;
+                        const nextMonthLastDay = new Date(year, month + 1, 0).getDate();
+                        due = new Date(year, month, Math.min(dueDay, nextMonthLastDay), 12);
+                    }
+                    return { bank, date: `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, '0')}-${String(due.getDate()).padStart(2, '0')}` };
+                }).sort((a, b) => a.date.localeCompare(b.date))[0];
+                const usagePercent = creditSummary.limit > 0 ? Math.min(100, Math.round(creditSummary.used / creditSummary.limit * 100)) : 0;
+                grid.insertAdjacentHTML('beforeend', `
+                    <article class="rounded-2xl border border-purple-300/60 bg-gradient-to-br from-purple-50 to-white p-4 shadow-sm dark:border-purple-500/20 dark:from-purple-950/30 dark:to-slate-900" style="align-self:start;grid-row-end:span 1;visibility:hidden">
+                        <div class="flex items-center gap-3">
+                            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300"><i class="ph-bold ph-credit-card text-lg"></i></span>
+                            <div class="min-w-0"><h3 class="text-sm font-bold text-slate-900 dark:text-white">Resumo dos cartões</h3><p class="text-xs text-slate-500 dark:text-slate-400">${creditBanks.length} cartão${creditBanks.length === 1 ? '' : 'ões'} cadastrado${creditBanks.length === 1 ? '' : 's'}</p></div>
+                        </div>
+                        <div class="mt-4 grid grid-cols-2 gap-2">
+                            <div class="rounded-xl bg-white/80 p-3 dark:bg-slate-800/70"><span class="block text-[11px] text-slate-500 dark:text-slate-400">Limite disponível</span><strong class="mt-1 block text-sm font-bold tabular-nums text-emerald-600 dark:text-emerald-400">${displayAmount('credit', creditSummary.available)}</strong></div>
+                            <div class="rounded-xl bg-white/80 p-3 dark:bg-slate-800/70"><span class="block text-[11px] text-slate-500 dark:text-slate-400">Limite utilizado</span><strong class="mt-1 block text-sm font-bold tabular-nums text-purple-700 dark:text-purple-300">${displayAmount('credit', creditSummary.used)}</strong></div>
+                            <div class="rounded-xl bg-white/80 p-3 dark:bg-slate-800/70"><span class="block text-[11px] text-slate-500 dark:text-slate-400">Faturas em aberto</span><strong class="mt-1 block text-sm font-bold tabular-nums text-amber-600 dark:text-amber-400">${displayAmount('credit', creditSummary.openInvoices)}</strong></div>
+                            <div class="rounded-xl bg-white/80 p-3 dark:bg-slate-800/70"><span class="block text-[11px] text-slate-500 dark:text-slate-400">Próximo vencimento</span><strong class="mt-1 block text-xs font-bold text-slate-800 dark:text-slate-200">${escapeHistoryText(nextDue.bank.name)} · ${formatDate(nextDue.date)}</strong></div>
+                        </div>
+                        <div class="mt-3 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"><div class="h-full rounded-full bg-purple-500 transition-all" style="width:${usagePercent}%"></div></div>
+                        <p class="mt-1 text-right text-[10px] text-slate-500 dark:text-slate-400">${usagePercent}% do limite total utilizado</p>
+                    </article>
+                `);
+            }
             const layoutToken = (window.bankGridLayoutToken || 0) + 1;
             window.bankGridLayoutToken = layoutToken;
             requestAnimationFrame(() => {
