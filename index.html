@@ -2459,7 +2459,7 @@
                         <div class="grid grid-cols-2 gap-2 text-[11px]">
                             <button type="button" onclick="event.stopPropagation(); openCardInvoiceModal('${bank.id}', '${invoiceMonth}')" class="text-left bg-slate-50 dark:bg-slate-800/60 px-2.5 py-1.5 rounded-lg hover:bg-purple-50 dark:hover:bg-purple-500/10 transition-colors" aria-label="Abrir fatura ${formatInvoiceMonth(invoiceMonth)}">
                                 <span class="text-slate-400 block">Fatura ${formatInvoiceMonth(invoiceMonth)}</span>
-                                <span class="font-semibold text-slate-800 dark:text-slate-200">${displayAmount('credit', cardStats.currentInvoice)}</span>
+                                <span class="font-semibold text-slate-800 dark:text-slate-200">${displayAmount('credit', getCardInvoiceAmount(bank, invoiceMonth))}</span>
                             </button>
                             <button type="button" onclick="event.stopPropagation(); openCardInvoiceModal('${bank.id}', '${nextInvoiceMonth}')" class="text-left bg-slate-50 dark:bg-slate-800/60 px-2.5 py-1.5 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-500/10 transition-colors" aria-label="Abrir próximo lançamento do cartão ${bank.name} em ${formatInvoiceMonth(nextInvoiceMonth)}">
                                 <span class="text-slate-400 block">Próximo lançamento</span>
