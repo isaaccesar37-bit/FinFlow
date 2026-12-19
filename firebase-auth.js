@@ -14,6 +14,10 @@ let unsubscribeHistory = null;
 let historyWriteTimer;
 let skipDeviceUnlockUidOnce = null;
 let deviceUnlockAttemptActive = false;
+const displayPreferenceFields = ['balance', 'income', 'expense', 'reserves', 'credit'];
+const normalizeDisplayPreferences = value => Array.isArray(value)
+  ? displayPreferenceFields.filter(field => value.includes(field))
+  : null;
 const screen = document.getElementById('auth-screen');
 const loading = document.getElementById('app-loading');
 const showError = message => { const el=document.getElementById('auth-error'); el.textContent=message; el.classList.remove('hidden','text-emerald-600'); el.classList.add('text-rose-600'); };
@@ -243,6 +247,7 @@ const withTimeout = (promise, timeoutMs = 12000) => Promise.race([
 async function loadUserData(user) {
   const generation = ++loadGeneration;
   let remoteCategoriesNeedMigration = false;
+  let displayPreferencesNeedMigration = false;
   activeUid = user.uid;
   cloudReady = false;
   screen.classList.add('hidden'); screen.classList.remove('flex');
@@ -260,6 +265,9 @@ async function loadUserData(user) {
     if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid) return;
     if (snap.exists()) {
       const data = snap.data();
+      const displayPreferences = normalizeDisplayPreferences(data.displayPreferences);
+      if (displayPreferences) window.applyFinflowDisplayPreferences?.(displayPreferences, { render: false });
+      else displayPreferencesNeedMigration = true;
       const mergedCategories = window.mergeFinflowCategories?.(data.categories || null) || data.categories || null;
       remoteCategoriesNeedMigration = JSON.stringify(data.categories || null) !== JSON.stringify(mergedCategories);
       cloudSnapshot = { banks: data.banks || [], transactions: data.transactions || [], monthlyBudget: data.monthlyBudget || 0, includeVaultsInTotal: !!data.includeVaultsInTotal, categories: mergedCategories };
@@ -277,15 +285,18 @@ async function loadUserData(user) {
       }
     } else {
       if (localSnapshot && (localSnapshot.banks?.length || localSnapshot.transactions?.length)) {
+        displayPreferencesNeedMigration = true;
         cloudSnapshot = { banks: [], transactions: [], monthlyBudget: 0, includeVaultsInTotal: false, categories: null };
         window.showFinflowConflicts?.(localSnapshot, cloudSnapshot);
       } else {
         cloudSnapshot = currentLocalData();
-        await withTimeout(setDoc(ref, { ...cloudSnapshot, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+        await withTimeout(setDoc(ref, { ...cloudSnapshot, displayPreferences: window.getFinflowDisplayPreferences?.() || [], createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
       }
       if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid) return;
     }
     cloudReady = true;
+    window.renderApp();
+    if (displayPreferencesNeedMigration) await window.persistFinflowDisplayPreferences?.(window.getFinflowDisplayPreferences?.() || []);
     loading.classList.add('hidden'); loading.classList.remove('flex');
     subscribeToCloudChanges(user, generation);
     subscribeToFinflowHistory(user, generation);
@@ -420,7 +431,15 @@ function subscribeToCloudChanges(user, generation) {
   unsubscribeCloud?.();
   unsubscribeCloud = onSnapshot(doc(db, 'users', user.uid), { includeMetadataChanges: true }, snap => {
     if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid || !cloudReady || snap.metadata.fromCache || snap.metadata.hasPendingWrites || !snap.exists()) return;
-    const remote = normalizeCloudData(snap.data());
+    const profileData = snap.data();
+    const displayPreferences = normalizeDisplayPreferences(profileData.displayPreferences);
+    if (displayPreferences) {
+      const localPreferences = window.getFinflowDisplayPreferences?.() || [];
+      if (JSON.stringify(normalizeDisplayPreferences(localPreferences)) !== JSON.stringify(displayPreferences)) {
+        window.applyFinflowDisplayPreferences?.(displayPreferences);
+      }
+    }
+    const remote = normalizeCloudData(profileData);
     const local = currentLocalData();
     const remoteJson = JSON.stringify(remote);
     const localJson = JSON.stringify(local);
@@ -607,6 +626,20 @@ window.persistFinflowState = data => {
   }).catch(err => {
     console.error('Falha ao salvar os lançamentos na nuvem.', err);
     window.showToast('Lançamento salvo neste aparelho, mas ainda não foi sincronizado. Verifique a conexão antes de atualizar.', 'error');
+    return false;
+  }).finally(() => { pendingCloudWrites = Math.max(0, pendingCloudWrites - 1); });
+};
+
+window.persistFinflowDisplayPreferences = preferences => {
+  const safePreferences = normalizeDisplayPreferences(preferences) || [];
+  if (!firebaseConfigured || !activeUid || !cloudReady) return Promise.resolve(false);
+  const uid = activeUid;
+  pendingCloudWrites++;
+  const write = cloudWriteQueue.catch(() => {}).then(() => setDoc(doc(db, 'users', uid), { displayPreferences: safePreferences, updatedAt: serverTimestamp() }, { merge: true }));
+  cloudWriteQueue = write;
+  return write.then(() => true).catch(error => {
+    console.error('Falha ao sincronizar as preferências de exibição.', error);
+    window.showToast('Preferências salvas neste aparelho; ainda não foi possível sincronizá-las com a nuvem.', 'error');
     return false;
   }).finally(() => { pendingCloudWrites = Math.max(0, pendingCloudWrites - 1); });
 };

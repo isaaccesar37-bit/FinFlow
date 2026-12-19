@@ -987,11 +987,12 @@
             </div>
 
             <div class="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/80 p-1">
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/80 p-1">
                     <button type="button" onclick="showSettingsTab('backup')" data-settings-tab="backup" class="settings-tab min-w-0 rounded-lg px-2.5 py-2 text-xs font-semibold bg-brand-600 text-white shadow-sm">Backup</button>
                     <button type="button" onclick="showSettingsTab('conflicts')" data-settings-tab="conflicts" class="settings-tab min-w-0 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Conflitos</button>
                     <button type="button" onclick="showSettingsTab('categories')" data-settings-tab="categories" class="settings-tab min-w-0 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Categorias</button>
                     <button type="button" onclick="showSettingsTab('history')" data-settings-tab="history" class="settings-tab min-w-0 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Histórico</button>
+                    <button type="button" onclick="showSettingsTab('display')" data-settings-tab="display" class="settings-tab min-w-0 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Exibição</button>
                 </div>
                 <section id="settings-tab-backup" class="settings-panel space-y-4">
                 <div id="device-unlock-settings" class="hidden rounded-2xl border border-indigo-200/70 bg-indigo-50/70 p-4 dark:border-indigo-500/20 dark:bg-indigo-500/5">
@@ -1075,6 +1076,34 @@
                     <div id="category-manager" class="space-y-3"></div>
                 </section>
                 <section id="settings-tab-history" class="settings-panel hidden space-y-3"><p class="text-xs text-slate-500 dark:text-slate-400">Movimentações recentes. Desfazer restaura os dados anteriores à alteração.</p><div id="settings-history-list" class="max-h-80 overflow-y-auto space-y-2"></div><button type="button" onclick="clearAppCache()" class="w-full rounded-xl border border-amber-300 px-4 py-2.5 text-xs font-semibold text-amber-700 hover:bg-amber-50 dark:text-amber-300">Limpar cache do app</button></section>
+                <section id="settings-tab-display" class="settings-panel hidden space-y-3">
+                    <div>
+                        <h4 class="text-sm font-bold text-slate-900 dark:text-white">Privacidade dos valores</h4>
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Escolha quais valores começam ocultos ao abrir o app. A preferência é salva no seu perfil e sincronizada entre dispositivos.</p>
+                    </div>
+                    <div class="space-y-2">
+                        <label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-3 text-xs">
+                            <span><strong class="block text-slate-800 dark:text-slate-100">Saldos em conta</strong><span class="text-slate-500 dark:text-slate-400">Saldo geral, previsões e contas</span></span>
+                            <input type="checkbox" data-hidden-field="balance" onchange="setDisplayFieldHidden('balance', this.checked)" class="h-4 w-4 accent-brand-600">
+                        </label>
+                        <label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-3 text-xs">
+                            <span><strong class="block text-slate-800 dark:text-slate-100">Receitas</strong><span class="text-slate-500 dark:text-slate-400">Resumo e economia mensal</span></span>
+                            <input type="checkbox" data-hidden-field="income" onchange="setDisplayFieldHidden('income', this.checked)" class="h-4 w-4 accent-brand-600">
+                        </label>
+                        <label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-3 text-xs">
+                            <span><strong class="block text-slate-800 dark:text-slate-100">Despesas</strong><span class="text-slate-500 dark:text-slate-400">Resumo e economia mensal</span></span>
+                            <input type="checkbox" data-hidden-field="expense" onchange="setDisplayFieldHidden('expense', this.checked)" class="h-4 w-4 accent-brand-600">
+                        </label>
+                        <label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-3 text-xs">
+                            <span><strong class="block text-slate-800 dark:text-slate-100">Reservas</strong><span class="text-slate-500 dark:text-slate-400">Valores das caixinhas e reservas</span></span>
+                            <input type="checkbox" data-hidden-field="reserves" onchange="setDisplayFieldHidden('reserves', this.checked)" class="h-4 w-4 accent-brand-600">
+                        </label>
+                        <label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-3 text-xs">
+                            <span><strong class="block text-slate-800 dark:text-slate-100">Cartões de crédito</strong><span class="text-slate-500 dark:text-slate-400">Limites, faturas e próximo lançamento</span></span>
+                            <input type="checkbox" data-hidden-field="credit" onchange="setDisplayFieldHidden('credit', this.checked)" class="h-4 w-4 accent-brand-600">
+                        </label>
+                    </div>
+                </section>
             </div>
         </div>
     </div>
@@ -1202,9 +1231,24 @@
         let transactions = JSON.parse(localStorage.getItem('finflow_tx_v6')) || [];
         let monthlyBudget = parseFloat(localStorage.getItem('finflow_budget_v6')) || 4500;
         let includeVaultsInTotal = localStorage.getItem('finflow_include_vaults_v6') === 'true';
-        // Amounts that support privacy toggles always start hidden on a fresh app open.
-        let hideReserveAmounts = true;
-        let hideIncomeAmounts = true;
+        const DISPLAY_PREFS_KEY = 'finflow_display_preferences_v1';
+        const DISPLAY_FIELDS = ['balance', 'income', 'expense', 'reserves', 'credit'];
+        function readDisplayPreferences() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(DISPLAY_PREFS_KEY) || 'null');
+                if (Array.isArray(saved)) return saved.filter(field => DISPLAY_FIELDS.includes(field));
+            } catch (error) { console.warn('Preferências de exibição inválidas.', error); }
+            const hidden = [];
+            if (localStorage.getItem('finflow_hide_income_amounts') !== 'false') hidden.push('income');
+            if (localStorage.getItem('finflow_hide_reserve_amounts') !== 'false') hidden.push('reserves');
+            return hidden;
+        }
+        let hiddenAmountFields = new Set(readDisplayPreferences());
+        let hideBalanceAmounts = hiddenAmountFields.has('balance');
+        let hideIncomeAmounts = hiddenAmountFields.has('income');
+        let hideExpenseAmounts = hiddenAmountFields.has('expense');
+        let hideReserveAmounts = hiddenAmountFields.has('reserves');
+        let hideCreditAmounts = hiddenAmountFields.has('credit');
         let chartInstance = null;
         let cardInvoiceViewMode = 'invoice';
         let lastRenderedMonth = null;
@@ -1336,6 +1380,19 @@
             updateAmountColor(target);
             const previous = element._finflowDisplayedAmount;
             if (element._finflowAnimationFrame) cancelAnimationFrame(element._finflowAnimationFrame);
+            const hidden = id === 'total-balance' || id === 'estimated-balance' || id === 'estimated-next-balance'
+                ? hideBalanceAmounts
+                : id === 'total-income' || id === 'savings-income'
+                    ? hideIncomeAmounts
+                    : id === 'total-expense' || id === 'savings-expense'
+                        ? hideExpenseAmounts
+                        : id === 'savings-amount' && (hideIncomeAmounts || hideExpenseAmounts);
+            if (hidden) {
+                element.textContent = '••••••';
+                element._finflowDisplayedAmount = target;
+                element._finflowAnimationFrame = null;
+                return;
+            }
             if (!animate || !Number.isFinite(previous) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
                 element.textContent = formatCurrency(target);
                 element._finflowDisplayedAmount = target;
@@ -1574,18 +1631,43 @@
         };
 
         function toggleReserveVisibility() {
-            hideReserveAmounts = !hideReserveAmounts;
-            localStorage.setItem('finflow_hide_reserve_amounts', String(hideReserveAmounts));
-            renderBanks();
+            setDisplayFieldHidden('reserves', !hideReserveAmounts);
         }
         function reserveAmountText(value) { return hideReserveAmounts ? '••••••' : formatCurrency(value); }
 
-
         function toggleIncomeAmountVisibility() {
-            hideIncomeAmounts = !hideIncomeAmounts;
-            localStorage.setItem('finflow_hide_income_amounts', String(hideIncomeAmounts));
-            renderApp();
+            setDisplayFieldHidden('income', !hideIncomeAmounts);
         }
+
+        function isDisplayFieldHidden(field) { return hiddenAmountFields.has(field); }
+        function displayAmount(field, value) { return isDisplayFieldHidden(field) ? '••••••' : formatCurrency(value); }
+        function syncDisplaySettingsControls() {
+            document.querySelectorAll('[data-hidden-field]').forEach(input => { input.checked = isDisplayFieldHidden(input.dataset.hiddenField); });
+        }
+        function applyDisplayPreferences(preferences, { persist = false, render = true } = {}) {
+            if (!Array.isArray(preferences)) return;
+            hiddenAmountFields = new Set(preferences.filter(field => DISPLAY_FIELDS.includes(field)));
+            hideBalanceAmounts = hiddenAmountFields.has('balance');
+            hideIncomeAmounts = hiddenAmountFields.has('income');
+            hideExpenseAmounts = hiddenAmountFields.has('expense');
+            hideReserveAmounts = hiddenAmountFields.has('reserves');
+            hideCreditAmounts = hiddenAmountFields.has('credit');
+            const value = JSON.stringify([...hiddenAmountFields]);
+            localStorage.setItem(DISPLAY_PREFS_KEY, value);
+            localStorage.setItem('finflow_hide_income_amounts', String(hideIncomeAmounts));
+            localStorage.setItem('finflow_hide_reserve_amounts', String(hideReserveAmounts));
+            syncDisplaySettingsControls();
+            if (persist) window.persistFinflowDisplayPreferences?.([...hiddenAmountFields]);
+            if (render) renderApp();
+        }
+        function setDisplayFieldHidden(field, hidden) {
+            if (!DISPLAY_FIELDS.includes(field)) return;
+            const next = new Set(hiddenAmountFields);
+            if (hidden) next.add(field); else next.delete(field);
+            applyDisplayPreferences([...next], { persist: true });
+        }
+        window.getFinflowDisplayPreferences = () => [...hiddenAmountFields];
+        window.applyFinflowDisplayPreferences = (preferences, options = {}) => applyDisplayPreferences(preferences, options);
 
         function toggleIncludeVaults() {
             includeVaultsInTotal = !includeVaultsInTotal;
@@ -2368,21 +2450,21 @@
                             <button type="button" onclick="event.stopPropagation(); openCardMonthsModal('${bank.id}')" aria-label="Abrir todos os valores do cartão ${bank.name} por mês" class="min-w-0 max-w-full w-fit font-medium text-xs text-purple-600 dark:text-purple-300 inline-flex items-center gap-1.5 rounded-lg border border-purple-200 dark:border-purple-500/30 bg-purple-50/70 dark:bg-purple-500/10 px-2 py-1.5 hover:border-purple-300 hover:bg-purple-100 dark:hover:bg-purple-500/20 transition-colors">
                                 <i class="ph-bold ph-credit-card shrink-0"></i><span class="whitespace-nowrap">Cartão de crédito</span>
                             </button>
-                            <span class="row-span-2 text-right text-[10px] leading-tight text-slate-500 dark:text-slate-400">Disponível<br><strong class="whitespace-nowrap text-xs text-slate-700 dark:text-slate-200">${formatCurrency(liveCardStats.personalAvailable)}</strong></span>
+                            <span class="row-span-2 text-right text-[10px] leading-tight text-slate-500 dark:text-slate-400">Disponível<br><strong class="whitespace-nowrap text-xs text-slate-700 dark:text-slate-200">${displayAmount('credit', liveCardStats.personalAvailable)}</strong></span>
                             <span class="text-[10px] leading-tight text-slate-500 dark:text-slate-400">Fecha dia ${bank.closingDay || Math.max(1, (bank.dueDay || 10) - 5)} <span class="px-0.5">·</span> vence dia ${bank.dueDay || 10}</span>
                         </div>
-                        <div class="grid grid-cols-2 gap-2 text-[10px] text-slate-500 dark:text-slate-400"><span class="min-w-0">Limite total<br><strong class="whitespace-nowrap text-slate-700 dark:text-slate-200">${formatCurrency(bank.creditLimit || 0)}</strong></span><span class="min-w-0 text-right">Meu limite<br><strong class="whitespace-nowrap text-slate-700 dark:text-slate-200">${formatCurrency(cardStats.personalLimit)}</strong></span></div>
+                        <div class="grid grid-cols-2 gap-2 text-[10px] text-slate-500 dark:text-slate-400"><span class="min-w-0">Limite total<br><strong class="whitespace-nowrap text-slate-700 dark:text-slate-200">${displayAmount('credit', bank.creditLimit || 0)}</strong></span><span class="min-w-0 text-right">Meu limite<br><strong class="whitespace-nowrap text-slate-700 dark:text-slate-200">${displayAmount('credit', cardStats.personalLimit)}</strong></span></div>
                         <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                             <div class="h-full bg-purple-500 rounded-full transition-all duration-300" style="width: ${limitPct}%"></div>
                         </div>
                         <div class="grid grid-cols-2 gap-2 text-[11px]">
                             <button type="button" onclick="event.stopPropagation(); openCardInvoiceModal('${bank.id}', '${invoiceMonth}')" class="text-left bg-slate-50 dark:bg-slate-800/60 px-2.5 py-1.5 rounded-lg hover:bg-purple-50 dark:hover:bg-purple-500/10 transition-colors" aria-label="Abrir fatura ${formatInvoiceMonth(invoiceMonth)}">
                                 <span class="text-slate-400 block">Fatura ${formatInvoiceMonth(invoiceMonth)}</span>
-                                <span class="font-semibold text-slate-800 dark:text-slate-200">${formatCurrency(cardStats.currentInvoice)}</span>
+                                <span class="font-semibold text-slate-800 dark:text-slate-200">${displayAmount('credit', cardStats.currentInvoice)}</span>
                             </button>
                             <button type="button" onclick="event.stopPropagation(); openCardInvoiceModal('${bank.id}', '${nextInvoiceMonth}')" class="text-left bg-slate-50 dark:bg-slate-800/60 px-2.5 py-1.5 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-500/10 transition-colors" aria-label="Abrir próximo lançamento do cartão ${bank.name} em ${formatInvoiceMonth(nextInvoiceMonth)}">
                                 <span class="text-slate-400 block">Próximo lançamento</span>
-                                <span class="font-semibold text-amber-600 dark:text-amber-400">${formatCurrency(nextInvoiceAmount)}</span>
+                                <span class="font-semibold text-amber-600 dark:text-amber-400">${displayAmount('credit', nextInvoiceAmount)}</span>
                             </button>
                         </div>
                         <div class="flex items-center justify-between gap-2" onclick="event.stopPropagation()">
@@ -2422,7 +2504,7 @@
                             </div>
                             <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-baseline justify-between">
                                 <span class="text-xs text-slate-400">${isFutureProjection ? 'Saldo previsto' : isHistoricalMonth ? 'Saldo no fim do mês' : 'Saldo livre em conta'}</span>
-                                <span class="text-base font-bold ${currentBalance >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'}">${formatCurrency(currentBalance)}</span>
+                                <span class="text-base font-bold ${currentBalance >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'}">${displayAmount('balance', currentBalance)}</span>
                             </div>
                         </div>
                         ${vaultsSection}
@@ -2474,7 +2556,7 @@
                 toggleLabel.textContent = 'Com reservas';
                 document.getElementById('balance-subtitle').innerHTML = isFutureProjection
                     ? `<span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span> Projeção acumulada até ${document.getElementById('forecast-month-label').textContent} com reservas`
-                    : `<span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span> Livre (${formatCurrency(totalFreeBalance)}) + Reservas (${formatCurrency(totalSavedInVaults)})`;
+                    : `<span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span> Livre (${displayAmount('balance', totalFreeBalance)}) + Reservas (${displayAmount('reserves', totalSavedInVaults)})`;
             } else {
                 balanceCardTitle.textContent = isFutureProjection ? 'Saldo Livre Previsto' : 'Saldo Livre em Conta';
                 toggleBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/15 text-white border border-white/15 backdrop-blur-md active:scale-95 transition-all';
@@ -2516,8 +2598,9 @@
         function renderSavingsAndBudget(income, expense) {
             const savedVal = Math.max(income - expense, 0);
             const savingsPct = income > 0 ? Math.max(Math.min(Math.round(((income - expense) / income) * 100), 100), 0) : 0;
+            const hideSavingsBreakdown = hideIncomeAmounts || hideExpenseAmounts;
 
-            document.getElementById('savings-percent').textContent = `${savingsPct}%`;
+            document.getElementById('savings-percent').textContent = hideSavingsBreakdown ? '•••' : `${savingsPct}%`;
             setMonthCurrency('savings-amount', income - expense);
             setMonthCurrency('savings-income', income);
             setMonthCurrency('savings-expense', expense);
@@ -2525,7 +2608,7 @@
             const ring = document.getElementById('savings-ring');
             if (ring) {
                 ring.setAttribute('stroke-dasharray', `${savingsPct} ${100 - savingsPct}`);
-                ring.style.opacity = savingsPct === 0 ? '0' : '1';
+                ring.style.opacity = hideSavingsBreakdown || savingsPct === 0 ? '0' : '1';
             }
 
             const budgetPct = monthlyBudget > 0 ? Math.min(Math.round((expense / monthlyBudget) * 100), 100) : 0;
@@ -4062,6 +4145,7 @@
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             renderCategoryManager();
+            syncDisplaySettingsControls();
             if (window.refreshFinflowConflicts) window.refreshFinflowConflicts();
         }
 
@@ -4074,6 +4158,7 @@
             }
             if (tab === 'categories') renderCategoryManager();
             if (tab === 'history') renderSettingsHistory();
+            if (tab === 'display') syncDisplaySettingsControls();
         }
         function escapeHistoryText(value) { return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]); }
         function stableHistoryValue(value) {
