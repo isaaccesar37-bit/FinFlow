@@ -3056,6 +3056,12 @@
             if (list) list.classList.add('hidden');
             document.getElementById('tx-desc')?.setAttribute('aria-expanded', 'false');
         }
+        document.addEventListener('click', event => {
+            const input = document.getElementById('tx-desc');
+            const list = document.getElementById('tx-suggestions');
+            if (!input || !list || list.classList.contains('hidden')) return;
+            if (!input.contains(event.target) && !list.contains(event.target)) hideTransactionSuggestions();
+        });
         function renderTransactionSuggestions() {
             const input = document.getElementById('tx-desc'), list = document.getElementById('tx-suggestions');
             if (!input || !list || document.getElementById('tx-id').value) return hideTransactionSuggestions();
@@ -4196,12 +4202,36 @@
             added.forEach(item => changes.push({ before: undefined, after: item, kind }));
             return changes;
         }
+        function groupRecurringHistoryChanges(changes) {
+            const grouped = new Map();
+            changes.forEach((change, index) => {
+                const item = change.after || change.before;
+                const action = !change.before ? 'added' : !change.after ? 'removed' : 'changed';
+                const canGroup = change.kind === 'transaction' && item?.recurrenceId && action !== 'changed';
+                const key = canGroup ? `recurring:${change.kind}:${item.recurrenceId}:${action}` : `single:${index}`;
+                if (!grouped.has(key)) grouped.set(key, { ...change, occurrences: [change] });
+                else grouped.get(key).occurrences.push(change);
+            });
+            return [...grouped.values()].map(group => group.occurrences.length > 1 ? group : group.occurrences[0]);
+        }
         function historyEntityName(item, kind) {
             if (!item) return kind === 'bank' ? 'Conta removida' : 'Lançamento removido';
             return kind === 'bank' ? (item.name || 'Conta sem nome') : (item.desc || item.description || 'Lançamento sem descrição');
         }
         function describeSnapshotChange(before, after) {
             const changes = [...getHistoryChanges(before, after, 'banks'), ...getHistoryChanges(before, after, 'transactions')];
+            if (changes.length > 1 && changes.every(change => {
+                const item = change.after || change.before;
+                return change.kind === 'transaction' && !!item?.recurrenceId && (!change.before || !change.after);
+            })) {
+                const seriesIds = new Set(changes.map(change => (change.after || change.before).recurrenceId));
+                const actions = new Set(changes.map(change => !change.before ? 'adicionada' : 'removida'));
+                if (seriesIds.size === 1 && actions.size === 1) {
+                    const sample = changes[0].after || changes[0].before;
+                    const action = [...actions][0];
+                    return `Série recorrente ${action}: ${historyEntityName(sample, 'transaction')} (${changes.length} ocorrências)`;
+                }
+            }
             if (changes.length === 1) {
                 const change = changes[0], action = !change.before ? 'incluído' : !change.after ? 'removido' : 'alterado';
                 const label = change.kind === 'bank' ? 'Conta' : 'Lançamento';
@@ -4253,7 +4283,13 @@
             const name = historyEntityName(change.after || change.before, kind);
             const fieldChanges = changedHistoryFields(change.before, change.after);
             const panel = (label, item, tone) => {
-                const lines = action === 'alterado' ? fieldChanges.map(change => `${change.label}: ${label === 'Antes' ? change.before : change.after}`) : item ? historyEntityDetails(item, kind) : [label === 'Antes' ? 'Criado nesta alteração' : 'Removido nesta alteração'];
+                let lines = action === 'alterado' ? fieldChanges.map(change => `${change.label}: ${label === 'Antes' ? change.before : change.after}`) : item ? historyEntityDetails(item, kind) : [label === 'Antes' ? 'Criado nesta alteração' : 'Removido nesta alteração'];
+                if (item && change.occurrences?.length > 1 && label === 'Depois') {
+                    const dates = change.occurrences.map(occurrence => (occurrence.after || occurrence.before)?.date).filter(Boolean).sort();
+                    lines = lines.filter(line => !line.startsWith('Data:'));
+                    if (dates.length) lines.push(`Período: ${dates[0]} a ${dates[dates.length - 1]}`);
+                    lines.push(`${change.occurrences.length} ocorrências mensais`);
+                }
                 return `<div class="min-w-0 rounded-xl border p-3 ${tone}"><p class="mb-1.5 text-[10px] font-bold uppercase tracking-wide opacity-75">${label}</p><p class="break-words text-xs font-semibold">${escapeHistoryText(item ? historyEntityName(item, kind) : label === 'Antes' ? 'Ainda não existia' : 'Registro removido')}</p><ul class="mt-2 space-y-1 text-[11px] opacity-80">${lines.map(line => `<li class="break-words">${escapeHistoryText(line)}</li>`).join('')}</ul></div>`;
             };
             const restore = kind === 'transaction' && change.after && canRestoreHistoryTransaction(change.after.id)
@@ -4295,8 +4331,10 @@
                 const current = { banks, transactions, monthlyBudget, includeVaultsInTotal };
                 const after = entry.after || (index > 0 ? history[index - 1].before : current);
                 const changes = [...getHistoryChanges(entry.before, after, 'banks'), ...getHistoryChanges(entry.before, after, 'transactions')];
-                const summary = entry.summary && entry.summary !== 'Alteração de dados financeiros' ? entry.summary : describeSnapshotChange(entry.before, after);
-                const details = changes.length ? changes.map((change, i) => historyChangeDetails(change, i)).join('') : `<article class="border-t border-slate-200 dark:border-slate-700 p-3"><p class="text-xs font-semibold text-slate-700 dark:text-slate-200">${escapeHistoryText(summary)}</p><p class="mt-1 text-[11px] text-slate-500">${escapeHistoryText(describeSnapshotChange(entry.before, after))}</p></article>`;
+                const derivedSummary = describeSnapshotChange(entry.before, after);
+                const summary = entry.summary && entry.summary !== 'Alteração de dados financeiros' && !/^\d+ itens alterados/i.test(entry.summary) ? entry.summary : derivedSummary;
+                const groupedChanges = groupRecurringHistoryChanges(changes);
+                const details = changes.length ? groupedChanges.map((change, i) => historyChangeDetails(change, i)).join('') : `<article class="border-t border-slate-200 dark:border-slate-700 p-3"><p class="text-xs font-semibold text-slate-700 dark:text-slate-200">${escapeHistoryText(summary)}</p><p class="mt-1 text-[11px] text-slate-500">${escapeHistoryText(describeSnapshotChange(entry.before, after))}</p></article>`;
                 return `<div class="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700"><div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/70 px-3 py-2.5"><button type="button" onclick="toggleHistoryDetails(${index})" aria-expanded="false" aria-controls="history-details-${index}" class="flex min-w-0 flex-1 items-center gap-2 text-left"><i id="history-chevron-${index}" class="ph-bold ph-caret-right shrink-0 text-slate-400 transition-transform"></i><span class="min-w-0"><span class="block truncate text-xs font-semibold text-slate-800 dark:text-slate-100">${escapeHistoryText(summary)}</span><span class="mt-0.5 block text-[10px] text-slate-500">${new Date(entry.at).toLocaleString('pt-BR')}</span></span></button><button type="button" onclick="undoHistoryChange(${index})" class="shrink-0 rounded-lg bg-brand-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-brand-700">Desfazer</button></div><div id="history-details-${index}" class="hidden">${details}</div></div>`;
             }).join('');
         }
