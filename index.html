@@ -632,7 +632,7 @@
 
                 <div class="pt-3 flex items-center justify-end gap-2">
                     <button type="button" onclick="closeModal()" class="flex-1 sm:flex-initial px-4 py-3 sm:py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancelar</button>
-                    <button type="submit" class="flex-1 sm:flex-initial px-5 py-3 sm:py-2.5 rounded-xl text-sm font-medium bg-brand-600 hover:bg-brand-700 text-white shadow-md shadow-brand-600/20">Salvar</button>
+                    <button id="transaction-save-button" type="submit" class="flex-1 sm:flex-initial px-5 py-3 sm:py-2.5 rounded-xl text-sm font-medium bg-brand-600 hover:bg-brand-700 text-white shadow-md shadow-brand-600/20">Salvar</button>
                 </div>
             </form>
         </div>
@@ -1640,8 +1640,9 @@
             localStorage.setItem('finflow_tx_v6', JSON.stringify(transactions));
             localStorage.setItem('finflow_budget_v6', monthlyBudget.toString());
             localStorage.setItem('finflow_include_vaults_v6', includeVaultsInTotal.toString());
-            if (window.persistFinflowState) window.persistFinflowState({ banks, transactions, monthlyBudget, includeVaultsInTotal });
+            const stateSync = window.persistFinflowState ? window.persistFinflowState(snapshot) : Promise.resolve(true);
             if (window.persistFinflowHistory) window.persistFinflowHistory(JSON.parse(localStorage.getItem('finflow_history_v1') || '[]'));
+            return stateSync;
         };
 
         function toggleReserveVisibility() {
@@ -3672,6 +3673,7 @@
             const desc = descInputVal || (type === 'transfer' ? 'Transferência entre contas' : '');
             if (!desc) return;
 
+            let successMessage = '';
             if (id) {
                 const idx = transactions.findIndex(t => t.id === id);
                 if (idx !== -1) {
@@ -3716,9 +3718,9 @@
                         }
                     }
                 }
-                showToast(recurrenceEditScope === 'from' && recurrenceFromMonth
+                successMessage = recurrenceEditScope === 'from' && recurrenceFromMonth
                     ? `Cobrança recorrente atualizada a partir de ${formatInvoiceMonth(recurrenceFromMonth)}. Meses anteriores mantidos.`
-                    : recurrenceEditScope ? 'Recorrência atualizada com sucesso!' : 'Transação atualizada com sucesso!');
+                    : recurrenceEditScope ? 'Recorrência atualizada com sucesso!' : 'Transação atualizada com sucesso!';
             } else if (type === 'expense' && paymentMethod === 'credit' && installments > 1) {
                 const installmentAmount = parseFloat((amount / installments).toFixed(2));
                 const [year, month, day] = date.split('-').map(Number);
@@ -3746,7 +3748,7 @@
                         date: installmentDate
                     });
                 }
-                showToast(`Compra parcelada em ${installments}x lançada!`);
+                successMessage = `Compra parcelada em ${installments}x lançada!`;
             } else {
                 const newId = createTransactionId();
                 transactions.push({
@@ -3769,12 +3771,22 @@
                     recurrenceAnchorDay: repeatsMonthly ? Number(date.slice(8, 10)) : undefined,
                     recurrenceEndMonth: repeatsMonthly && document.getElementById('tx-recurrence-permanent').checked ? undefined : repeatsMonthly ? addMonthsToKey(date.slice(0,7), Math.max(1, Number(document.getElementById('tx-recurrence-count').value)||1)-1) : undefined
                 });
-                showToast(type === 'transfer' ? 'Transferência realizada com sucesso!' : 'Transação registrada com sucesso!');
+                successMessage = type === 'transfer' ? 'Transferência realizada com sucesso!' : 'Transação registrada com sucesso!';
             }
 
-            saveState();
+            // O estado local é gravado de forma síncrona; a sincronização com
+            // o Firebase continua em segundo plano para não atrasar o formulário.
+            try {
+                const sync = saveState();
+                if (sync && typeof sync.then === 'function') {
+                    sync.then(result => {
+                        if (result === null) showToast('Lançamento salvo neste aparelho. A sincronização com a nuvem ainda não está pronta.', 'error');
+                    }).catch(error => console.error('Falha ao sincronizar o lançamento.', error));
+                }
+            } catch (error) { console.error('Falha ao salvar o lançamento.', error); }
             closeModal();
             renderApp();
+            showToast(successMessage);
         }
 
         function deleteTransaction(id) {
