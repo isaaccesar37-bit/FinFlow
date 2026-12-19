@@ -1729,24 +1729,55 @@
             host.innerHTML = orderedBanks.map((bank, index) => `<div data-bank-order-id="${escapeHistoryText(bank.id)}" class="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 transition-all dark:border-slate-700 dark:bg-slate-800/60"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-[11px] font-bold text-slate-500 dark:bg-slate-700 dark:text-slate-300">${index + 1}</span><span class="min-w-0 flex-1"><strong class="block truncate text-xs text-slate-800 dark:text-slate-100">${escapeHistoryText(bank.name)}</strong><span class="block truncate text-[11px] text-slate-500 dark:text-slate-400">${escapeHistoryText(bank.accountType || bank.type || 'Conta')}</span></span><button type="button" onpointerdown="beginBankOrderDrag(event)" aria-label="Arrastar ${escapeHistoryText(bank.name)}" title="Arraste para reordenar" class="bank-order-handle flex h-9 w-9 shrink-0 touch-none items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200 hover:text-brand-600 dark:hover:bg-slate-700 dark:hover:text-brand-300"><i class="ph-bold ph-dots-six-vertical text-lg"></i></button></div>`).join('');
         }
         let bankOrderDrag = null;
+        function animateBankOrderReflow(list, update) {
+            const rows = [...list.querySelectorAll('[data-bank-order-id]')];
+            const before = new Map(rows.map(row => [row, row.getBoundingClientRect().top]));
+            update();
+            rows.forEach(row => {
+                if (row.parentElement !== list) return;
+                const delta = before.get(row) - row.getBoundingClientRect().top;
+                if (Math.abs(delta) < 1) return;
+                row.animate([
+                    { transform: `translate3d(0, ${delta}px, 0)` },
+                    { transform: 'translate3d(0, 0, 0)' }
+                ], { duration: 55, easing: 'cubic-bezier(.2,.8,.2,1)' });
+            });
+        }
         function finishBankOrderDrag(save) {
             if (!bankOrderDrag) return;
-            const { item, list } = bankOrderDrag;
-            item.classList.remove('z-10', 'scale-[1.02]', 'shadow-xl', 'border-brand-500', 'bg-white', 'dark:bg-slate-800');
+            const { item, list, placeholder } = bankOrderDrag;
             document.removeEventListener('pointermove', moveBankOrderDrag);
             document.removeEventListener('pointerup', endBankOrderDrag);
             document.removeEventListener('pointercancel', cancelBankOrderDrag);
+            if (save && placeholder.parentElement === list) {
+                item.removeAttribute('style');
+                item.classList.remove('z-10', 'scale-[1.02]', 'shadow-xl', 'border-brand-500', 'bg-white', 'dark:bg-slate-800');
+                list.replaceChild(item, placeholder);
+            } else {
+                item.remove();
+                renderBankOrderList();
+            }
             const order = [...list.querySelectorAll('[data-bank-order-id]')].map(row => row.dataset.bankOrderId);
             bankOrderDrag = null;
             if (save) applyBankOrder(order, { persist: true });
-            else renderBankOrderList();
         }
         function moveBankOrderDrag(event) {
             if (!bankOrderDrag || event.pointerId !== bankOrderDrag.pointerId) return;
-            const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-bank-order-id]');
-            if (!target || target.parentElement !== bankOrderDrag.list || target === bankOrderDrag.item) return;
-            const rect = target.getBoundingClientRect();
-            bankOrderDrag.list.insertBefore(bankOrderDrag.item, event.clientY < rect.top + rect.height / 2 ? target : target.nextSibling);
+            bankOrderDrag.latestX = event.clientX;
+            bankOrderDrag.latestY = event.clientY;
+            if (bankOrderDrag.moveFrame) return;
+            bankOrderDrag.moveFrame = requestAnimationFrame(() => {
+                if (!bankOrderDrag) return;
+                bankOrderDrag.moveFrame = 0;
+                const dragY = bankOrderDrag.latestY - bankOrderDrag.grabOffsetY - bankOrderDrag.startTop;
+                bankOrderDrag.item.style.transform = `translate3d(0, ${dragY}px, 0)`;
+                const target = document.elementFromPoint(bankOrderDrag.latestX, bankOrderDrag.latestY)?.closest('[data-bank-order-id]');
+                if (!target || target.parentElement !== bankOrderDrag.list || target === bankOrderDrag.item) return;
+                const rect = target.getBoundingClientRect();
+                const reference = bankOrderDrag.latestY < rect.top + rect.height / 2 ? target : target.nextSibling;
+                if (reference === bankOrderDrag.placeholder || bankOrderDrag.placeholder.nextSibling === reference) return;
+                animateBankOrderReflow(bankOrderDrag.list, () => bankOrderDrag.list.insertBefore(bankOrderDrag.placeholder, reference));
+            });
         }
         function endBankOrderDrag(event) { if (bankOrderDrag && event.pointerId === bankOrderDrag.pointerId) finishBankOrderDrag(true); }
         function cancelBankOrderDrag(event) { if (bankOrderDrag && event.pointerId === bankOrderDrag.pointerId) finishBankOrderDrag(false); }
@@ -1756,8 +1787,25 @@
             const list = item?.parentElement;
             if (!item || !list) return;
             event.preventDefault();
-            bankOrderDrag = { item, list, pointerId: event.pointerId };
-            item.classList.add('z-10', 'scale-[1.02]', 'shadow-xl', 'border-brand-500', 'bg-white', 'dark:bg-slate-800');
+            const rect = item.getBoundingClientRect();
+            const placeholder = document.createElement('div');
+            placeholder.setAttribute('aria-hidden', 'true');
+            placeholder.className = 'rounded-xl border-2 border-dashed border-brand-500/70 bg-brand-500/10';
+            placeholder.style.height = `${rect.height}px`;
+            list.replaceChild(placeholder, item);
+            document.body.appendChild(item);
+            item.style.position = 'fixed';
+            item.style.left = `${rect.left}px`;
+            item.style.top = `${rect.top}px`;
+            item.style.width = `${rect.width}px`;
+            item.style.margin = '0';
+            item.style.zIndex = '2147483647';
+            item.style.pointerEvents = 'none';
+            item.style.transform = 'translate3d(0, 0, 0)';
+            item.style.boxShadow = '0 2px 6px rgba(0,0,0,.16)';
+            item.style.borderColor = 'rgb(99 102 241)';
+            item.style.backgroundColor = getComputedStyle(item).backgroundColor;
+            bankOrderDrag = { item, list, placeholder, pointerId: event.pointerId, grabOffsetY: event.clientY - rect.top, startTop: rect.top };
             document.addEventListener('pointermove', moveBankOrderDrag);
             document.addEventListener('pointerup', endBankOrderDrag);
             document.addEventListener('pointercancel', cancelBankOrderDrag);
