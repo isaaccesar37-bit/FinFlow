@@ -1751,7 +1751,10 @@
                     .filter(tx => getCardBillingMonth(tx, bank) === month && !(isRecurringCardCharge(tx, recurringDescriptions) && tx.date > TODAY_STR))
                     .reduce((sum, tx) => sum + (tx.type === 'income' ? -Number(tx.amount || 0) : Number(tx.amount || 0)), 0);
                 const invoiceAmount = Math.max(0, effectivePurchases + (Number(bank.cardInvoiceAdjustments?.[month]) || 0));
-                return used + Math.max(0, invoiceAmount - getCardPaidAmount(bank, month));
+                // Open-cycle purchases continue to reserve the credit limit.
+                // Only payments against a closed statement release the limit.
+                const paidAmount = isCardInvoiceClosed(bank, month) ? getCardPaidAmount(bank, month) : 0;
+                return used + Math.max(0, invoiceAmount - paidAmount);
             }, 0);
         }
 
