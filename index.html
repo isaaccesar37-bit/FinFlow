@@ -982,6 +982,7 @@
                     <div>
                         <h3 class="text-base font-bold text-slate-900 dark:text-white">Configurações</h3>
                         <p class="text-xs text-slate-500 dark:text-slate-400">Gerencie backups, dados, categorias e histórico</p>
+                        <p id="connected-account-email" class="mt-1 max-w-[min(65vw,24rem)] truncate text-[11px] font-medium text-brand-600 dark:text-brand-300" aria-label="E-mail conectado"></p>
                     </div>
                 </div>
                 <button onclick="closeSettingsModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
@@ -997,7 +998,7 @@
                     <button type="button" onclick="showSettingsTab('history')" data-settings-tab="history" class="settings-tab min-w-0 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Histórico</button>
                 </div>
                 <section id="settings-tab-backup" class="settings-panel space-y-4">
-                <div class="rounded-2xl border border-indigo-200/70 bg-indigo-50/70 p-4 dark:border-indigo-500/20 dark:bg-indigo-500/5">
+                <div id="device-unlock-settings" class="hidden rounded-2xl border border-indigo-200/70 bg-indigo-50/70 p-4 dark:border-indigo-500/20 dark:bg-indigo-500/5">
                     <div class="flex items-start gap-3">
                         <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300"><i class="ph-bold ph-fingerprint text-lg"></i></div>
                         <div class="min-w-0 flex-1">
@@ -1185,10 +1186,24 @@
             { id: 'tx_8', desc: 'Posto Leste Oeste', amount: 285.37, type: 'expense', paymentMethod: 'account', category: 'Transporte', bankId: 'b_mp', date: '2026-12-15' }
         ];
 
+        window.isFinflowStarterData = data => {
+            if (!Array.isArray(data?.banks) || !Array.isArray(data?.transactions) || data.banks.length !== DEFAULT_BANKS.length || data.transactions.length !== DEFAULT_TRANSACTIONS.length) return false;
+            const equalFields = (actual, expected, fields) => fields.every(key => JSON.stringify(actual?.[key] ?? null) === JSON.stringify(expected?.[key] ?? null));
+            const bankFields = ['id', 'name', 'type', 'initialBalance', 'color', 'hasCreditCard', 'creditLimit', 'dueDay', 'vaults'];
+            const transactionFields = ['id', 'desc', 'amount', 'type', 'paymentMethod', 'category', 'bankId', 'date'];
+            return DEFAULT_BANKS.every(expected => {
+                const actual = data.banks.find(item => item.id === expected.id);
+                return actual && equalFields(actual, expected, bankFields);
+            }) && DEFAULT_TRANSACTIONS.every(expected => {
+                const actual = data.transactions.find(item => item.id === expected.id);
+                return actual && equalFields(actual, expected, transactionFields);
+            });
+        };
+
         const LOCAL_TODAY = new Date();
         const TODAY_STR = `${LOCAL_TODAY.getFullYear()}-${String(LOCAL_TODAY.getMonth() + 1).padStart(2, '0')}-${String(LOCAL_TODAY.getDate()).padStart(2, '0')}`;
-        let banks = JSON.parse(localStorage.getItem('finflow_banks_v6')) || DEFAULT_BANKS;
-        let transactions = JSON.parse(localStorage.getItem('finflow_tx_v6')) || DEFAULT_TRANSACTIONS;
+        let banks = JSON.parse(localStorage.getItem('finflow_banks_v6')) || [];
+        let transactions = JSON.parse(localStorage.getItem('finflow_tx_v6')) || [];
         let monthlyBudget = parseFloat(localStorage.getItem('finflow_budget_v6')) || 4500;
         let includeVaultsInTotal = localStorage.getItem('finflow_include_vaults_v6') === 'true';
         // Amounts that support privacy toggles always start hidden on a fresh app open.

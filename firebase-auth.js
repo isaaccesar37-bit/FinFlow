@@ -173,6 +173,9 @@ window.recoverFinflowWithPassword = async () => {
 
 window.updateFinflowDeviceUnlockUi = () => {
   const user = auth.currentUser;
+  const settings = document.getElementById('device-unlock-settings');
+  const supportsHandheld = navigator.maxTouchPoints > 0 && (window.matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent));
+  settings?.classList.toggle('hidden', !supportsHandheld);
   const record = user ? readDeviceUnlock(user.uid) : null;
   const enabled = !!record?.enabled;
   const status = document.getElementById('device-unlock-status');
@@ -234,8 +237,13 @@ async function loadUserData(user) {
   activeUid = user.uid;
   cloudReady = false;
   screen.classList.add('hidden'); screen.classList.remove('flex');
-  loading.classList.add('hidden'); loading.classList.remove('flex');
+  loading.classList.remove('hidden'); loading.classList.add('flex');
+  document.getElementById('app-loading-message').textContent = 'Carregando os dados da sua conta…';
   localSnapshot = currentLocalData();
+  if (window.isFinflowStarterData?.(localSnapshot)) {
+    localSnapshot = { ...localSnapshot, banks: [], transactions: [] };
+    applyData(localSnapshot);
+  }
   window.renderApp();
   try {
     const ref = doc(db, 'users', user.uid);
@@ -246,6 +254,11 @@ async function loadUserData(user) {
       const mergedCategories = window.mergeFinflowCategories?.(data.categories || null) || data.categories || null;
       remoteCategoriesNeedMigration = JSON.stringify(data.categories || null) !== JSON.stringify(mergedCategories);
       cloudSnapshot = { banks: data.banks || [], transactions: data.transactions || [], monthlyBudget: data.monthlyBudget || 0, includeVaultsInTotal: !!data.includeVaultsInTotal, categories: mergedCategories };
+      if (window.isFinflowStarterData?.(cloudSnapshot)) {
+        cloudSnapshot = { ...cloudSnapshot, banks: [], transactions: [] };
+        applyData(cloudSnapshot);
+        await withTimeout(setDoc(ref, { ...cloudSnapshot, updatedAt: serverTimestamp() }, { merge: true }));
+      }
       if (!localSnapshot || !localSnapshot.banks?.length && !localSnapshot.transactions?.length) {
         applyData(cloudSnapshot);
       } else if (JSON.stringify(localSnapshot) === JSON.stringify(cloudSnapshot)) {
@@ -264,6 +277,7 @@ async function loadUserData(user) {
       if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid) return;
     }
     cloudReady = true;
+    loading.classList.add('hidden'); loading.classList.remove('flex');
     subscribeToCloudChanges(user, generation);
     subscribeToFinflowHistory(user, generation);
     if (remoteCategoriesNeedMigration && JSON.stringify(currentLocalData().categories || null) === JSON.stringify(cloudSnapshot?.categories || null)) {
@@ -273,6 +287,7 @@ async function loadUserData(user) {
   } catch (err) {
     if (generation !== loadGeneration) return;
     console.error(err);
+    loading.classList.add('hidden'); loading.classList.remove('flex');
     window.showFinflowConflicts?.(localSnapshot, null, 'Sem conexão com a nuvem. O app está usando os últimos dados salvos neste dispositivo.');
   }
 }
@@ -539,6 +554,8 @@ if (!firebaseConfigured) {
 }
 else onAuthStateChanged(auth, user => {
   document.querySelectorAll('.sign-out-button').forEach(button => button.classList.toggle('hidden', !user));
+  const connectedEmail = document.getElementById('connected-account-email');
+  if (connectedEmail) connectedEmail.textContent = user?.email ? `Conta conectada: ${user.email}` : '';
   if (!user) {
     loadGeneration++;
     unsubscribeCloud?.(); unsubscribeCloud = null;
