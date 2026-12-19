@@ -94,9 +94,6 @@ function showDeviceLock(user) {
   lockScreen.classList.remove('hidden'); lockScreen.classList.add('flex');
   document.getElementById('device-lock-error')?.classList.add('hidden');
   document.getElementById('device-unlock-button')?.focus();
-  setTimeout(() => {
-    if (auth.currentUser?.uid === user.uid && !lockScreen.classList.contains('hidden')) window.unlockFinflowWithDevice?.();
-  }, 0);
 }
 
 function closeDeviceLock() {

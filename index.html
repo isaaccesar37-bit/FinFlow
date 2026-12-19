@@ -523,6 +523,8 @@
 
             <form id="transaction-form" onsubmit="saveTransaction(event)" class="space-y-4">
                 <input type="hidden" id="tx-id">
+                <input type="hidden" id="tx-bank-snapshot">
+                <input type="hidden" id="tx-to-bank-snapshot">
 
                 <!-- Type Switcher -->
                 <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
@@ -2348,6 +2350,8 @@
                     </div>
                 `;
 
+                const accessBankButton = `<button type="button" onclick="event.stopPropagation(); openBankActivityModal('${bank.id}')" class="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-brand-300 hover:text-brand-600 dark:hover:text-brand-300 transition-colors"><i class="ph-bold ph-bank text-sm"></i><span>Acessar Banco</span></button>`;
+
                 const creditCardSection = bank.hasCreditCard ? `
                     <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-2">
                         <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1">
@@ -2371,8 +2375,9 @@
                                 <span class="font-semibold text-amber-600 dark:text-amber-400">${formatCurrency(nextInvoiceAmount)}</span>
                             </button>
                         </div>
-                        <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center justify-between gap-2" onclick="event.stopPropagation()">
                             <span class="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[10px] font-semibold ${invoiceClosed ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'}"><span class="h-1.5 w-1.5 rounded-full ${invoiceClosed ? 'bg-amber-500' : 'bg-emerald-500'}"></span>Fatura ${invoiceClosed ? 'fechada' : 'aberta'}</span>
+                            ${accessBankButton}
                         </div>
                     </div>
                 ` : '';
@@ -2412,11 +2417,7 @@
                         </div>
                         ${vaultsSection}
                         ${creditCardSection}
-                        <div class="mt-3 flex justify-end" onclick="event.stopPropagation()">
-                            <button type="button" onclick="openBankActivityModal('${bank.id}')" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-brand-300 hover:text-brand-600 dark:hover:text-brand-300 transition-colors">
-                                <i class="ph-bold ph-bank"></i> Acessar Banco
-                            </button>
-                        </div>
+                        ${!bank.hasCreditCard ? `<div class="mt-3 flex justify-end" onclick="event.stopPropagation()">${accessBankButton}</div>` : ''}
                     </div>
                 `;
             }).join('');
@@ -2569,10 +2570,11 @@
                 const catList = CATEGORIES[tx.type] || CATEGORIES.expense;
                 const category = tx.category || '';
                 const catObj = catList.find(c => c.id === category.split(' · ')[0]) || { icon: 'ph-tag', color: '#64748b' };
-                const transactionBank = banks.find(b => b.id === tx.bankId);
-                const bankObj = transactionBank || { name: 'Conta', color: '#64748b' };
-                const isCreditPending = isCredit && transactionBank && !isCardInvoiceClosed(transactionBank, getCardBillingMonth(tx, transactionBank));
-                const toBankObj = isTransfer ? (banks.find(b => b.id === tx.toBankId) || { name: 'Destino', color: '#0ea5e9' }) : null;
+                const activeTransactionBank = banks.find(b => b.id === tx.bankId);
+                const transactionBank = activeTransactionBank || tx.bankSnapshot;
+                const bankObj = transactionBank || { name: 'Conta removida', color: '#64748b' };
+                const isCreditPending = isCredit && activeTransactionBank && !isCardInvoiceClosed(activeTransactionBank, getCardBillingMonth(tx, activeTransactionBank));
+                const toBankObj = isTransfer ? (banks.find(b => b.id === tx.toBankId) || tx.toBankSnapshot || { name: 'Destino removido', color: '#0ea5e9' }) : null;
 
                 const bankTrailHtml = isTransfer
                     ? `<span class="inline-flex max-w-full items-center gap-1 font-medium break-words" style="color: ${bankObj.color}">
@@ -2865,15 +2867,21 @@
             const toBankSelect = document.getElementById('tx-to-bank');
             const type = document.querySelector('input[name="tx-type"]:checked')?.value;
             const method = document.querySelector('input[name="tx-method"]:checked')?.value;
+            const readSnapshot = id => { try { return JSON.parse(document.getElementById(id)?.value || 'null'); } catch { return null; } };
+            const bankSnapshot = readSnapshot('tx-bank-snapshot');
+            const toBankSnapshot = readSnapshot('tx-to-bank-snapshot');
             const eligibleBanks = type === 'expense' && method === 'credit' ? banks.filter(bank => bank.hasCreditCard) : banks;
-            const optionsHtml = eligibleBanks.length ? eligibleBanks.map(b => `<option value="${b.id}">${b.name}</option>`).join('') : '<option value="">Nenhuma conta com cartão</option>';
+            const archivedBank = bankSnapshot?.id === selectedBankId && (type !== 'expense' || method !== 'credit' || bankSnapshot.hasCreditCard) && !eligibleBanks.some(bank => bank.id === selectedBankId) ? [bankSnapshot] : [];
+            const eligibleOptions = [...eligibleBanks, ...archivedBank];
+            const optionsHtml = eligibleOptions.length ? eligibleOptions.map(b => `<option value="${b.id}">${b.name}${archivedBank.includes(b) ? ' (Removido)' : ''}</option>`).join('') : '<option value="">Nenhuma conta com cartão</option>';
             bankSelect.innerHTML = optionsHtml;
-            toBankSelect.innerHTML = banks.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+            const archivedToBank = toBankSnapshot?.id === selectedToBankId && !banks.some(bank => bank.id === selectedToBankId) ? [toBankSnapshot] : [];
+            toBankSelect.innerHTML = [...banks, ...archivedToBank].map(b => `<option value="${b.id}">${b.name}${archivedToBank.includes(b) ? ' (Removido)' : ''}</option>`).join('');
 
-            if (selectedBankId && eligibleBanks.some(b => b.id === selectedBankId)) {
+            if (selectedBankId && eligibleOptions.some(b => b.id === selectedBankId)) {
                 bankSelect.value = selectedBankId;
             }
-            if (selectedToBankId && banks.some(b => b.id === selectedToBankId)) {
+            if (selectedToBankId && [...banks, ...archivedToBank].some(b => b.id === selectedToBankId)) {
                 toBankSelect.value = selectedToBankId;
             } else if (banks.length > 1) {
                 const secondBank = banks.find(b => b.id !== bankSelect.value);
@@ -3154,6 +3162,8 @@
                 if (!tx) return;
                 document.getElementById('modal-title').textContent = 'Editar Transação';
                 document.getElementById('tx-id').value = tx.id;
+                document.getElementById('tx-bank-snapshot').value = tx.bankSnapshot ? JSON.stringify(tx.bankSnapshot) : '';
+                document.getElementById('tx-to-bank-snapshot').value = tx.toBankSnapshot ? JSON.stringify(tx.toBankSnapshot) : '';
                 document.querySelector(`input[name="tx-type"][value="${tx.type}"]`).checked = true;
                 onTxTypeChange();
                 document.querySelector(`input[name="tx-stability"][value="${tx.isFixed === true ? 'fixed' : 'variable'}"]`).checked = true;
@@ -3413,7 +3423,9 @@
 
             if (isNaN(amount) || amount <= 0) return;
 
-            if (type === 'expense' && paymentMethod === 'credit' && !banks.find(bank => bank.id === bankId)?.hasCreditCard) {
+            const activeSelectedBank = banks.find(bank => bank.id === bankId);
+            const retainedDeletedCard = existingForEdit?.bankSnapshot?.id === bankId && existingForEdit.bankSnapshot.hasCreditCard;
+            if (type === 'expense' && paymentMethod === 'credit' && !activeSelectedBank?.hasCreditCard && !retainedDeletedCard) {
                 showToast('Selecione uma conta com cartão de crédito cadastrado.', 'error'); return;
             }
 
@@ -3435,7 +3447,13 @@
                         scopeModal.classList.remove('hidden'); scopeModal.classList.add('flex');
                         return;
                     }
-                    const changes = { type, paymentMethod, isFixed, desc, amount, date, category, bankId, toBankId };
+                    const bankSnapshot = !activeSelectedBank && previous.bankSnapshot?.id === bankId ? previous.bankSnapshot : undefined;
+                    const toBankSnapshot = !banks.some(bank => bank.id === toBankId) && previous.toBankSnapshot?.id === toBankId ? previous.toBankSnapshot : undefined;
+                    const changes = { type, paymentMethod, isFixed, desc, amount, date, category, bankId, toBankId, bankSnapshot, toBankSnapshot };
+                    if (paymentMethod === 'credit') {
+                        if (bankSnapshot) changes.invoiceMonth = getCardBillingMonth({ date }, bankSnapshot);
+                        else if (previous.bankSnapshot) changes.invoiceMonth = undefined;
+                    }
                     if (recurrenceEditScope) {
                         applyRecurringFixedEdit(previous, changes, recurrenceEditScope, repeatsMonthly);
                     } else {
@@ -3444,7 +3462,7 @@
                         const samePaidCardCharge = previous.paymentMethod === 'credit' && paymentMethod === 'credit' && previous.bankId === bankId && previous.date === date && Number(previous.amount) === amount;
                         const preserveEffectiveStatus = previous.status === 'completed' && date <= TODAY_STR;
                         const status = type === 'expense' && paymentMethod === 'credit'
-                            ? getCardTransactionStatus(bankId, date, samePaidCardCharge)
+                            ? (activeSelectedBank ? getCardTransactionStatus(bankId, date, samePaidCardCharge) : (preserveEffectiveStatus ? 'completed' : previous.status || 'pending'))
                             : preserveEffectiveStatus ? 'completed' : getAccountTransactionStatus(type, isFixed, date);
                         transactions[idx] = {
                             ...previous, ...changes, status,
@@ -3784,7 +3802,28 @@
                 showToast('Você precisa manter pelo menos uma conta ativa.', 'error');
                 return;
             }
-            if (!window.confirm('Excluir ' + bankToDelete.name + '? Os lançamentos associados serão mantidos, mas ficarão sem esta conta.')) return;
+            if (!window.confirm('Excluir ' + bankToDelete.name + '? Os lançamentos serão mantidos no histórico com a identificação desta instituição.')) return;
+            const bankSnapshot = {
+                id: bankToDelete.id,
+                name: bankToDelete.name,
+                type: bankToDelete.type,
+                color: bankToDelete.color,
+                logoIspb: bankToDelete.logoIspb,
+                cardBrand: bankToDelete.cardBrand,
+                hasCreditCard: !!bankToDelete.hasCreditCard,
+                dueDay: bankToDelete.dueDay,
+                closingDay: bankToDelete.closingDay
+            };
+            transactions = transactions.map(tx => {
+                if (tx.bankId !== bankId && tx.toBankId !== bankId) return tx;
+                const updated = { ...tx };
+                if (tx.bankId === bankId) {
+                    updated.bankSnapshot = tx.bankSnapshot || bankSnapshot;
+                    if (tx.paymentMethod === 'credit' && !tx.invoiceMonth) updated.invoiceMonth = getCardBillingMonth(tx, bankToDelete);
+                }
+                if (tx.toBankId === bankId) updated.toBankSnapshot = tx.toBankSnapshot || bankSnapshot;
+                return updated;
+            });
             banks = banks.filter(b => b.id !== bankId);
             saveState();
             renderApp();
