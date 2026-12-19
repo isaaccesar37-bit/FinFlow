@@ -1699,7 +1699,7 @@
         }
 
         function getBanksInDisplayOrder() {
-            const defaults = [...banks].sort((a, b) => getBankCurrentBalance(b) - getBankCurrentBalance(a) || a.name.localeCompare(b.name, 'pt-BR'));
+            const defaults = [...banks];
             if (!bankOrder.length) return defaults;
             const byId = new Map(banks.map(bank => [String(bank.id), bank]));
             const ordered = bankOrder.filter(id => byId.has(id)).map(id => byId.get(id));
