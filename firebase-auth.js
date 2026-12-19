@@ -5,7 +5,8 @@ import { collection, doc, getDocFromServer, getDocs, onSnapshot, setDoc, serverT
 let mode = 'login';
 let activeUid = null;
 let cloudReady = false;
-let writeTimer;
+let cloudWriteQueue = Promise.resolve();
+let pendingCloudWrites = 0;
 let localSnapshot = null;
 let cloudSnapshot = null;
 let unsubscribeCloud = null;
@@ -508,7 +509,28 @@ else onAuthStateChanged(auth, user => {
 
 window.persistFinflowState = data => {
   localSnapshot = { ...currentLocalData(), ...data };
-  if(!firebaseConfigured||!activeUid||!cloudReady) return;
-  clearTimeout(writeTimer);
-  writeTimer=setTimeout(()=>setDoc(doc(db,'users',activeUid),{...data,updatedAt:serverTimestamp()},{merge:true}).then(()=>{cloudSnapshot={...currentLocalData(),...data};window._finflowConflict=null;window.refreshFinflowConflicts?.();}).catch(err=>{console.error(err); window.showToast('Falha ao sincronizar com a nuvem.','error');}),500);
+  if (!firebaseConfigured || !activeUid || !cloudReady) return Promise.resolve(false);
+  const uid = activeUid;
+  pendingCloudWrites++;
+  const write = cloudWriteQueue.catch(() => {}).then(() => setDoc(doc(db, 'users', uid), { ...data, updatedAt: serverTimestamp() }, { merge: true }));
+  cloudWriteQueue = write;
+  return write.then(() => {
+    if (activeUid === uid) {
+      cloudSnapshot = { ...currentLocalData(), ...data };
+      window._finflowConflict = null;
+      window.refreshFinflowConflicts?.();
+    }
+    return true;
+  }).catch(err => {
+    console.error('Falha ao salvar os lançamentos na nuvem.', err);
+    window.showToast('Lançamento salvo neste aparelho, mas ainda não foi sincronizado. Verifique a conexão antes de atualizar.', 'error');
+    return false;
+  }).finally(() => { pendingCloudWrites = Math.max(0, pendingCloudWrites - 1); });
 };
+
+window.addEventListener('beforeunload', event => {
+  if (pendingCloudWrites > 0) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+});
