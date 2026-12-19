@@ -648,6 +648,21 @@
         </div>
     </div>
 
+    <div id="fixed-expense-edit-modal" class="fixed inset-0 z-[76] hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-5">
+        <div class="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-2xl">
+            <div class="flex items-start justify-between gap-4">
+                <div><h3 class="text-lg font-bold text-slate-900 dark:text-white">Aplicar alteração da recorrência</h3><p id="fixed-expense-edit-description" class="mt-1 text-sm text-slate-500 dark:text-slate-400"></p></div>
+                <button type="button" onclick="closeFixedExpenseEditModal()" aria-label="Fechar" class="shrink-0 p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x text-lg"></i></button>
+            </div>
+            <div class="mt-5 grid gap-2">
+                <button type="button" onclick="confirmFixedExpenseEdit('all')" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-3 text-left text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">Alterar todas as ocorrências</button>
+                <button type="button" onclick="confirmFixedExpenseEdit('one')" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-3 text-left text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">Alterar somente esta ocorrência</button>
+                <button type="button" onclick="confirmFixedExpenseEdit('from')" class="w-full rounded-xl border border-brand-200 dark:border-brand-500/30 px-4 py-3 text-left text-sm font-semibold text-brand-700 dark:text-brand-300 hover:bg-brand-50 dark:hover:bg-brand-500/10">Alterar esta e as próximas</button>
+            </div>
+            <button type="button" onclick="closeFixedExpenseEditModal()" class="mt-3 w-full rounded-xl px-4 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800">Cancelar edição</button>
+        </div>
+    </div>
+
     <!-- Modal: Pending entries -->
     <div id="pending-modal" onclick="if(event.target===this) closePendingModal()" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-5">
         <div onclick="event.stopPropagation()" class="w-full max-w-2xl rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-2xl max-h-[88vh] flex flex-col">
@@ -689,6 +704,22 @@
                 <button type="button" onclick="closeSummaryModal()" aria-label="Fechar" class="shrink-0 p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x text-lg"></i></button>
             </div>
             <div id="summary-modal-list" class="overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60 pr-1"></div>
+        </div>
+    </div>
+
+    <div id="bank-activity-modal" onclick="if(event.target===this) closeBankActivityModal()" class="fixed inset-0 z-[48] hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-5">
+        <div onclick="event.stopPropagation()" class="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-2xl">
+            <input id="bank-activity-bank-id" type="hidden">
+            <div class="mb-4 flex items-start justify-between gap-3">
+                <div class="min-w-0"><h3 id="bank-activity-title" class="truncate text-lg font-bold text-slate-900 dark:text-white">Movimentações do banco</h3><p id="bank-activity-summary" class="mt-1 text-sm text-slate-500 dark:text-slate-400"></p></div>
+                <button type="button" onclick="closeBankActivityModal()" aria-label="Fechar" class="shrink-0 rounded-xl p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x text-lg"></i></button>
+            </div>
+            <div class="mb-3 flex items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-2">
+                <button type="button" onclick="navigateBankActivityMonth(-1)" aria-label="Mês anterior" class="rounded-lg p-2 text-slate-500 hover:bg-white dark:hover:bg-slate-700"><i class="ph-bold ph-caret-left"></i></button>
+                <strong id="bank-activity-month" class="text-sm font-semibold text-slate-800 dark:text-slate-100"></strong>
+                <button type="button" onclick="navigateBankActivityMonth(1)" aria-label="Próximo mês" class="rounded-lg p-2 text-slate-500 hover:bg-white dark:hover:bg-slate-700"><i class="ph-bold ph-caret-right"></i></button>
+            </div>
+            <div id="bank-activity-list" class="min-h-24 flex-1 overflow-y-auto space-y-2 pr-1"></div>
         </div>
     </div>
 
@@ -1491,7 +1522,7 @@
             const snapshot = { banks, transactions, monthlyBudget, includeVaultsInTotal };
             try {
                 const prior = JSON.parse(localStorage.getItem('finflow_last_snapshot_v1') || 'null');
-                if (prior && JSON.stringify(prior) !== JSON.stringify(snapshot)) {
+                if (prior && !sameHistoryValue(prior, snapshot)) {
                     const history = JSON.parse(localStorage.getItem('finflow_history_v1') || '[]');
                     history.unshift({ id: `history_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`, at: new Date().toISOString(), before: prior, after: snapshot, summary: describeSnapshotChange(prior, snapshot) });
                     localStorage.setItem('finflow_history_v1', JSON.stringify(history.slice(0,15)));
@@ -2187,6 +2218,52 @@
             activeCategoryFilter = null;
         }
 
+        let activeBankActivity = null;
+        function openBankActivityModal(bankId) {
+            const bank = banks.find(item => item.id === bankId);
+            if (!bank) return;
+            activeBankActivity = { bankId, month: document.getElementById('month-filter').value || TODAY_STR.slice(0, 7) };
+            document.getElementById('bank-activity-bank-id').value = bankId;
+            renderBankActivity();
+            const modal = document.getElementById('bank-activity-modal');
+            modal.classList.remove('hidden'); modal.classList.add('flex');
+        }
+
+        function closeBankActivityModal() {
+            const modal = document.getElementById('bank-activity-modal');
+            modal.classList.add('hidden'); modal.classList.remove('flex');
+            activeBankActivity = null;
+        }
+
+        function navigateBankActivityMonth(direction) {
+            if (!activeBankActivity) return;
+            activeBankActivity.month = addMonthsToKey(activeBankActivity.month, direction);
+            renderBankActivity();
+        }
+
+        function renderBankActivity() {
+            if (!activeBankActivity) return;
+            const bank = banks.find(item => item.id === activeBankActivity.bankId);
+            if (!bank) return closeBankActivityModal();
+            const month = activeBankActivity.month;
+            const monthTransactions = transactions.filter(tx => {
+                if (tx.isCardInvoiceSummary) return false;
+                if (tx.paymentMethod === 'credit') {
+                    return tx.bankId === bank.id && getCardBillingMonth(tx, bank) === month;
+                }
+                return (tx.bankId === bank.id || tx.toBankId === bank.id) && String(tx.date || '').startsWith(month);
+            });
+            const visibleTransactions = monthTransactions
+                .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id).localeCompare(String(a.id)));
+            const accountIncome = visibleTransactions.filter(tx => tx.type === 'income' && (tx.paymentMethod || 'account') === 'account' && tx.bankId === bank.id).reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+            const accountExpense = visibleTransactions.filter(tx => tx.type === 'expense' && (tx.paymentMethod || 'account') === 'account' && tx.bankId === bank.id).reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+            const cardExpense = visibleTransactions.filter(tx => tx.type === 'expense' && tx.paymentMethod === 'credit').reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+            document.getElementById('bank-activity-title').textContent = `Movimentações • ${bank.name}`;
+            document.getElementById('bank-activity-month').textContent = formatInvoiceMonth(month);
+            document.getElementById('bank-activity-summary').innerHTML = `${visibleTransactions.length} movimentaç${visibleTransactions.length === 1 ? 'ão' : 'ões'} · Conta: <span class="font-semibold text-emerald-600">+${formatCurrency(accountIncome)}</span> / <span class="font-semibold text-rose-500">-${formatCurrency(accountExpense)}</span> · Cartão: <span class="font-semibold text-purple-600">${formatCurrency(cardExpense)}</span>`;
+            renderTransactionsList(visibleTransactions, 'bank-activity-list');
+        }
+
         function renderBanks() {
             const grid = document.getElementById('banks-grid');
 
@@ -2311,6 +2388,11 @@
                         </div>
                         ${vaultsSection}
                         ${creditCardSection}
+                        <div class="mt-3 flex justify-end" onclick="event.stopPropagation()">
+                            <button type="button" onclick="openBankActivityModal('${bank.id}')" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-brand-300 hover:text-brand-600 dark:hover:text-brand-300 transition-colors">
+                                <i class="ph-bold ph-bank"></i> Acessar Banco
+                            </button>
+                        </div>
                     </div>
                 `;
             }).join('');
@@ -2392,6 +2474,7 @@
             renderChart(filtered);
             if (activeCategoryFilter) updateCategoryTransactionsModal();
             else if (activeSummaryType) updateIncomeExpenseModal();
+            if (activeBankActivity && !document.getElementById('bank-activity-modal')?.classList.contains('hidden')) renderBankActivity();
         }
 
         // --- Render Savings & Monthly Budget ---
@@ -2460,7 +2543,8 @@
                 const isFuture = tx.date > TODAY_STR;
                 const canCompleteHere = containerId === 'summary-modal-list' && !isTransfer && tx.status !== 'completed' && (tx.status === 'pending' || isFuture) && !(tx.type === 'expense' && isCredit);
                 const catList = CATEGORIES[tx.type] || CATEGORIES.expense;
-                const catObj = catList.find(c => c.id === tx.category.split(' · ')[0]) || { icon: 'ph-tag', color: '#64748b' };
+                const category = tx.category || '';
+                const catObj = catList.find(c => c.id === category.split(' · ')[0]) || { icon: 'ph-tag', color: '#64748b' };
                 const transactionBank = banks.find(b => b.id === tx.bankId);
                 const bankObj = transactionBank || { name: 'Conta', color: '#64748b' };
                 const isCreditPending = isCredit && transactionBank && !isCardInvoiceClosed(transactionBank, getCardBillingMonth(tx, transactionBank));
@@ -2481,7 +2565,7 @@
                            ${bankObj.name}
                        </span>
                        <span>•</span>
-                       <span>${tx.category}</span>`;
+                       <span>${category}</span>`;
 
                 const amountClass = isTransfer
                     ? 'text-sky-600 dark:text-sky-400'
@@ -2502,6 +2586,7 @@
                                     <p class="min-w-0 max-w-full break-words whitespace-normal text-sm font-semibold text-slate-900 dark:text-white">${tx.desc}</p>
                                     ${isTransfer ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300">Transferência</span>' : ''}
                                     ${isCredit ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300">Crédito</span>' : ''}
+                                    ${containerId === 'bank-activity-list' && !isCredit && !isTransfer ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Conta</span>' : ''}
                                     ${isCreditPending ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300">Pendente</span>' : ''}
                                     ${tx.type !== 'transfer' && typeof tx.isFixed === 'boolean' ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${tx.isFixed ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">${tx.isFixed ? 'Fixa' : 'Variável'}</span>` : ''}
                                     ${isFuture ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300">Futuro</span>' : ''}
@@ -3094,7 +3179,7 @@
         }
 
         function isRecurringFixedExpense(tx) {
-            return (tx?.type === 'expense' || tx?.type === 'income') && tx.isFixed === true && !(Number(tx.installments) > 1);
+            return (tx?.type === 'expense' || tx?.type === 'income') && tx.isFixed === true && tx.recurrenceDisabled !== true && !(Number(tx.installments) > 1);
         }
 
         function ensureFixedExpenseOccurrencesThrough(untilMonth) {
@@ -3167,6 +3252,88 @@
             });
         }
 
+        function closeFixedExpenseEditModal() {
+            const modal = document.getElementById('fixed-expense-edit-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmFixedExpenseEdit(scope) {
+            closeFixedExpenseEditModal();
+            saveTransaction(null, scope);
+        }
+
+        function applyRecurringFixedEdit(previous, changes, scope, repeatsMonthly) {
+            const seriesId = previous.recurrenceId || previous.id;
+            const originalMonth = previous.recurrenceMonth || previous.date.slice(0, 7);
+            const anchorDay = Number(changes.date.slice(8, 10)) || Number(previous.recurrenceAnchorDay) || 1;
+            const rows = transactions.filter(item => item.id === previous.id || item.recurrenceId === seriesId);
+            if (!rows.some(item => item.id === previous.id)) rows.push(previous);
+            const originalStart = rows.map(item => item.recurrenceStartMonth || item.recurrenceMonth || item.date.slice(0, 7)).sort()[0] || originalMonth;
+            const originalEnd = previous.recurrenceEndMonth || rows.find(item => item.recurrenceEndMonth)?.recurrenceEndMonth;
+            const recurring = repeatsMonthly && changes.type !== 'transfer' && changes.isFixed;
+            const updatedRecord = (row, month, id, startMonth, endMonth) => {
+                const date = recurringDateForMonth(anchorDay, month);
+                const preserveCompleted = row.status === 'completed' && date <= TODAY_STR;
+                const status = changes.type === 'expense' && changes.paymentMethod === 'credit'
+                    ? preserveCompleted ? 'completed' : getCardTransactionStatus(changes.bankId, date)
+                    : preserveCompleted ? 'completed' : getAccountTransactionStatus(changes.type, changes.isFixed, date);
+                return {
+                    ...row, ...changes, id: row.id, date, status,
+                    completedAt: status === 'completed' ? (row.completedAt || TODAY_STR) : undefined,
+                    recurrenceId: id,
+                    recurrenceMonth: month,
+                    recurrenceStartMonth: startMonth,
+                    recurrenceAnchorDay: anchorDay,
+                    recurrenceEndMonth: endMonth,
+                    recurrenceSkippedMonths: row.recurrenceSkippedMonths || [],
+                    recurrenceDisabled: false
+                };
+            };
+
+            if (scope === 'one') {
+                const skipped = [...new Set(rows.filter(item => item.id !== previous.id).flatMap(item => item.recurrenceSkippedMonths || []))];
+                if (!skipped.includes(originalMonth)) skipped.push(originalMonth);
+                rows.filter(item => item.id !== previous.id).forEach(item => { item.recurrenceSkippedMonths = skipped; });
+                const position = transactions.findIndex(item => item.id === previous.id);
+                transactions[position] = {
+                    ...previous, ...changes,
+                    status: changes.type === 'expense' && changes.paymentMethod === 'credit'
+                        ? previous.status === 'completed' && changes.date <= TODAY_STR ? 'completed' : getCardTransactionStatus(changes.bankId, changes.date)
+                        : previous.status === 'completed' && changes.date <= TODAY_STR ? 'completed' : getAccountTransactionStatus(changes.type, changes.isFixed, changes.date),
+                    recurrenceId: undefined, recurrenceMonth: undefined, recurrenceStartMonth: undefined,
+                    recurrenceAnchorDay: undefined, recurrenceEndMonth: undefined,
+                    recurrenceDisabled: recurring
+                };
+                return;
+            }
+
+            if (scope === 'all') {
+                transactions = transactions.map(row => {
+                    if (!rows.some(item => item.id === row.id)) return row;
+                    const month = row.recurrenceMonth || row.date.slice(0, 7);
+                    return recurring
+                        ? updatedRecord(row, month, seriesId, originalStart, originalEnd)
+                        : { ...updatedRecord(row, month, undefined, undefined, undefined), recurrenceMonth: undefined, recurrenceStartMonth: undefined, recurrenceAnchorDay: undefined, recurrenceEndMonth: undefined, recurrenceDisabled: changes.isFixed };
+                });
+                return;
+            }
+
+            const earlierRows = rows.filter(row => (row.recurrenceMonth || row.date.slice(0, 7)) < originalMonth);
+            const changedRows = rows.filter(row => (row.recurrenceMonth || row.date.slice(0, 7)) >= originalMonth);
+            const newSeriesId = recurring ? `fixed_${seriesId}_edit_${Date.now()}` : undefined;
+            const endBefore = addMonthsToKey(originalMonth, -1);
+            earlierRows.forEach(row => { row.recurrenceEndMonth = endBefore; });
+            const replacements = new Map(changedRows.map(row => {
+                const month = row.recurrenceMonth || row.date.slice(0, 7);
+                const replacement = recurring
+                    ? updatedRecord(row, month, newSeriesId, originalMonth, originalEnd)
+                    : { ...updatedRecord(row, month, undefined, undefined, undefined), recurrenceMonth: undefined, recurrenceStartMonth: undefined, recurrenceAnchorDay: undefined, recurrenceEndMonth: undefined, recurrenceDisabled: changes.isFixed };
+                return [row.id, replacement];
+            }));
+            transactions = transactions.map(row => replacements.get(row.id) || row);
+        }
+
         let pendingFixedExpenseDeleteId = null;
 
         function closeFixedExpenseDeleteModal() {
@@ -3199,8 +3366,8 @@
             showToast(scope === 'all' ? 'Todas as ocorrências foram excluídas.' : scope === 'month' ? 'Despesa excluída apenas deste mês.' : 'Despesa excluída deste mês em diante.');
         }
 
-        function saveTransaction(e) {
-            e.preventDefault();
+        function saveTransaction(e, recurrenceEditScope = null) {
+            e?.preventDefault?.();
             const id = document.getElementById('tx-id').value;
             const type = document.querySelector('input[name="tx-type"]:checked').value;
             const paymentMethod = (type === 'income' || type === 'transfer') ? 'account' : document.querySelector('input[name="tx-method"]:checked').value;
@@ -3217,7 +3384,8 @@
             const installments = isCustomInstallments
                 ? (parseInt(document.getElementById('tx-custom-installments').value, 10) || 1)
                 : (parseInt(document.getElementById('tx-installments').value, 10) || 1);
-            const repeatsMonthly = type !== 'transfer' && isFixed && !(paymentMethod === 'credit' && installments > 1);
+            const existingForEdit = id ? transactions.find(item => item.id === id) : null;
+            const repeatsMonthly = type !== 'transfer' && isFixed && !(paymentMethod === 'credit' && installments > 1) && existingForEdit?.recurrenceDisabled !== true;
 
             if (isNaN(amount) || amount <= 0) return;
 
@@ -3237,30 +3405,41 @@
                 const idx = transactions.findIndex(t => t.id === id);
                 if (idx !== -1) {
                     const previous = transactions[idx];
-                    const recurrenceId = repeatsMonthly ? (previous.recurrenceId || previous.id) : null;
-                    if (previous.recurrenceId && !repeatsMonthly) truncateFixedExpenseSeriesFrom(previous.recurrenceId, date.slice(0, 7), previous.id);
-                    const samePaidCardCharge = previous.paymentMethod === 'credit' && paymentMethod === 'credit' && previous.bankId === bankId && previous.date === date && Number(previous.amount) === amount;
-                    const preserveEffectiveStatus = previous.status === 'completed' && date <= TODAY_STR;
-                    const status = type === 'expense' && paymentMethod === 'credit'
-                        ? getCardTransactionStatus(bankId, date, samePaidCardCharge)
-                        : preserveEffectiveStatus ? 'completed' : getAccountTransactionStatus(type, isFixed, date);
-                    transactions[idx] = {
-                        ...previous, type, paymentMethod, isFixed, desc, amount, date, category, bankId, toBankId, status,
-                        completedAt: status === 'completed' ? (previous.completedAt || TODAY_STR) : undefined,
-                        recurrenceId: recurrenceId || undefined,
-                        recurrenceMonth: repeatsMonthly ? date.slice(0, 7) : undefined,
-                        recurrenceStartMonth: repeatsMonthly ? (previous.recurrenceStartMonth || date.slice(0, 7)) : undefined,
-                        recurrenceAnchorDay: repeatsMonthly ? (previous.recurrenceAnchorDay || Number(date.slice(8, 10))) : undefined,
-                        recurrenceEndMonth: repeatsMonthly && document.getElementById('tx-recurrence-permanent').checked ? undefined : repeatsMonthly ? addMonthsToKey(date.slice(0,7), Math.max(1, Number(document.getElementById('tx-recurrence-count').value)||1)-1) : undefined
-                    };
-                    if (recurrenceId) {
-                        const seriesEndMonth = transactions[idx].recurrenceEndMonth;
-                        transactions.forEach(item => {
-                            if (item.recurrenceId === recurrenceId) item.recurrenceEndMonth = seriesEndMonth;
-                        });
+                    if (!recurrenceEditScope && isRecurringFixedExpense(previous)) {
+                        document.getElementById('fixed-expense-edit-description').textContent = `${desc} • ${formatDate(previous.date)}`;
+                        const scopeModal = document.getElementById('fixed-expense-edit-modal');
+                        scopeModal.classList.remove('hidden'); scopeModal.classList.add('flex');
+                        return;
+                    }
+                    const changes = { type, paymentMethod, isFixed, desc, amount, date, category, bankId, toBankId };
+                    if (recurrenceEditScope) {
+                        applyRecurringFixedEdit(previous, changes, recurrenceEditScope, repeatsMonthly);
+                    } else {
+                        const recurrenceId = repeatsMonthly ? (previous.recurrenceId || previous.id) : null;
+                        if (previous.recurrenceId && !repeatsMonthly) truncateFixedExpenseSeriesFrom(previous.recurrenceId, date.slice(0, 7), previous.id);
+                        const samePaidCardCharge = previous.paymentMethod === 'credit' && paymentMethod === 'credit' && previous.bankId === bankId && previous.date === date && Number(previous.amount) === amount;
+                        const preserveEffectiveStatus = previous.status === 'completed' && date <= TODAY_STR;
+                        const status = type === 'expense' && paymentMethod === 'credit'
+                            ? getCardTransactionStatus(bankId, date, samePaidCardCharge)
+                            : preserveEffectiveStatus ? 'completed' : getAccountTransactionStatus(type, isFixed, date);
+                        transactions[idx] = {
+                            ...previous, ...changes, status,
+                            completedAt: status === 'completed' ? (previous.completedAt || TODAY_STR) : undefined,
+                            recurrenceId: recurrenceId || undefined,
+                            recurrenceMonth: repeatsMonthly ? date.slice(0, 7) : undefined,
+                            recurrenceStartMonth: repeatsMonthly ? (previous.recurrenceStartMonth || date.slice(0, 7)) : undefined,
+                            recurrenceAnchorDay: repeatsMonthly ? (previous.recurrenceAnchorDay || Number(date.slice(8, 10))) : undefined,
+                            recurrenceEndMonth: repeatsMonthly && document.getElementById('tx-recurrence-permanent').checked ? undefined : repeatsMonthly ? addMonthsToKey(date.slice(0,7), Math.max(1, Number(document.getElementById('tx-recurrence-count').value)||1)-1) : undefined
+                        };
+                        if (recurrenceId) {
+                            const seriesEndMonth = transactions[idx].recurrenceEndMonth;
+                            transactions.forEach(item => {
+                                if (item.recurrenceId === recurrenceId) item.recurrenceEndMonth = seriesEndMonth;
+                            });
+                        }
                     }
                 }
-                showToast('Transação atualizada com sucesso!');
+                showToast(recurrenceEditScope ? 'Recorrência atualizada com sucesso!' : 'Transação atualizada com sucesso!');
             } else if (type === 'expense' && paymentMethod === 'credit' && installments > 1) {
                 const installmentAmount = parseFloat((amount / installments).toFixed(2));
                 const [year, month, day] = date.split('-').map(Number);
@@ -3630,7 +3809,7 @@
                 return `
                     <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
-                            <div>
+                            <div class="min-w-0">
                                 <h4 class="text-sm font-bold text-slate-900 dark:text-white">${v.name}</h4>
                                 <p class="text-base font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">${formatCurrency(v.balance)}</p>
                             </div>
@@ -3651,6 +3830,10 @@
                             </div>
                         ` : ''}
 
+                        <div class="flex items-center gap-2 pt-1">
+                            <input type="text" id="vault-edit-${v.id}" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" aria-label="Novo saldo de ${v.name}" placeholder="Novo saldo (R$)" class="money-input flex-1 min-w-0 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <button type="button" onclick="setVaultBalance('${bank.id}', '${v.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white">Atualizar valor</button>
+                        </div>
                         <div class="flex items-center gap-2 pt-1">
                             <input type="text" id="vault-move-${v.id}" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" placeholder="Valor (R$)" class="money-input flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
                             <button type="button" onclick="adjustVaultBalance('${bank.id}', '${v.id}', 'deposit')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors">
@@ -3698,6 +3881,25 @@
             renderApp();
             openVaultModal(bankId);
             showToast(`Reserva "${name}" criada!`);
+        }
+
+        function setVaultBalance(bankId, vaultId) {
+            const bank = banks.find(item => item.id === bankId);
+            const vault = bank?.vaults?.find(item => item.id === vaultId);
+            const input = document.getElementById(`vault-edit-${vaultId}`);
+            if (!bank || !vault || !input) return;
+            const newBalance = parseMoneyInput(input.value);
+            if (!Number.isFinite(newBalance) || newBalance < 0) {
+                showToast('Informe um saldo válido, igual ou maior que zero.', 'error');
+                return;
+            }
+            const oldBalance = Number(vault.balance) || 0;
+            vault.balance = Number(newBalance.toFixed(2));
+            bank.initialBalance = Number(((Number(bank.initialBalance) || 0) + oldBalance - vault.balance).toFixed(2));
+            saveState();
+            renderApp();
+            openVaultModal(bankId);
+            showToast(`Saldo de "${vault.name}" atualizado.`);
         }
 
         function adjustVaultBalance(bankId, vaultId, action) {
@@ -3807,15 +4009,38 @@
             if (tab === 'history') renderSettingsHistory();
         }
         function escapeHistoryText(value) { return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]); }
+        function stableHistoryValue(value) {
+            if (Array.isArray(value)) return value.map(stableHistoryValue);
+            if (value && typeof value === 'object') return Object.keys(value).filter(key => value[key] !== undefined).sort().reduce((result, key) => { result[key] = stableHistoryValue(value[key]); return result; }, {});
+            return value;
+        }
+        function sameHistoryValue(a, b) { return JSON.stringify(stableHistoryValue(a)) === JSON.stringify(stableHistoryValue(b)); }
+        function historyEntityContent(item) {
+            if (!item || typeof item !== 'object' || Array.isArray(item)) return item;
+            const ignored = new Set(['id', 'createdAt', 'updatedAt', 'modifiedAt', 'lastModifiedAt']);
+            return Object.keys(item).filter(key => !ignored.has(key)).reduce((result, key) => { result[key] = item[key]; return result; }, {});
+        }
+        function sameHistoryEntity(a, b) { return sameHistoryValue(historyEntityContent(a), historyEntityContent(b)); }
         function historyEntityKey(item, index) { return item?.id != null ? String(item.id) : `${item?.date || ''}|${item?.desc || item?.name || ''}|${item?.amount ?? item?.balance ?? ''}|${index}`; }
         function getHistoryChanges(before, after, key) {
             const oldItems = before?.[key] || [], newItems = after?.[key] || [];
             const oldMap = new Map(oldItems.map((item, i) => [historyEntityKey(item, i), item]));
             const newMap = new Map(newItems.map((item, i) => [historyEntityKey(item, i), item]));
-            return [...new Set([...oldMap.keys(), ...newMap.keys()])].flatMap(id => {
+            const kind = key === 'banks' ? 'bank' : 'transaction', changes = [];
+            for (const id of oldMap.keys()) {
+                if (!newMap.has(id)) continue;
                 const oldItem = oldMap.get(id), newItem = newMap.get(id);
-                return JSON.stringify(oldItem) === JSON.stringify(newItem) ? [] : [{ before: oldItem, after: newItem, kind: key === 'banks' ? 'bank' : 'transaction' }];
-            });
+                if (!sameHistoryEntity(oldItem, newItem)) changes.push({ before: oldItem, after: newItem, kind });
+            }
+            const removed = [...oldMap.keys()].filter(id => !newMap.has(id)).map(id => oldMap.get(id));
+            const added = [...newMap.keys()].filter(id => !oldMap.has(id)).map(id => newMap.get(id));
+            for (let i = removed.length - 1; i >= 0; i--) {
+                const match = added.findIndex(item => sameHistoryEntity(removed[i], item));
+                if (match >= 0) { removed.splice(i, 1); added.splice(match, 1); }
+            }
+            removed.forEach(item => changes.push({ before: item, after: undefined, kind }));
+            added.forEach(item => changes.push({ before: undefined, after: item, kind }));
+            return changes;
         }
         function historyEntityName(item, kind) {
             if (!item) return kind === 'bank' ? 'Conta removida' : 'Lançamento removido';
@@ -3849,11 +4074,34 @@
                 `Data: ${item.date || 'Sem data'}${bank ? ` · ${bank.name}` : ''}`
             ];
         }
+        function historyFieldLabel(key) {
+            const labels = { name: 'Nome', type: 'Tipo de conta', initialBalance: 'Saldo inicial', balance: 'Saldo', hasCreditCard: 'Cartão de crédito', cardBrand: 'Bandeira', creditLimit: 'Limite total', personalCreditLimit: 'Limite pessoal', creditCardLimit: 'Limite do cartão', desc: 'Descrição', description: 'Descrição', amount: 'Valor', date: 'Data', category: 'Categoria', subcategory: 'Subcategoria', paymentMethod: 'Forma de pagamento', bankId: 'Conta', toBankId: 'Conta de destino', isFixed: 'Classificação', status: 'Situação', installments: 'Parcelas', installmentNumber: 'Parcela', recurrenceEndMonth: 'Repetição até', recurrenceAnchorDay: 'Dia da repetição', recurrenceDisabled: 'Repetição automática', vaults: 'Reservas' };
+            return labels[key] || key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/^./, char => char.toUpperCase());
+        }
+        function historyFieldValue(key, value) {
+            if (value === undefined || value === null || value === '') return 'Não informado';
+            if (['initialBalance', 'balance', 'creditLimit', 'personalCreditLimit', 'creditCardLimit', 'amount'].includes(key)) return formatCurrency(Number(value) || 0);
+            if (key === 'recurrenceDisabled') return value ? 'Desativada' : 'Ativada';
+            if (typeof value === 'boolean') return value ? 'Sim' : 'Não';
+            if (key === 'bankId' || key === 'toBankId') return banks.find(bank => String(bank.id) === String(value))?.name || 'Conta removida';
+            if (Array.isArray(value)) return `${value.length} ${key === 'vaults' ? (value.length === 1 ? 'reserva' : 'reservas') : (value.length === 1 ? 'item' : 'itens')}`;
+            if (typeof value === 'object') return `${Object.keys(value).length} detalhes`;
+            return String(value);
+        }
+        function changedHistoryFields(before, after) {
+            if (!before || !after) return [];
+            const ignored = new Set(['id', 'createdAt', 'updatedAt', 'modifiedAt', 'lastModifiedAt']);
+            return [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(key => !ignored.has(key) && !sameHistoryValue(before[key], after[key])).map(key => ({ label: historyFieldLabel(key), before: historyFieldValue(key, before[key]), after: historyFieldValue(key, after[key]) }));
+        }
         function historyChangeDetails(change, index) {
             const kind = change.kind, action = !change.before ? 'adicionado' : !change.after ? 'removido' : 'alterado';
             const title = kind === 'bank' ? `Conta ${({ adicionado: 'adicionada', removido: 'excluída', alterado: 'atualizada' })[action]}` : `Lançamento ${action}`;
             const name = historyEntityName(change.after || change.before, kind);
-            const panel = (label, item, tone) => `<div class="min-w-0 rounded-xl border p-3 ${tone}"><p class="mb-1.5 text-[10px] font-bold uppercase tracking-wide opacity-75">${label}</p><p class="break-words text-xs font-semibold">${escapeHistoryText(item ? historyEntityName(item, kind) : label === 'Antes' ? 'Ainda não existia' : 'Registro removido')}</p><ul class="mt-2 space-y-1 text-[11px] opacity-80">${(item ? historyEntityDetails(item, kind) : [label === 'Antes' ? 'Criado nesta alteração' : 'Removido nesta alteração']).map(line => `<li class="break-words">${escapeHistoryText(line)}</li>`).join('')}</ul></div>`;
+            const fieldChanges = changedHistoryFields(change.before, change.after);
+            const panel = (label, item, tone) => {
+                const lines = action === 'alterado' ? fieldChanges.map(change => `${change.label}: ${label === 'Antes' ? change.before : change.after}`) : item ? historyEntityDetails(item, kind) : [label === 'Antes' ? 'Criado nesta alteração' : 'Removido nesta alteração'];
+                return `<div class="min-w-0 rounded-xl border p-3 ${tone}"><p class="mb-1.5 text-[10px] font-bold uppercase tracking-wide opacity-75">${label}</p><p class="break-words text-xs font-semibold">${escapeHistoryText(item ? historyEntityName(item, kind) : label === 'Antes' ? 'Ainda não existia' : 'Registro removido')}</p><ul class="mt-2 space-y-1 text-[11px] opacity-80">${lines.map(line => `<li class="break-words">${escapeHistoryText(line)}</li>`).join('')}</ul></div>`;
+            };
             const restore = kind === 'transaction' && change.after && canRestoreHistoryTransaction(change.after.id)
                 ? `<button type="button" onclick="restoreHistoryTransaction(decodeURIComponent('${encodeURIComponent(String(change.after.id))}'))" class="mt-3 rounded-lg border border-amber-300 px-3 py-2 text-[11px] font-semibold text-amber-700 hover:bg-amber-50 dark:border-amber-500/40 dark:text-amber-300 dark:hover:bg-amber-500/10">Recuperar lançamento nas despesas</button>`
                 : '';
@@ -3885,7 +4133,11 @@
             const host = document.getElementById('settings-history-list'); if (!host) return;
             const history = JSON.parse(localStorage.getItem('finflow_history_v1') || '[]');
             if (!history.length) { host.innerHTML = '<p class="py-6 text-center text-xs text-slate-500">Nenhuma movimentação registrada ainda.</p>'; return; }
-            host.innerHTML = history.map((entry, index) => {
+            host.innerHTML = history.map((entry, index) => ({ entry, index })).filter(({ entry, index }) => {
+                const after = entry.after || (index > 0 ? history[index - 1].before : current);
+                const changes = [...getHistoryChanges(entry.before, after, 'banks'), ...getHistoryChanges(entry.before, after, 'transactions')];
+                return changes.length || !sameHistoryValue(entry.before?.monthlyBudget ?? 0, after?.monthlyBudget ?? 0) || !sameHistoryValue(!!entry.before?.includeVaultsInTotal, !!after?.includeVaultsInTotal);
+            }).map(({ entry, index }) => {
                 const current = { banks, transactions, monthlyBudget, includeVaultsInTotal };
                 const after = entry.after || (index > 0 ? history[index - 1].before : current);
                 const changes = [...getHistoryChanges(entry.before, after, 'banks'), ...getHistoryChanges(entry.before, after, 'transactions')];
