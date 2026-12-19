@@ -12,6 +12,8 @@ let cloudSnapshot = null;
 let unsubscribeCloud = null;
 let unsubscribeHistory = null;
 let historyWriteTimer;
+let skipDeviceUnlockUidOnce = null;
+let deviceUnlockAttemptActive = false;
 const screen = document.getElementById('auth-screen');
 const loading = document.getElementById('app-loading');
 const showError = message => { const el=document.getElementById('auth-error'); el.textContent=message; el.classList.remove('hidden','text-emerald-600'); el.classList.add('text-rose-600'); };
@@ -92,6 +94,9 @@ function showDeviceLock(user) {
   lockScreen.classList.remove('hidden'); lockScreen.classList.add('flex');
   document.getElementById('device-lock-error')?.classList.add('hidden');
   document.getElementById('device-unlock-button')?.focus();
+  setTimeout(() => {
+    if (auth.currentUser?.uid === user.uid && !lockScreen.classList.contains('hidden')) window.unlockFinflowWithDevice?.();
+  }, 0);
 }
 
 function closeDeviceLock() {
@@ -167,7 +172,7 @@ window.disableFinflowDeviceUnlock = () => {
 
 window.recoverFinflowWithPassword = async () => {
   const user = auth.currentUser;
-  if (user) localStorage.removeItem(deviceUnlockKey(user.uid));
+  if (user) skipDeviceUnlockUidOnce = user.uid;
   await signOut(auth);
 };
 
@@ -189,11 +194,13 @@ window.updateFinflowDeviceUnlockUi = () => {
 };
 
 window.unlockFinflowWithDevice = async () => {
+  if (deviceUnlockAttemptActive) return;
   const user = auth.currentUser;
   const record = user ? readDeviceUnlock(user.uid) : null;
   const button = document.getElementById('device-unlock-button');
   const error = document.getElementById('device-lock-error');
   if (!user || !record?.credentialId) return signOut(auth);
+  deviceUnlockAttemptActive = true;
   if (button) { button.disabled = true; button.textContent = 'Confirme no aparelho…'; }
   error?.classList.add('hidden');
   try {
@@ -202,9 +209,14 @@ window.unlockFinflowWithDevice = async () => {
     await loadUserData(user);
   } catch (err) {
     console.error('Falha ao desbloquear FinFlow.', err);
-    if (error) { error.textContent = err.name === 'NotAllowedError' ? 'Não foi possível confirmar. Tente novamente.' : err.message; error.classList.remove('hidden'); }
+    if (err.name === 'NotAllowedError') {
+      await window.recoverFinflowWithPassword();
+      return;
+    }
+    if (error) { error.textContent = err.message || 'Não foi possível confirmar. Tente novamente.'; error.classList.remove('hidden'); }
   } finally {
     if (button) { button.disabled = false; button.textContent = 'Desbloquear com este aparelho'; }
+    deviceUnlockAttemptActive = false;
   }
 };
 
@@ -564,6 +576,12 @@ else onAuthStateChanged(auth, user => {
     closeDeviceLock();
     loading.classList.add('hidden');
     screen.classList.remove('hidden'); screen.classList.add('flex');
+    return;
+  }
+  if (skipDeviceUnlockUidOnce === user.uid) {
+    skipDeviceUnlockUidOnce = null;
+    closeDeviceLock();
+    loadUserData(user);
     return;
   }
   const localUnlock = readDeviceUnlock(user.uid);
