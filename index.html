@@ -1325,6 +1325,19 @@
             const element = document.getElementById(id);
             if (!element) return;
             const target = Number(value) || 0;
+            const updateAmountColor = amount => {
+                const negative = amount < 0;
+                element.classList.toggle('text-rose-600', negative);
+                element.classList.toggle('dark:text-rose-400', negative);
+                if (id === 'estimated-next-balance') {
+                    element.classList.toggle('text-emerald-600', !negative);
+                    element.classList.toggle('dark:text-emerald-400', !negative);
+                } else {
+                    element.classList.toggle('text-slate-900', !negative);
+                    element.classList.toggle('dark:text-white', !negative);
+                }
+            };
+            updateAmountColor(target);
             const previous = element._finflowDisplayedAmount;
             if (element._finflowAnimationFrame) cancelAnimationFrame(element._finflowAnimationFrame);
             if (!animate || !Number.isFinite(previous) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -1341,6 +1354,7 @@
                 const eased = 0.5 - Math.cos(Math.PI * progress) / 2;
                 const current = start + (target - start) * eased;
                 element.textContent = formatCurrency(current);
+                updateAmountColor(current);
                 element._finflowDisplayedAmount = current;
                 if (progress < 1) element._finflowAnimationFrame = requestAnimationFrame(tick);
                 else {
