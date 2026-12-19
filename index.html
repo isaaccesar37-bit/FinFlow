@@ -2665,7 +2665,7 @@
                 ` : '';
 
                 return `
-                    <div class="group bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col" style="align-self:start;grid-row-end:span 1;visibility:hidden">
+                    <div class="group bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col ${bank.hasCreditCard ? 'lg:min-h-[34rem]' : ''}" style="align-self:start;grid-row-end:span 1;visibility:hidden">
                         <div>
                             <div class="flex items-start justify-between gap-2">
                                 <div class="flex items-center gap-3">
