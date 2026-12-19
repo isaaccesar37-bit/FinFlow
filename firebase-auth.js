@@ -37,6 +37,26 @@ const displayPreferenceFields = ['balance', 'income', 'expense', 'reserves', 'cr
 const normalizeDisplayPreferences = value => Array.isArray(value)
   ? displayPreferenceFields.filter(field => value.includes(field))
   : null;
+const bankOrderPendingKey = uid => `finflow_pending_bank_order_v1_${uid}`;
+const normalizeBankOrder = value => Array.isArray(value) ? [...new Set(value.filter(id => id != null).map(String))] : null;
+function readPendingBankOrder(uid) {
+  try {
+    const pending = JSON.parse(localStorage.getItem(bankOrderPendingKey(uid)) || 'null');
+    return pending?.uid === uid && Number.isFinite(pending.savedAt) ? pending : null;
+  } catch { return null; }
+}
+function markPendingBankOrder(uid) {
+  const pending = { uid, savedAt: Date.now(), token: `${Date.now()}_${Math.random().toString(36).slice(2, 10)}` };
+  try { localStorage.setItem(bankOrderPendingKey(uid), JSON.stringify(pending)); } catch (error) { console.warn('Não foi possível marcar a ordem dos bancos pendente.', error); }
+  return pending;
+}
+function clearPendingBankOrder(uid, token) {
+  try {
+    const key = bankOrderPendingKey(uid);
+    const pending = JSON.parse(localStorage.getItem(key) || 'null');
+    if (!token || pending?.token === token) localStorage.removeItem(key);
+  } catch { localStorage.removeItem(bankOrderPendingKey(uid)); }
+}
 const screen = document.getElementById('auth-screen');
 const loading = document.getElementById('app-loading');
 const showError = message => { const el=document.getElementById('auth-error'); el.textContent=message; el.classList.remove('hidden','text-emerald-600'); el.classList.add('text-rose-600'); };
@@ -288,6 +308,20 @@ async function loadUserData(user) {
       const displayPreferences = normalizeDisplayPreferences(data.displayPreferences);
       if (displayPreferences) window.applyFinflowDisplayPreferences?.(displayPreferences, { render: false });
       else displayPreferencesNeedMigration = true;
+      const savedBankOrder = normalizeBankOrder(data.bankOrder);
+      const localBankOrder = window.getFinflowBankOrder?.() || [];
+      const pendingBankOrder = readPendingBankOrder(user.uid);
+      const remoteBankOrderAt = data.bankOrderUpdatedAt?.toMillis?.() || 0;
+      const pendingBankOrderIsNewer = pendingBankOrder && pendingBankOrder.savedAt >= remoteBankOrderAt - 3000;
+      if (pendingBankOrderIsNewer) {
+        await withTimeout(setDoc(ref, { bankOrder: localBankOrder, bankOrderUpdatedAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true }));
+        clearPendingBankOrder(user.uid, pendingBankOrder.token);
+      } else if (savedBankOrder) {
+        window.applyFinflowBankOrder?.(savedBankOrder, { render: false });
+        if (pendingBankOrder) clearPendingBankOrder(user.uid, pendingBankOrder.token);
+      } else {
+        window.applyFinflowBankOrder?.([], { render: false });
+      }
       const mergedCategories = window.mergeFinflowCategories?.(data.categories || null) || data.categories || null;
       remoteCategoriesNeedMigration = JSON.stringify(data.categories || null) !== JSON.stringify(mergedCategories);
       cloudSnapshot = { banks: data.banks || [], transactions: data.transactions || [], monthlyBudget: data.monthlyBudget || 0, includeVaultsInTotal: !!data.includeVaultsInTotal, categories: mergedCategories };
@@ -331,7 +365,8 @@ async function loadUserData(user) {
         window.showFinflowConflicts?.(localSnapshot, cloudSnapshot);
       } else {
         cloudSnapshot = currentLocalData();
-        await withTimeout(setDoc(ref, { ...cloudSnapshot, displayPreferences: window.getFinflowDisplayPreferences?.() || [], createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+        await withTimeout(setDoc(ref, { ...cloudSnapshot, displayPreferences: window.getFinflowDisplayPreferences?.() || [], bankOrder: [], bankOrderUpdatedAt: serverTimestamp(), createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+        window.applyFinflowBankOrder?.([], { render: false });
       }
       if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid) return;
     }
@@ -480,6 +515,16 @@ function subscribeToCloudChanges(user, generation) {
         window.applyFinflowDisplayPreferences?.(displayPreferences);
       }
     }
+    const remoteBankOrder = normalizeBankOrder(profileData.bankOrder);
+    if (remoteBankOrder) {
+      const pendingBankOrder = readPendingBankOrder(user.uid);
+      const remoteBankOrderAt = profileData.bankOrderUpdatedAt?.toMillis?.() || 0;
+      const pendingIsNewer = pendingBankOrder && pendingBankOrder.savedAt >= remoteBankOrderAt - 3000;
+      if (!pendingIsNewer && JSON.stringify(window.getFinflowBankOrder?.() || []) !== JSON.stringify(remoteBankOrder)) {
+        window.applyFinflowBankOrder?.(remoteBankOrder);
+      }
+      if (!pendingIsNewer && pendingBankOrder) clearPendingBankOrder(user.uid, pendingBankOrder.token);
+    }
     const remote = normalizeCloudData(profileData);
     const local = currentLocalData();
     const remoteJson = JSON.stringify(remote);
@@ -618,10 +663,10 @@ window.retryFirebaseSync = () => {
 
 window.addEventListener('online', () => {
   const user = auth?.currentUser;
-  if (!user || !readPendingCloudState(user.uid)) return;
+  if (!user || (!readPendingCloudState(user.uid) && !readPendingBankOrder(user.uid))) return;
   // Aguarda gravações já enfileiradas terminarem antes de reconciliar a cópia local.
   cloudWriteQueue.catch(() => {}).then(() => {
-    if (auth?.currentUser?.uid === user.uid && readPendingCloudState(user.uid)) loadUserData(user);
+    if (auth?.currentUser?.uid === user.uid && (readPendingCloudState(user.uid) || readPendingBankOrder(user.uid))) loadUserData(user);
   });
 });
 
@@ -696,6 +741,28 @@ window.persistFinflowDisplayPreferences = preferences => {
   return write.then(() => true).catch(error => {
     console.error('Falha ao sincronizar as preferências de exibição.', error);
     window.showToast('Preferências salvas neste aparelho; ainda não foi possível sincronizá-las com a nuvem.', 'error');
+    return false;
+  }).finally(() => { pendingCloudWrites = Math.max(0, pendingCloudWrites - 1); });
+};
+
+window.persistFinflowBankOrder = order => {
+  const safeOrder = normalizeBankOrder(order) || [];
+  if (!firebaseConfigured || !activeUid || !cloudReady) return Promise.resolve(null);
+  const uid = activeUid;
+  const pending = markPendingBankOrder(uid);
+  pendingCloudWrites++;
+  const write = cloudWriteQueue.catch(() => {}).then(() => setDoc(doc(db, 'users', uid), {
+    bankOrder: safeOrder,
+    bankOrderUpdatedAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  }, { merge: true }));
+  cloudWriteQueue = write;
+  return write.then(() => {
+    clearPendingBankOrder(uid, pending.token);
+    return true;
+  }).catch(error => {
+    console.error('Falha ao sincronizar a ordem dos bancos.', error);
+    window.showToast('Ordem salva neste aparelho; a sincronização com a nuvem será tentada novamente.', 'error');
     return false;
   }).finally(() => { pendingCloudWrites = Math.max(0, pendingCloudWrites - 1); });
 };
