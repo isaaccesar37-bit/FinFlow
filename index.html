@@ -54,17 +54,18 @@
         .dark .calc-key { background: #1e293b; color: #e2e8f0; }
         .dark .calc-key:hover { background: #334155; }
         .savings-layout { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
+        .savings-gauge { min-width: 0; width: min(100%, 180px); justify-self: center; }
         .category-view-stage { min-width: 0; overflow: hidden; }
         .category-view { min-width: 0; transition: transform 220ms ease, opacity 220ms ease; }
         .category-view-leave-left, .category-view-enter-left { transform: translateX(-24px); opacity: 0; }
         .category-view-leave-right, .category-view-enter-right { transform: translateX(24px); opacity: 0; }
         .sign-out-button { min-height: 2.5rem; }
+        @media (max-width: 639px) { #sign-out { display: none !important; } }
+        @media (min-width: 640px) { #sign-out-mobile { display: none !important; } }
         @media (max-width: 420px) {
             .savings-layout { grid-template-columns: minmax(0, 1fr); }
             .savings-gauge { width: min(100%, 180px); justify-self: center; }
         }
-        @media (max-width: 639px) { #sign-out { display: none !important; } }
-        @media (min-width: 640px) { #sign-out-mobile { display: none !important; } }
         body { transition: background-color 160ms ease-out, color 160ms ease-out; }
         ::view-transition-old(root) { animation: none; }
         ::view-transition-new(root) {
@@ -382,15 +383,8 @@
                 <!-- Economia Mensal -->
                 <div class="order-1 bg-white dark:bg-[#0f1726] rounded-3xl p-5 sm:p-6 border border-slate-200/70 dark:border-slate-700/70 shadow-soft dark:shadow-[0_18px_48px_-32px_rgba(16,185,129,.2)] flex flex-col justify-between">
                     <div class="flex items-center justify-between mb-3">
-                        <div>
-                            <h2 class="text-base font-bold text-slate-900 dark:text-white">Economia mensal</h2>
-                        </div>
-                        <div class="relative">
-                            <button type="button" onclick="toggleEconomyMenu()" aria-label="Opções de economia" class="p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph-bold ph-dots-three-vertical"></i></button>
-                            <div id="economy-menu" class="hidden absolute right-0 top-full z-20 mt-1 min-w-44 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-1 shadow-lg">
-                                <button type="button" onclick="closeEconomyMenu(); openBudgetModal()" class="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700">Definir meta mensal</button>
-                            </div>
-                        </div>
+                        <h2 class="text-base font-bold text-slate-900 dark:text-white">Economia mensal</h2>
+                        <button type="button" onclick="openBudgetModal()" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-brand-400 transition-colors">Editar</button>
                     </div>
                     
                     <div class="savings-layout grid min-w-0 items-center gap-3 sm:gap-4 py-2">
@@ -1326,10 +1320,12 @@
             if (!element) return;
             const target = Number(value) || 0;
             const updateAmountColor = amount => {
+                if (!['estimated-next-balance', 'estimated-balance', 'savings-amount'].includes(id)) return;
                 const negative = amount < 0;
+                element.classList.remove('text-emerald-600', 'dark:text-emerald-400', 'text-slate-900', 'dark:text-white');
                 element.classList.toggle('text-rose-600', negative);
                 element.classList.toggle('dark:text-rose-400', negative);
-                if (id === 'estimated-next-balance') {
+                if (id === 'estimated-next-balance' || id === 'savings-amount') {
                     element.classList.toggle('text-emerald-600', !negative);
                     element.classList.toggle('dark:text-emerald-400', !negative);
                 } else {
@@ -2535,6 +2531,8 @@
             const budgetPct = monthlyBudget > 0 ? Math.min(Math.round((expense / monthlyBudget) * 100), 100) : 0;
             document.getElementById('budget-limit').textContent = formatCurrency(monthlyBudget);
             document.getElementById('budget-percent').textContent = `${budgetPct}%`;
+            const savingsTrendIcon = document.getElementById('savings-trend-icon');
+            if (savingsTrendIcon) savingsTrendIcon.className = `ph-bold ${income - expense < 0 ? 'ph-trend-down text-rose-500' : 'ph-trend-up text-emerald-500'} text-xl`;
 
             const budgetBar = document.getElementById('budget-bar');
             const badge = document.getElementById('savings-badge');
@@ -3576,14 +3574,6 @@
             const modal = document.getElementById('budget-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
-        }
-
-        function toggleEconomyMenu() {
-            document.getElementById('economy-menu').classList.toggle('hidden');
-        }
-
-        function closeEconomyMenu() {
-            document.getElementById('economy-menu').classList.add('hidden');
         }
 
         function closeBudgetModal() {
