@@ -14,9 +14,9 @@ let unsubscribeHistory = null;
 let historyWriteTimer;
 let skipDeviceUnlockUidOnce = null;
 let deviceUnlockAttemptActive = false;
-const displayPreferenceFields = ['balance', 'income', 'expense', 'reserves', 'credit', 'savings'];
-const normalizeDisplayPreferences = (value, version = 2) => Array.isArray(value)
-  ? displayPreferenceFields.filter(field => value.includes(field) || (field === 'savings' && version < 2 && !value.includes(field) && (value.includes('income') || value.includes('expense'))))
+const displayPreferenceFields = ['balance', 'income', 'expense', 'reserves', 'credit'];
+const normalizeDisplayPreferences = value => Array.isArray(value)
+  ? displayPreferenceFields.filter(field => value.includes(field))
   : null;
 const screen = document.getElementById('auth-screen');
 const loading = document.getElementById('app-loading');
@@ -265,9 +265,9 @@ async function loadUserData(user) {
     if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid) return;
     if (snap.exists()) {
       const data = snap.data();
-      const displayPreferences = normalizeDisplayPreferences(data.displayPreferences, Number(data.displayPreferencesVersion) || 1);
+      const displayPreferences = normalizeDisplayPreferences(data.displayPreferences);
       if (displayPreferences) window.applyFinflowDisplayPreferences?.(displayPreferences, { render: false });
-      if (!displayPreferences || (Number(data.displayPreferencesVersion) || 1) < 2) displayPreferencesNeedMigration = true;
+      else displayPreferencesNeedMigration = true;
       const mergedCategories = window.mergeFinflowCategories?.(data.categories || null) || data.categories || null;
       remoteCategoriesNeedMigration = JSON.stringify(data.categories || null) !== JSON.stringify(mergedCategories);
       cloudSnapshot = { banks: data.banks || [], transactions: data.transactions || [], monthlyBudget: data.monthlyBudget || 0, includeVaultsInTotal: !!data.includeVaultsInTotal, categories: mergedCategories };
@@ -290,7 +290,7 @@ async function loadUserData(user) {
         window.showFinflowConflicts?.(localSnapshot, cloudSnapshot);
       } else {
         cloudSnapshot = currentLocalData();
-        await withTimeout(setDoc(ref, { ...cloudSnapshot, displayPreferences: window.getFinflowDisplayPreferences?.() || [], displayPreferencesVersion: 2, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+        await withTimeout(setDoc(ref, { ...cloudSnapshot, displayPreferences: window.getFinflowDisplayPreferences?.() || [], createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
       }
       if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid) return;
     }
@@ -432,10 +432,10 @@ function subscribeToCloudChanges(user, generation) {
   unsubscribeCloud = onSnapshot(doc(db, 'users', user.uid), { includeMetadataChanges: true }, snap => {
     if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid || !cloudReady || snap.metadata.fromCache || snap.metadata.hasPendingWrites || !snap.exists()) return;
     const profileData = snap.data();
-    const displayPreferences = normalizeDisplayPreferences(profileData.displayPreferences, Number(profileData.displayPreferencesVersion) || 1);
+    const displayPreferences = normalizeDisplayPreferences(profileData.displayPreferences);
     if (displayPreferences) {
       const localPreferences = window.getFinflowDisplayPreferences?.() || [];
-      if (JSON.stringify(normalizeDisplayPreferences(localPreferences, 2)) !== JSON.stringify(displayPreferences)) {
+      if (JSON.stringify(normalizeDisplayPreferences(localPreferences)) !== JSON.stringify(displayPreferences)) {
         window.applyFinflowDisplayPreferences?.(displayPreferences);
       }
     }
@@ -635,7 +635,7 @@ window.persistFinflowDisplayPreferences = preferences => {
   if (!firebaseConfigured || !activeUid || !cloudReady) return Promise.resolve(false);
   const uid = activeUid;
   pendingCloudWrites++;
-  const write = cloudWriteQueue.catch(() => {}).then(() => setDoc(doc(db, 'users', uid), { displayPreferences: safePreferences, displayPreferencesVersion: 2, updatedAt: serverTimestamp() }, { merge: true }));
+  const write = cloudWriteQueue.catch(() => {}).then(() => setDoc(doc(db, 'users', uid), { displayPreferences: safePreferences, updatedAt: serverTimestamp() }, { merge: true }));
   cloudWriteQueue = write;
   return write.then(() => true).catch(error => {
     console.error('Falha ao sincronizar as preferências de exibição.', error);
