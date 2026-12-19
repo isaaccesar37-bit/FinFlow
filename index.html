@@ -565,6 +565,7 @@
                     <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Descrição</label>
                     <input type="text" id="tx-desc" required autocomplete="off" aria-autocomplete="list" aria-controls="tx-suggestions" aria-expanded="false" placeholder="Ex: Supermercado, Salário, Aluguel..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
                     <div id="tx-suggestions" role="listbox" aria-label="Sugestões do seu histórico" class="hidden absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 shadow-xl"></div>
+                    <div id="tx-similar-charge-alert" class="hidden mt-2 rounded-xl border border-amber-300/70 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100"></div>
                 </div>
 
                 <div id="tx-stability-group">
@@ -761,6 +762,18 @@
             <div class="mt-4 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 border-t border-slate-100 dark:border-slate-800 pt-4">
                 <button type="button" onclick="closeCardInvoiceModal()" class="rounded-xl px-4 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Fechar</button>
                 <button id="card-invoice-adjust-button" type="button" onclick="adjustCardInvoiceFromModal()" class="rounded-xl bg-purple-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-purple-700">Ajustar valor da fatura</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="card-invoice-delete-modal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-2xl">
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">Excluir compra da fatura?</h3>
+            <p id="card-invoice-delete-description" class="mt-2 text-sm text-slate-500 dark:text-slate-400"></p>
+            <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">Apenas este lançamento será removido. Os demais meses da recorrência e outras parcelas serão mantidos.</p>
+            <div class="mt-5 flex justify-end gap-2">
+                <button type="button" onclick="closeCardInvoiceDeleteModal()" class="rounded-xl px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">Cancelar</button>
+                <button type="button" onclick="confirmDeleteCardInvoiceTransaction()" class="rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700">Excluir compra</button>
             </div>
         </div>
     </div>
@@ -1251,6 +1264,7 @@
         let hideCreditAmounts = hiddenAmountFields.has('credit');
         let chartInstance = null;
         let cardInvoiceViewMode = 'invoice';
+        let pendingCardInvoiceDeleteId = null;
         let lastRenderedMonth = null;
         let isMonthTransition = false;
         // Shared with the Firebase module so cloud data replaces this page's state.
@@ -2122,6 +2136,42 @@
             modal.classList.remove('flex');
         }
 
+        function requestDeleteCardInvoiceTransaction(txId) {
+            const tx = transactions.find(item => String(item.id) === String(txId));
+            if (!tx) return;
+            pendingCardInvoiceDeleteId = tx.id;
+            document.getElementById('card-invoice-delete-description').textContent = `${tx.desc} • ${formatCurrency(tx.amount)}`;
+            const modal = document.getElementById('card-invoice-delete-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCardInvoiceDeleteModal() {
+            const modal = document.getElementById('card-invoice-delete-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingCardInvoiceDeleteId = null;
+        }
+
+        function confirmDeleteCardInvoiceTransaction() {
+            const tx = transactions.find(item => String(item.id) === String(pendingCardInvoiceDeleteId));
+            if (!tx) { closeCardInvoiceDeleteModal(); return; }
+            if (isRecurringFixedExpense(tx)) {
+                const seriesId = tx.recurrenceId || tx.id;
+                const month = tx.recurrenceMonth || tx.date.slice(0, 7);
+                const rows = transactions.filter(item => item.id === tx.id || item.recurrenceId === seriesId);
+                const skippedMonths = [...new Set(rows.flatMap(item => item.recurrenceSkippedMonths || []))];
+                if (!skippedMonths.includes(month)) skippedMonths.push(month);
+                rows.filter(item => item.id !== tx.id).forEach(item => { item.recurrenceSkippedMonths = skippedMonths; });
+            }
+            transactions = transactions.filter(item => String(item.id) !== String(tx.id));
+            saveState();
+            closeCardInvoiceDeleteModal();
+            renderApp();
+            if (!document.getElementById('card-invoice-modal').classList.contains('hidden')) renderCardInvoiceDetails();
+            showToast('Compra removida da fatura.');
+        }
+
         function renderCardInvoiceDetails() {
             const bank = banks.find(item => item.id === document.getElementById('card-invoice-bank-id').value);
             const month = document.getElementById('card-invoice-month').value;
@@ -2140,7 +2190,8 @@
             const rows = entries.map(tx => {
                 const credit = tx.type === 'income' || tx.isCardRefund || Number(tx.amount) < 0;
                 const amount = credit ? -Math.abs(Number(tx.amount)) : Number(tx.amount);
-                return `<div class="flex items-start justify-between gap-3 py-3"><div class="min-w-0 flex-1"><p class="break-words text-sm font-semibold ${credit ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'}">${tx.desc}${tx.isCardRefund ? ' • Estorno' : ''}</p><p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">${credit ? 'Crédito em ' : 'Compra em '}${formatDate(tx.date)}${tx.category ? ` • ${tx.category}` : ''}</p></div><strong class="shrink-0 whitespace-nowrap text-sm tabular-nums ${credit ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-200'}">${formatCurrency(amount)}</strong><button type="button" onclick="editCardInvoiceTransaction('${tx.id}')" aria-label="Editar ${tx.desc}" title="Editar lançamento" class="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-600 dark:hover:bg-slate-800 dark:hover:text-brand-300"><i class="ph ph-pencil-simple text-base"></i></button></div>`;
+                const encodedId = encodeURIComponent(String(tx.id));
+                return `<div class="flex items-start justify-between gap-3 py-3"><div class="min-w-0 flex-1"><p class="break-words text-sm font-semibold ${credit ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'}">${tx.desc}${tx.isCardRefund ? ' • Estorno' : ''}</p><p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">${credit ? 'Crédito em ' : 'Compra em '}${formatDate(tx.date)}${tx.category ? ` • ${tx.category}` : ''}</p></div><strong class="shrink-0 whitespace-nowrap text-sm tabular-nums ${credit ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-200'}">${formatCurrency(amount)}</strong><button type="button" onclick="editCardInvoiceTransaction(decodeURIComponent('${encodedId}'))" aria-label="Editar ${tx.desc}" title="Editar lançamento" class="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-600 dark:hover:bg-slate-800 dark:hover:text-brand-300"><i class="ph ph-pencil-simple text-base"></i></button><button type="button" onclick="requestDeleteCardInvoiceTransaction(decodeURIComponent('${encodedId}'))" aria-label="Excluir ${tx.desc}" title="Excluir compra" class="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"><i class="ph ph-trash text-base"></i></button></div>`;
             });
             if (adjustment) rows.push(`<div class="flex items-center justify-between gap-3 py-3 text-xs text-slate-500 dark:text-slate-400"><span>Ajuste manual da fatura</span><strong class="tabular-nums">${formatCurrency(adjustment)}</strong></div>`);
             document.getElementById('card-invoice-list').innerHTML = rows.length ? rows.join('') : `<p class="py-10 text-center text-sm text-slate-500">${cardInvoiceViewMode === 'future' ? 'Nenhum lançamento futuro neste mês.' : 'Nenhuma compra lançada nesta fatura.'}</p>`;
@@ -3139,7 +3190,79 @@
                 updateInstallmentOptions();
             }
             hideTransactionSuggestions();
+            renderSimilarRecurringChargeAlert();
         }
+
+        let activeSimilarRecurringCharge = null;
+        let dismissedSimilarChargeSignature = '';
+        function findSimilarRecurringCharge() {
+            const desc = document.getElementById('tx-desc')?.value.trim() || '';
+            const query = normalizeTransactionDescription(desc);
+            const amount = parseMoneyInput(document.getElementById('tx-amount')?.value || '') || 0;
+            const bankId = document.getElementById('tx-bank')?.value || '';
+            const paymentMethod = document.querySelector('input[name="tx-method"]:checked')?.value || 'account';
+            const date = document.getElementById('tx-date')?.value || TODAY_STR;
+            if (document.getElementById('tx-id')?.value || document.querySelector('input[name="tx-type"]:checked')?.value !== 'expense' || query.length < 3 || amount <= 0 || !bankId) return null;
+            const targetMonth = date.slice(0, 7);
+            const series = new Map();
+            transactions.forEach(tx => {
+                if (!isRecurringFixedExpense(tx) || tx.type !== 'expense') return;
+                const seriesId = tx.recurrenceId || tx.id;
+                if (!series.has(seriesId)) series.set(seriesId, []);
+                series.get(seriesId).push(tx);
+            });
+            const matches = [];
+            series.forEach(rows => {
+                const rowsByDistance = [...rows].sort((a, b) => {
+                    const monthIndex = value => { const [year, month] = (value || '').slice(0, 7).split('-').map(Number); return year * 12 + month; };
+                    return Math.abs(monthIndex(a.recurrenceMonth || a.date) - monthIndex(targetMonth)) - Math.abs(monthIndex(b.recurrenceMonth || b.date) - monthIndex(targetMonth));
+                });
+                const sample = rowsByDistance[0];
+                if (sample.bankId === bankId && (sample.paymentMethod || 'account') === paymentMethod) return;
+                const normalized = normalizeTransactionDescription(suggestionBaseDescription(sample.desc));
+                const similarity = transactionDescriptionSimilarity(query, normalized);
+                if (normalized !== query && similarity < 0.76) return;
+                const oldAmount = Number(sample.amount) || 0;
+                const amountDiff = Math.abs(amount - oldAmount);
+                if (amountDiff > Math.max(5, Math.min(amount, oldAmount) * 0.2)) return;
+                matches.push({ tx: rowsByDistance[0], similarity, amountDiff, targetMonth, bankId, paymentMethod });
+            });
+            return matches.sort((a, b) => b.similarity - a.similarity || a.amountDiff - b.amountDiff)[0] || null;
+        }
+        function renderSimilarRecurringChargeAlert() {
+            const alert = document.getElementById('tx-similar-charge-alert');
+            if (!alert) return;
+            const match = findSimilarRecurringCharge();
+            activeSimilarRecurringCharge = match;
+            if (!match) { alert.classList.add('hidden'); return; }
+            const oldBank = banks.find(bank => bank.id === match.tx.bankId)?.name || 'Outra conta';
+            const newBank = banks.find(bank => bank.id === match.bankId)?.name || 'conta selecionada';
+            const oldMethod = match.tx.paymentMethod === 'credit' ? 'cartão de crédito' : 'saldo em conta';
+            const newMethod = match.paymentMethod === 'credit' ? 'cartão de crédito' : 'saldo em conta';
+            const signature = `${match.tx.recurrenceId || match.tx.id}|${match.bankId}|${match.paymentMethod}|${match.targetMonth}`;
+            if (signature === dismissedSimilarChargeSignature) { alert.classList.add('hidden'); return; }
+            const canMoveSeries = document.querySelector('input[name="tx-type"]:checked')?.value === 'expense'
+                && document.querySelector('input[name="tx-stability"]:checked')?.value === 'fixed';
+            alert.innerHTML = `<p class="font-semibold">Cobrança parecida encontrada no histórico</p><p class="mt-1">${escapeHistoryText(match.tx.desc)} • ${escapeHistoryText(oldBank)} · ${oldMethod} · ${formatCurrency(match.tx.amount)}. Esta transação está selecionada para ${escapeHistoryText(newBank)} · ${newMethod}.</p>${canMoveSeries ? `<p class="mt-1">Você pode atualizar esta cobrança a partir de ${formatInvoiceMonth(match.targetMonth)}. Os meses anteriores serão mantidos.</p><div class="mt-2 flex flex-wrap gap-2"><button type="button" onclick="moveSimilarChargeFromNow()" class="rounded-lg bg-amber-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-amber-700">Atualizar a partir deste mês</button><button type="button" onclick="dismissSimilarChargeWarning()" class="rounded-lg px-3 py-2 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 dark:text-amber-100 dark:hover:bg-amber-500/20">Manter separado</button></div>` : `<p class="mt-1">Confira a conta selecionada antes de salvar. Para transferir as próximas cobranças, escolha “Fixa”.</p>`}`;
+            alert.classList.remove('hidden');
+        }
+        function dismissSimilarChargeWarning() {
+            if (activeSimilarRecurringCharge) dismissedSimilarChargeSignature = `${activeSimilarRecurringCharge.tx.recurrenceId || activeSimilarRecurringCharge.tx.id}|${activeSimilarRecurringCharge.bankId}|${activeSimilarRecurringCharge.paymentMethod}|${activeSimilarRecurringCharge.targetMonth}`;
+            document.getElementById('tx-similar-charge-alert')?.classList.add('hidden');
+        }
+        function moveSimilarChargeFromNow() {
+            const match = activeSimilarRecurringCharge;
+            if (!match) return;
+            document.getElementById('tx-id').value = match.tx.id;
+            saveTransaction(null, 'from', match.targetMonth);
+            dismissedSimilarChargeSignature = '';
+        }
+        document.addEventListener('input', event => {
+            if (['tx-desc', 'tx-amount', 'tx-date'].includes(event.target.id)) renderSimilarRecurringChargeAlert();
+        });
+        document.addEventListener('change', event => {
+            if (['tx-bank', 'tx-date'].includes(event.target.id) || ['tx-type', 'tx-method', 'tx-stability'].includes(event.target.name)) renderSimilarRecurringChargeAlert();
+        });
 
         function populateInstallmentSelect(maxCount = 12) {
             const select = document.getElementById('tx-installments');
@@ -3400,9 +3523,9 @@
             saveTransaction(null, scope);
         }
 
-        function applyRecurringFixedEdit(previous, changes, scope, repeatsMonthly) {
+        function applyRecurringFixedEdit(previous, changes, scope, repeatsMonthly, scopeFromMonth = null) {
             const seriesId = previous.recurrenceId || previous.id;
-            const originalMonth = previous.recurrenceMonth || previous.date.slice(0, 7);
+            const originalMonth = scope === 'from' && /^\d{4}-\d{2}$/.test(scopeFromMonth || '') ? scopeFromMonth : previous.recurrenceMonth || previous.date.slice(0, 7);
             const anchorDay = Number(changes.date.slice(8, 10)) || Number(previous.recurrenceAnchorDay) || 1;
             const rows = transactions.filter(item => item.id === previous.id || item.recurrenceId === seriesId);
             if (!rows.some(item => item.id === previous.id)) rows.push(previous);
@@ -3503,7 +3626,7 @@
             showToast(scope === 'all' ? 'Todas as ocorrências foram excluídas.' : scope === 'month' ? 'Despesa excluída apenas deste mês.' : 'Despesa excluída deste mês em diante.');
         }
 
-        function saveTransaction(e, recurrenceEditScope = null) {
+        function saveTransaction(e, recurrenceEditScope = null, recurrenceFromMonth = null) {
             e?.preventDefault?.();
             const id = document.getElementById('tx-id').value;
             const type = document.querySelector('input[name="tx-type"]:checked').value;
@@ -3558,7 +3681,7 @@
                         else if (previous.bankSnapshot) changes.invoiceMonth = undefined;
                     }
                     if (recurrenceEditScope) {
-                        applyRecurringFixedEdit(previous, changes, recurrenceEditScope, repeatsMonthly);
+                        applyRecurringFixedEdit(previous, changes, recurrenceEditScope, repeatsMonthly, recurrenceFromMonth);
                     } else {
                         const recurrenceId = repeatsMonthly ? (previous.recurrenceId || previous.id) : null;
                         if (previous.recurrenceId && !repeatsMonthly) truncateFixedExpenseSeriesFrom(previous.recurrenceId, date.slice(0, 7), previous.id);
@@ -3584,7 +3707,9 @@
                         }
                     }
                 }
-                showToast(recurrenceEditScope ? 'Recorrência atualizada com sucesso!' : 'Transação atualizada com sucesso!');
+                showToast(recurrenceEditScope === 'from' && recurrenceFromMonth
+                    ? `Cobrança recorrente atualizada a partir de ${formatInvoiceMonth(recurrenceFromMonth)}. Meses anteriores mantidos.`
+                    : recurrenceEditScope ? 'Recorrência atualizada com sucesso!' : 'Transação atualizada com sucesso!');
             } else if (type === 'expense' && paymentMethod === 'credit' && installments > 1) {
                 const installmentAmount = parseFloat((amount / installments).toFixed(2));
                 const [year, month, day] = date.split('-').map(Number);
