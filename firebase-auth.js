@@ -172,6 +172,38 @@ window.toggleFinflowPreferredAccount = () => {
   window.updateFinflowPreferredAccountUi();
   renderKnownDeviceAccounts();
 };
+window.saveFinflowAccountName = async () => {
+  const user = auth.currentUser;
+  const input = document.getElementById('account-name-input');
+  const button = document.getElementById('account-name-save');
+  const status = document.getElementById('account-name-status');
+  const name = String(input?.value || '').trim();
+  if (!user || !input || !button || !status) return;
+  if (!name) {
+    status.textContent = 'Informe um nome ou apelido.';
+    status.className = 'mt-1.5 min-h-4 text-[11px] text-rose-600';
+    input.focus();
+    return;
+  }
+  button.disabled = true;
+  button.textContent = 'Salvando…';
+  status.textContent = '';
+  try {
+    await updateProfile(user, { displayName: name });
+    rememberDeviceAccount(user.email, name);
+    const connectedName = document.getElementById('connected-account-name');
+    if (connectedName) connectedName.textContent = name;
+    status.textContent = 'Nome atualizado.';
+    status.className = 'mt-1.5 min-h-4 text-[11px] text-emerald-600 dark:text-emerald-400';
+  } catch (error) {
+    console.warn('Não foi possível atualizar o nome da conta.', error);
+    status.textContent = 'Não foi possível salvar. Verifique sua conexão e tente novamente.';
+    status.className = 'mt-1.5 min-h-4 text-[11px] text-rose-600';
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Salvar';
+  }
+};
 document.getElementById('known-accounts-select')?.addEventListener('change', event => {
   const email = event.currentTarget.value;
   if (!email) return;
@@ -910,6 +942,8 @@ else onAuthStateChanged(auth, user => {
   if (connectedEmail) connectedEmail.textContent = user?.email || '';
   const connectedName = document.getElementById('connected-account-name');
   if (connectedName) connectedName.textContent = user?.displayName?.trim() || 'Nome não informado';
+  const accountNameInput = document.getElementById('account-name-input');
+  if (accountNameInput && document.activeElement !== accountNameInput) accountNameInput.value = user?.displayName?.trim() || '';
   if (!user) {
     loadGeneration++;
     unsubscribeCloud?.(); unsubscribeCloud = null;
