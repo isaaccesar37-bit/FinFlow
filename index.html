@@ -43,6 +43,12 @@
         }
     </script>
     <style>
+        .category-palette { display: flex; flex-wrap: wrap; gap: .55rem; padding: .35rem 0; }
+        .category-color-choice { position: relative; display: inline-flex; cursor: pointer; }
+        .category-color-choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+        .category-color-choice span { display: block; width: 1.65rem; height: 1.65rem; border-radius: 50%; border: 2px solid transparent; }
+        .category-color-choice input:checked + span { outline: 2px solid currentColor; outline-offset: 2px; }
+        .category-color-choice input:focus-visible + span { outline: 2px dashed currentColor; outline-offset: 3px; }
         @property --theme-reveal-radius {
             syntax: '<length>';
             inherits: false;
@@ -341,6 +347,7 @@
                         <div class="min-w-0">
                             <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Despesas por Categoria</h2>
                             <p id="category-period-label" class="text-[11px] text-slate-400">Distribuição percentual dos gastos</p>
+                            <p id="category-payment-breakdown" class="text-[11px] text-slate-500 dark:text-slate-400"></p>
                         </div>
                         <div class="inline-flex shrink-0 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800/80 p-0.5 text-[10px] font-semibold">
                             <button id="category-list-toggle" type="button" onclick="setCategoryView('list')" aria-pressed="false" class="rounded-md px-2 py-1 text-slate-400 transition-colors"><i class="ph ph-list-bullets"></i> Lista</button>
@@ -1099,6 +1106,10 @@
                         <select id="category-type" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2 text-xs"><option value="expense">Despesa</option><option value="income">Receita</option></select>
                         <input id="category-name" placeholder="Nova categoria" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2 text-xs">
                     </div>
+                    <div>
+                        <p class="text-xs font-semibold">Cor da nova categoria</p>
+                        <div id="new-category-palette" class="category-palette" role="radiogroup" aria-label="Cor da nova categoria"></div>
+                    </div>
                     <button onclick="addCategory()" class="w-full py-2 rounded-xl bg-brand-600 text-white text-xs font-semibold">Adicionar categoria</button>
                     <div id="category-manager" class="space-y-3"></div>
                 </section>
@@ -1182,6 +1193,25 @@
             'pagamentos e compras': '#f59e0b',
             'telefone': '#6366f1'
         };
+        function validCategoryColor(value) {
+            return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : null;
+        }
+        const CATEGORY_PALETTE = [
+            ['Vermelho', '#ef4444'], ['Rosa', '#ec4899'], ['Fúcsia', '#d946ef'],
+            ['Roxo', '#8b5cf6'], ['Índigo', '#6366f1'], ['Azul', '#3b82f6'],
+            ['Azul-céu', '#0ea5e9'], ['Ciano', '#06b6d4'], ['Turquesa', '#14b8a6'],
+            ['Verde', '#10b981'], ['Verde-lima', '#84cc16'], ['Amarelo', '#eab308'],
+            ['Âmbar', '#f59e0b'], ['Laranja', '#f97316'], ['Marrom', '#a16207'],
+            ['Cinza', '#64748b']
+        ];
+        function categoryPaletteMarkup(name, selected, changeHandler = '') {
+            const color = validCategoryColor(selected) || '#64748b';
+            const choices = CATEGORY_PALETTE.some(([, hex]) => hex === color)
+                ? CATEGORY_PALETTE : [...CATEGORY_PALETTE, ['Cor atual', color]];
+            return choices.map(([label, hex]) => `<label class="category-color-choice" title="${label}">
+                <input type="radio" name="${name}" value="${hex}" aria-label="${label}" ${hex === color ? 'checked' : ''} ${changeHandler ? `onchange="${changeHandler}"` : ''}>
+                <span style="background:${hex}"></span></label>`).join('');
+        }
         function mergeFinflowCategories(saved) {
             const merged = {};
             ['expense', 'income', 'transfer'].forEach(type => {
@@ -1191,12 +1221,12 @@
                     const match = existing.find(item => String(item.id).trim().toLocaleLowerCase('pt-BR') === def.id.toLocaleLowerCase('pt-BR'));
                     const subcategories = [...new Map([...(def.subcategories || []), ...(match?.subcategories || [])].map(name => [String(name).trim().toLocaleLowerCase('pt-BR'), String(name).trim()])).values()];
                     const key = def.id.trim().toLocaleLowerCase('pt-BR');
-                    return { ...def, ...(match || {}), color: CATEGORY_COLOR_OVERRIDES[key] || def.color, subcategories };
+                    return { ...def, ...(match || {}), color: validCategoryColor(match?.color) || CATEGORY_COLOR_OVERRIDES[key] || def.color, subcategories };
                 });
                 existing.filter(item => !defaults.some(def => def.id.toLocaleLowerCase('pt-BR') === String(item.id).trim().toLocaleLowerCase('pt-BR')))
                     .forEach(item => {
                         const key = String(item.id || '').trim().toLocaleLowerCase('pt-BR');
-                        merged[type].push({ ...item, color: CATEGORY_COLOR_OVERRIDES[key] || item.color || '#64748b', subcategories: Array.isArray(item.subcategories) ? item.subcategories : [] });
+                        merged[type].push({ ...item, color: validCategoryColor(item.color) || CATEGORY_COLOR_OVERRIDES[key] || '#64748b', subcategories: Array.isArray(item.subcategories) ? item.subcategories : [] });
                     });
             });
             return merged;
@@ -2543,7 +2573,7 @@
         function updateCategoryTransactionsModal() {
             if (!activeCategoryFilter) return;
             const filtered = getCategoryExpenses()
-                .filter(tx => tx.type === 'expense' && (tx.category || '').split(' · ')[0] === activeCategoryFilter)
+                .filter(tx => (tx.category || 'Outros').split(' · ')[0] === activeCategoryFilter)
                 .sort((a, b) => new Date(b.date) - new Date(a.date));
             const total = filtered.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
             document.getElementById('summary-modal-title').textContent = `Despesas • ${activeCategoryFilter}`;
@@ -3102,8 +3132,7 @@
             const month = document.getElementById('month-filter')?.value || TODAY_STR.slice(0, 7);
             const inMonth = transactions.filter(tx => {
                 if (tx.type !== 'expense') return false;
-                const bank = tx.paymentMethod === 'credit' ? banks.find(item => item.id === tx.bankId) : null;
-                return (bank ? getCardBillingMonth(tx, bank) : String(tx.date || '').slice(0, 7)) === month;
+                return String(tx.date || '').slice(0, 7) === month;
             });
             return inMonth.filter(tx => {
                 if (!tx.isCardInvoiceSummary) return true;
@@ -3115,22 +3144,17 @@
             const expenses = getCategoryExpenses();
             const periodLabel = document.getElementById('category-period-label');
             if (periodLabel) periodLabel.textContent = `Distribuição dos gastos • ${formatInvoiceMonth(document.getElementById('month-filter')?.value || TODAY_STR.slice(0, 7))}`;
+            const paymentBreakdown = document.getElementById('category-payment-breakdown');
+            if (paymentBreakdown) {
+                const credit = expenses.filter(tx => tx.paymentMethod === 'credit').reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+                const other = expenses.filter(tx => tx.paymentMethod !== 'credit').reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+                paymentBreakdown.textContent = `Conta e outros: ${formatCurrency(other)} • Crédito: ${formatCurrency(credit)}`;
+            }
             const canvas = document.getElementById('categoryChart');
             const emptyMsg = document.getElementById('empty-chart-msg');
             const topCard = document.getElementById('top-category-card');
             const legend = document.getElementById('category-legend');
             const center = document.getElementById('category-center');
-
-            if (typeof Chart === 'undefined') {
-                canvas.classList.add('hidden');
-                emptyMsg.classList.remove('hidden');
-                emptyMsg.textContent = 'Gráfico indisponível sem conexão.';
-                renderCategoryEntries(legend, [], 0);
-                renderCategoryEntries(document.getElementById('category-list'), [], 0, true);
-                center.classList.add('hidden');
-                topCard.classList.add('hidden');
-                return;
-            }
 
             if (!expenses.length) {
                 canvas.classList.add('hidden');
@@ -3153,7 +3177,7 @@
             const totalsByCat = {};
             expenses.forEach(t => {
                 const category = (t.category || 'Outros').split(' · ')[0];
-                totalsByCat[category] = (totalsByCat[category] || 0) + t.amount;
+                totalsByCat[category] = (totalsByCat[category] || 0) + Number(t.amount || 0);
             });
 
             const sortedEntries = Object.entries(totalsByCat).sort((a, b) => b[1] - a[1]);
@@ -3184,6 +3208,14 @@
 
             const isDark = document.documentElement.classList.contains('dark');
             if (chartInstance) chartInstance.destroy();
+            if (typeof Chart === 'undefined') {
+                chartInstance = null;
+                canvas.classList.add('hidden');
+                center.classList.add('hidden');
+                emptyMsg.classList.remove('hidden');
+                emptyMsg.textContent = 'Gráfico indisponível. Consulte as categorias na lista abaixo.';
+                return;
+            }
             chartInstance = new Chart(canvas, {
                 type: 'doughnut',
                 data: {
@@ -4774,7 +4806,17 @@
             const type = document.getElementById('category-type').value, input = document.getElementById('category-name'), name = input.value.trim();
             if (!name) return showToast('Informe o nome da categoria.', 'error');
             if (CATEGORIES[type].some(c => c.id.toLowerCase() === name.toLowerCase())) return showToast('Essa categoria já existe.', 'error');
-            CATEGORIES[type].push({ id: name, icon: 'ph-tag', color: '#64748b', subcategories: [] }); input.value = ''; saveCategories();
+            const color = validCategoryColor(document.querySelector('input[name="new-category-color"]:checked')?.value) || '#64748b';
+            CATEGORIES[type].push({ id: name, icon: 'ph-tag', color, subcategories: [] }); input.value = ''; saveCategories();
+        }
+        function setCategoryColor(type, index, value) {
+            const category = CATEGORIES[type]?.[index];
+            const color = validCategoryColor(value);
+            if (!category || !color) return;
+            category.color = color;
+            const dot = document.getElementById(`category-color-${type}-${index}`);
+            if (dot) dot.style.backgroundColor = color;
+            saveCategories(false);
         }
         function addSubcategory(type, categoryId) {
             const input = document.getElementById(`subcategory-${encodeURIComponent(categoryId)}`), name = input.value.trim(); if (!name) return;
@@ -4784,14 +4826,33 @@
         }
         function removeCategory(type, categoryId) { categoryId = decodeURIComponent(categoryId); CATEGORIES[type] = CATEGORIES[type].filter(c => c.id !== categoryId); saveCategories(); }
         function removeSubcategory(type, categoryId, subcategory) { categoryId = decodeURIComponent(categoryId); subcategory = decodeURIComponent(subcategory); const cat = CATEGORIES[type].find(c => c.id === categoryId); cat.subcategories = (cat.subcategories || []).filter(x => x !== subcategory); saveCategories(); }
-        function saveCategories() {
+        function saveCategories(refreshManager = true) {
             localStorage.setItem('finflow_categories_v1', JSON.stringify(CATEGORIES));
             if (window.persistFinflowState) window.persistFinflowState({ categories: CATEGORIES });
-            renderCategoryManager(); populateCategoryOptions(document.querySelector('input[name="tx-type"]:checked')?.value || 'expense', document.getElementById('tx-category')?.value); renderApp();
+            if (refreshManager) renderCategoryManager();
+            populateCategoryOptions(document.querySelector('input[name="tx-type"]:checked')?.value || 'expense', document.getElementById('tx-category')?.value); renderApp();
         }
         function renderCategoryManager() {
-            const host = document.getElementById('category-manager'); if (!host) return;
-            host.innerHTML = ['expense', 'income'].map(type => `<div class="space-y-2"><h4 class="text-xs font-bold">${type === 'expense' ? 'Despesas' : 'Receitas'}</h4>${(CATEGORIES[type] || []).map(cat => `<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2"><div class="flex justify-between"><span class="text-xs font-semibold">${cat.id}</span><button onclick="removeCategory('${type}', '${encodeURIComponent(cat.id)}')" class="text-rose-500 text-xs">Excluir</button></div><div class="flex flex-wrap gap-1">${(cat.subcategories || []).map(sub => `<span class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[10px]">${sub} <button onclick="removeSubcategory('${type}', '${encodeURIComponent(cat.id)}', '${encodeURIComponent(sub)}')" class="text-rose-500">×</button></span>`).join('')}</div><div class="flex gap-2"><input id="subcategory-${encodeURIComponent(cat.id)}" placeholder="Nova subcategoria" class="min-w-0 flex-1 rounded-lg border bg-white dark:bg-slate-800 px-2 py-1.5 text-[11px]"><button onclick="addSubcategory('${type}', decodeURIComponent('${encodeURIComponent(cat.id)}'))" class="px-2 rounded-lg bg-slate-200 dark:bg-slate-700 text-xs">Adicionar</button></div></div>`).join('')}</div>`).join('');
+            const host = document.getElementById('category-manager');
+            if (!host) return;
+            const openPalettes = new Set([...host.querySelectorAll('details[open][data-category-palette]')].map(el => el.dataset.categoryPalette));
+            host.innerHTML = ['expense', 'income'].map(type => `<div class="space-y-2">
+                <h4 class="text-xs font-bold">${type === 'expense' ? 'Despesas' : 'Receitas'}</h4>
+                ${(CATEGORIES[type] || []).map((cat, index) => `<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
+                    <div class="flex justify-between items-center gap-2">
+                        <span class="flex items-center gap-2 text-xs font-semibold"><span id="category-color-${type}-${index}" class="h-4 w-4 rounded-full" style="background:${validCategoryColor(cat.color) || '#64748b'}"></span>${cat.id}</span>
+                        <button onclick="removeCategory('${type}', '${encodeURIComponent(cat.id)}')" class="text-rose-500 text-xs">Excluir</button>
+                    </div>
+                    <details data-category-palette="${type}-${index}" ${openPalettes.has(type + '-' + index) ? 'open' : ''}>
+                        <summary class="cursor-pointer text-xs text-slate-500 dark:text-slate-300">Editar cor</summary>
+                        <div class="category-palette" role="radiogroup" aria-label="Cor da categoria">
+                            ${categoryPaletteMarkup('category-color-choice-' + type + '-' + index, cat.color, `setCategoryColor('${type}', ${index}, this.value)`)}
+                        </div>
+                    </details>
+                    <div class="flex flex-wrap gap-1">${(cat.subcategories || []).map(sub => `<span class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[10px]">${sub} <button onclick="removeSubcategory('${type}', '${encodeURIComponent(cat.id)}', '${encodeURIComponent(sub)}')" class="text-rose-500">×</button></span>`).join('')}</div>
+                    <div class="flex gap-2"><input id="subcategory-${encodeURIComponent(cat.id)}" placeholder="Nova subcategoria" class="min-w-0 flex-1 rounded-lg border bg-white dark:bg-slate-800 px-2 py-1.5 text-[11px]"><button onclick="addSubcategory('${type}', decodeURIComponent('${encodeURIComponent(cat.id)}'))" class="px-2 rounded-lg bg-slate-200 dark:bg-slate-700 text-xs">Adicionar</button></div>
+                </div>`).join('')}
+            </div>`).join('');
         }
         function resolveDataConflict(source) { if (window.resolveFinflowConflict) window.resolveFinflowConflict(source); }
         function applySelectedConflicts() { if (window.resolveFinflowConflict) window.resolveFinflowConflict('selected'); }
@@ -5108,6 +5169,8 @@
         // --- Initialize App ---
         window.addEventListener('DOMContentLoaded', () => {
             initTheme();
+            const newCategoryPalette = document.getElementById('new-category-palette');
+            if (newCategoryPalette) newCategoryPalette.innerHTML = categoryPaletteMarkup('new-category-color', '#64748b');
             if (!localStorage.getItem('finflow_last_snapshot_v1')) localStorage.setItem('finflow_last_snapshot_v1', JSON.stringify({ banks, transactions, monthlyBudget, includeVaultsInTotal }));
             renderApp();
             scheduleLocalMidnightRefresh();
