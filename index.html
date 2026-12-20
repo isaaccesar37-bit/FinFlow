@@ -115,6 +115,10 @@
         @media (max-width: 420px) { .backup-transfer-grid { grid-template-columns: minmax(0, 1fr); } }
         .account-preference-track { transition: background-color 220ms ease, box-shadow 220ms ease; }
         .account-preference-knob { transition: transform 320ms cubic-bezier(.34,1.56,.64,1); }
+        .reserve-switch:checked + span { background: #4f46e5; }
+        .reserve-switch:checked + span .account-preference-knob { transform: translateX(1rem); }
+        .reserve-switch:focus-visible + span { outline: 2px solid #818cf8; outline-offset: 3px; }
+        @media (prefers-reduced-motion: reduce) { .account-preference-knob { transition: none; } }
         .account-preference-switch[aria-checked="true"] .account-preference-track { background-color: #4f46e5; box-shadow: 0 0 0 2px rgba(99,102,241,.14); }
         .account-preference-switch[aria-checked="true"] .account-preference-knob { transform: translateX(1rem); }
         .settings-dialog.settings-dialog-enter { animation: settings-dialog-expand 360ms cubic-bezier(.22,1,.36,1) both; }
@@ -1262,7 +1266,12 @@
                     </div>
                 </section>
                 </section>
-                <section id="settings-tab-history" class="settings-panel hidden space-y-3"><p class="text-xs text-slate-500 dark:text-slate-400">Movimentações recentes. Desfazer restaura os dados anteriores à alteração.</p><div id="settings-history-list" class="max-h-80 overflow-y-auto space-y-2"></div></section>
+                <section id="settings-tab-history" class="settings-panel hidden space-y-3">
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Até 15 alterações recentes. Desfazer restaura os dados anteriores à alteração.</p>
+                    <p id="history-status" role="status" class="text-xs text-slate-500 dark:text-slate-400"></p>
+                    <button id="history-retry" type="button" class="hidden rounded-xl bg-brand-600 px-3 py-2 text-xs font-semibold text-white" onclick="window.refreshFinflowHistory?.()">Tentar novamente</button>
+                    <div id="settings-history-list" class="max-h-80 overflow-y-auto space-y-2"></div>
+                </section>
                 <section id="settings-tab-user" class="settings-panel hidden space-y-3">
                     <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/60">
                         <div class="flex items-start gap-3">
@@ -1304,7 +1313,8 @@
                       <div class="space-y-2">
                         <label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-3 text-xs">
                             <span><strong class="block text-slate-800 dark:text-slate-100">Reservas</strong><span class="text-slate-500 dark:text-slate-400">Valores das caixinhas e reservas</span></span>
-                            <input type="checkbox" data-hidden-field="reserves" onchange="setDisplayFieldHidden('reserves', this.checked)" class="h-4 w-4 accent-brand-600">
+                            <input type="checkbox" role="switch" aria-label="Ocultar valores das reservas" data-hidden-field="reserves" onchange="setDisplayFieldHidden('reserves', this.checked)" class="reserve-switch sr-only">
+                            <span aria-hidden="true" class="account-preference-track inline-flex h-6 w-10 shrink-0 items-center rounded-full bg-slate-300 p-1 dark:bg-slate-700"><span class="account-preference-knob h-4 w-4 rounded-full bg-white shadow-sm"></span></span>
                         </label>
                       </div>
                     </div>
@@ -5019,7 +5029,10 @@
             if (indicator) indicator.style.border = '1px solid rgba(129,140,248,.38)';
             positionSettingsTabIndicator(activeButton, indicator);
             if (tab === 'backup') showBackupSubtab(activeBackupSubtab);
-            if (tab === 'history') renderSettingsHistory();
+            if (tab === 'history') {
+                window.refreshFinflowHistory?.();
+                renderSettingsHistory();
+            }
             if (tab === 'display') { syncDisplaySettingsControls(); showDisplaySubtab('privacy'); }
         }
         window.addEventListener('resize', () => {
@@ -5204,10 +5217,18 @@
         }
         function renderSettingsHistory() {
             const host = document.getElementById('settings-history-list'); if (!host) return;
+            if (window.canReadFinflowHistory && !window.canReadFinflowHistory()) {
+                host.replaceChildren();
+                return;
+            }
             const viewport = captureSettingsHistoryViewport();
             const history = JSON.parse(localStorage.getItem('finflow_history_v1') || '[]');
             const current = { banks, transactions, monthlyBudget, includeVaultsInTotal };
-            if (!history.length) { host.innerHTML = '<p class="py-6 text-center text-xs text-slate-500">Nenhuma movimentação registrada ainda.</p>'; restoreSettingsHistoryViewport(viewport); return; }
+            if (!history.length) {
+                host.textContent = '';
+                if (!document.getElementById('history-status').textContent) host.innerHTML = '<p class="py-6 text-center text-xs text-slate-500">Nenhuma alteração registrada ainda.</p>';
+                return;
+            }
             host.innerHTML = history.map((entry, index) => ({ entry, index })).filter(({ entry, index }) => {
                 const after = entry.after || (index > 0 ? history[index - 1].before : current);
                 const changes = [...getHistoryChanges(entry.before, after, 'banks'), ...getHistoryChanges(entry.before, after, 'transactions')];
@@ -5909,7 +5930,7 @@
         }
       }, 5000);
     </script>
-    <script type="module" src="firebase-auth.js?v=finflow-197"></script>
+    <script type="module" src="firebase-auth.js?v=finflow-202"></script>
     <script>
       let installPrompt; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt=e; document.getElementById('install-app').classList.remove('hidden'); });
       document.getElementById('install-app').addEventListener('click', async () => { if (!installPrompt) return; installPrompt.prompt(); await installPrompt.userChoice; installPrompt=null; document.getElementById('install-app').classList.add('hidden'); });

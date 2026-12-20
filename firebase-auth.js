@@ -11,6 +11,8 @@ let localSnapshot = null;
 let cloudSnapshot = null;
 let unsubscribeCloud = null;
 let unsubscribeHistory = null;
+let historyReadTimer;
+let historySubscription = 0;
 let historyWriteTimer;
 let historyResetInProgress = false;
 const localProfileOwnerKey = 'finflow_local_profile_owner_v1';
@@ -593,26 +595,27 @@ function writeLocalFinflowHistory(entries, deletedIds = readDeletedHistoryIds())
 }
 
 function scheduleFinflowHistorySync() {
-  if (!firebaseConfigured || !activeUid || !cloudReady) return;
+  const uid = activeUid, generation = loadGeneration;
+  if (!firebaseConfigured || !cloudReady || !historyProfileActive(uid, generation)) return;
   clearTimeout(historyWriteTimer);
   historyWriteTimer = setTimeout(async () => {
-    const uid = activeUid;
-    if (!uid || !cloudReady) return;
+    if (!historyProfileActive(uid, generation)) return;
     try {
       const historyRef = collection(db, 'users', uid, 'history');
-      const entries = readLocalFinflowHistory().slice(0, 15);
-      const deletedIds = readDeletedHistoryIds();
-      const keepIds = new Set([...entries.map(entry => entry.id), ...deletedIds]);
       const existing = await getDocs(historyRef);
+      if (!historyProfileActive(uid, generation) || existing.metadata.fromCache) return;
+      // A partial local list is never evidence of deletion on another device.
+      const remote = new Map(existing.docs.map(item => [item.id, item.data().deleted]));
+      const removed = new Set(readDeletedHistoryIds());
+      const entries = readLocalFinflowHistory().slice(0, 15).filter(entry => !remote.has(entry.id) && !removed.has(entry.id));
+      const deletedIds = [...removed].filter(id => !remote.get(id));
       const operations = [];
-      existing.docs.forEach(snapshot => {
-        if (!keepIds.has(snapshot.id)) operations.push({ type: 'delete', ref: snapshot.ref });
-      });
       entries.forEach(entry => operations.push({ type: 'set', ref: doc(db, 'users', uid, 'history', entry.id), value: { ...entry, deleted: false } }));
       deletedIds.forEach(id => operations.push({ type: 'set', ref: doc(db, 'users', uid, 'history', id), value: { id, deleted: true, deletedAt: serverTimestamp() } }));
       for (let start = 0; start < operations.length; start += 450) {
         const batch = writeBatch(db);
-        operations.slice(start, start + 450).forEach(operation => operation.type === 'delete' ? batch.delete(operation.ref) : batch.set(operation.ref, operation.value));
+        if (!historyProfileActive(uid, generation)) return;
+        operations.slice(start, start + 450).forEach(operation => batch.set(operation.ref, operation.value));
         await batch.commit();
       }
     } catch (error) {
@@ -622,12 +625,56 @@ function scheduleFinflowHistorySync() {
   }, 450);
 }
 
+function historyProfileActive(uid, generation) {
+  return !!uid && generation === loadGeneration && auth?.currentUser?.uid === uid &&
+    activeUid === uid && activeLocalProfileUid === uid && localStorage.getItem(localProfileOwnerKey) === uid &&
+    !historyResetInProgress && localStorage.getItem(pendingHistoryResetKey(uid)) !== 'true';
+}
+
+function historyStatus(message, retry = false) {
+  document.getElementById('history-status').textContent = message;
+  document.getElementById('history-retry').classList.toggle('hidden', !retry);
+  window.dispatchEvent(new CustomEvent('finflow-history-updated'));
+}
+
+window.refreshFinflowHistory = () => {
+  const user = auth?.currentUser;
+  if (!user) return;
+  if (historyProfileActive(user.uid, loadGeneration)) subscribeToFinflowHistory(user, loadGeneration);
+  else if (localStorage.getItem(pendingHistoryResetKey(user.uid)) === 'true') historyStatus('A limpeza do histórico aguarda sincronização.');
+  else historyStatus('Aguardando o carregamento da conta.', true);
+};
+window.canReadFinflowHistory = () => !firebaseConfigured || (!!auth?.currentUser && auth.currentUser.uid === activeLocalProfileUid && localStorage.getItem(localProfileOwnerKey) === activeLocalProfileUid);
+
 function subscribeToFinflowHistory(user, generation) {
+  if (!historyProfileActive(user.uid, generation)) return;
   unsubscribeHistory?.();
+  const subscription = ++historySubscription;
+  const current = () => subscription === historySubscription && historyProfileActive(user.uid, generation);
+  clearTimeout(historyReadTimer);
+  historyStatus('Consultando o histórico da conta…');
+  const fail = error => {
+    if (!current()) return;
+    clearTimeout(historyReadTimer);
+    historyStatus(error?.code === 'permission-denied'
+      ? 'Sem permissão para consultar o histórico desta conta na nuvem.'
+      : 'Não foi possível atualizar o histórico da nuvem. Confira a conexão.', true);
+  };
+  historyReadTimer = setTimeout(fail, 12000);
   unsubscribeHistory = onSnapshot(collection(db, 'users', user.uid, 'history'), { includeMetadataChanges: true }, snapshot => {
-    let resetPending = false;
-    try { resetPending = localStorage.getItem(pendingHistoryResetKey(user.uid)) === 'true'; } catch {}
-    if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid || !cloudReady || historyResetInProgress || resetPending || snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
+    if (!current() || snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
+    clearTimeout(historyReadTimer);
+    try {
+      mergeHistorySnapshot(snapshot);
+      historyStatus('');
+    } catch (error) {
+      console.error('Falha ao carregar o histórico.', error);
+      historyStatus('Não foi possível carregar o histórico neste dispositivo.', true);
+    }
+  }, fail);
+}
+
+function mergeHistorySnapshot(snapshot) {
     const remoteEntries = [];
     const deletedIds = new Set(readDeletedHistoryIds());
     snapshot.docs.forEach(item => {
@@ -652,9 +699,6 @@ function subscribeToFinflowHistory(user, generation) {
     const remoteActiveIds = new Set(remoteEntries.map(entry => entry.id));
     const needsSync = nextEntries.some(entry => !remoteActiveIds.has(entry.id)) || [...deletedIds].some(id => !snapshot.docs.some(item => item.id === id && item.data().deleted));
     if (needsSync || snapshot.docs.some(item => !item.data().deleted && !nextEntries.some(entry => entry.id === item.id))) scheduleFinflowHistorySync();
-  }, error => {
-    console.error('Falha ao acompanhar o histórico na nuvem.', error);
-  });
 }
 
 window.markFinflowAccountResetPending = () => {
@@ -688,7 +732,7 @@ window.clearFinflowAccountHistory = async () => {
       await batch.commit();
     }
     localStorage.removeItem(pendingHistoryResetKey(uid));
-    writeLocalFinflowHistory([], []);
+    if (auth.currentUser?.uid === uid && activeLocalProfileUid === uid && window.canReadFinflowHistory()) historyStatus('');
     return true;
   } catch (error) {
     console.error('Falha ao apagar o histórico da nuvem.', error);
@@ -945,6 +989,13 @@ if (!firebaseConfigured) {
   document.getElementById('firebase-setup-notice').classList.remove('hidden');
 }
 else onAuthStateChanged(auth, user => {
+  clearTimeout(historyReadTimer);
+  clearTimeout(historyWriteTimer);
+  historySubscription++;
+  unsubscribeHistory?.();
+  unsubscribeHistory = null;
+  document.getElementById('history-status').textContent = '';
+  document.getElementById('history-retry').classList.add('hidden');
   if (user) prepareLocalProfileForUser(user.uid);
   else clearLocalProfileAfterSignOut();
   document.querySelectorAll('.sign-out-button').forEach(button => button.classList.toggle('hidden', !user));
