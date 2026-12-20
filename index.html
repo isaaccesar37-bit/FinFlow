@@ -340,7 +340,7 @@
                     <div class="flex flex-wrap items-start justify-between gap-2 mb-4">
                         <div class="min-w-0">
                             <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Despesas por Categoria</h2>
-                            <p class="text-[11px] text-slate-400">Distribuição percentual dos gastos</p>
+                            <p id="category-period-label" class="text-[11px] text-slate-400">Distribuição percentual dos gastos</p>
                         </div>
                         <div class="inline-flex shrink-0 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800/80 p-0.5 text-[10px] font-semibold">
                             <button id="category-list-toggle" type="button" onclick="setCategoryView('list')" aria-pressed="false" class="rounded-md px-2 py-1 text-slate-400 transition-colors"><i class="ph ph-list-bullets"></i> Lista</button>
@@ -1265,8 +1265,10 @@
             });
         };
 
-        const LOCAL_TODAY = new Date();
-        const TODAY_STR = `${LOCAL_TODAY.getFullYear()}-${String(LOCAL_TODAY.getMonth() + 1).padStart(2, '0')}-${String(LOCAL_TODAY.getDate()).padStart(2, '0')}`;
+        function localDateKey(date) {
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        }
+        let TODAY_STR = localDateKey(new Date());
         let banks = JSON.parse(localStorage.getItem('finflow_banks_v6')) || [];
         let transactions = JSON.parse(localStorage.getItem('finflow_tx_v6')) || [];
         const BANK_ORDER_KEY = 'finflow_bank_order_v1';
@@ -2541,12 +2543,12 @@
 
         function updateCategoryTransactionsModal() {
             if (!activeCategoryFilter) return;
-            const filtered = transactions
+            const filtered = getCategoryExpenses()
                 .filter(tx => tx.type === 'expense' && (tx.category || '').split(' · ')[0] === activeCategoryFilter)
                 .sort((a, b) => new Date(b.date) - new Date(a.date));
             const total = filtered.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
             document.getElementById('summary-modal-title').textContent = `Despesas • ${activeCategoryFilter}`;
-            document.getElementById('summary-modal-summary').textContent = `${filtered.length} lançamento${filtered.length === 1 ? '' : 's'} • ${formatCurrency(total)} • todos os meses`;
+            document.getElementById('summary-modal-summary').textContent = `${filtered.length} lançamento${filtered.length === 1 ? '' : 's'} • ${formatCurrency(total)} • ${formatInvoiceMonth(document.getElementById('month-filter').value || TODAY_STR.slice(0, 7))}`;
             renderTransactionsList(filtered, 'summary-modal-list');
         }
 
@@ -2871,7 +2873,7 @@
 
             renderSavingsAndBudget(income, expense);
             renderTransactionsList(getHistoryTransactions());
-            renderChart(filtered);
+            renderChart();
             if (activeCategoryFilter) updateCategoryTransactionsModal();
             else if (activeSummaryType) updateIncomeExpenseModal();
             if (activeBankActivity && !document.getElementById('bank-activity-modal')?.classList.contains('hidden')) renderBankActivity();
@@ -3097,8 +3099,23 @@
             });
         }
 
-        function renderChart(filtered = getFilteredTransactions()) {
-            const expenses = filtered.filter(t => t.type === 'expense');
+        function getCategoryExpenses() {
+            const month = document.getElementById('month-filter')?.value || TODAY_STR.slice(0, 7);
+            const inMonth = transactions.filter(tx => {
+                if (tx.type !== 'expense') return false;
+                const bank = tx.paymentMethod === 'credit' ? banks.find(item => item.id === tx.bankId) : null;
+                return (bank ? getCardBillingMonth(tx, bank) : String(tx.date || '').slice(0, 7)) === month;
+            });
+            return inMonth.filter(tx => {
+                if (!tx.isCardInvoiceSummary) return true;
+                return !inMonth.some(item => !item.isCardInvoiceSummary && item.paymentMethod === 'credit' && item.bankId === tx.bankId);
+            });
+        }
+
+        function renderChart() {
+            const expenses = getCategoryExpenses();
+            const periodLabel = document.getElementById('category-period-label');
+            if (periodLabel) periodLabel.textContent = `Distribuição dos gastos • ${formatInvoiceMonth(document.getElementById('month-filter')?.value || TODAY_STR.slice(0, 7))}`;
             const canvas = document.getElementById('categoryChart');
             const emptyMsg = document.getElementById('empty-chart-msg');
             const topCard = document.getElementById('top-category-card');
@@ -5066,11 +5083,38 @@
             reader.readAsText(file);
         }
 
+        function refreshLocalDay() {
+            const nextDay = localDateKey(new Date());
+            if (nextDay === TODAY_STR) return;
+            const previousMonth = TODAY_STR.slice(0, 7);
+            const select = document.getElementById('month-filter');
+            const followCurrentMonth = !select?.value || select.value === previousMonth;
+            TODAY_STR = nextDay;
+            if (followCurrentMonth && select) {
+                updateMonthFilterOptions();
+                select.value = TODAY_STR.slice(0, 7);
+            }
+            renderApp();
+        }
+
+        function scheduleLocalMidnightRefresh() {
+            const nextMidnight = new Date();
+            nextMidnight.setHours(24, 0, 0, 0);
+            setTimeout(() => {
+                refreshLocalDay();
+                scheduleLocalMidnightRefresh();
+            }, Math.max(1000, nextMidnight.getTime() - Date.now() + 100));
+        }
+
         // --- Initialize App ---
         window.addEventListener('DOMContentLoaded', () => {
             initTheme();
             if (!localStorage.getItem('finflow_last_snapshot_v1')) localStorage.setItem('finflow_last_snapshot_v1', JSON.stringify({ banks, transactions, monthlyBudget, includeVaultsInTotal }));
             renderApp();
+            scheduleLocalMidnightRefresh();
+            setInterval(refreshLocalDay, 60000);
+            document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshLocalDay(); });
+            window.addEventListener('focus', refreshLocalDay);
             window.addEventListener('resize', () => renderChart());
             const monthDisplay = document.getElementById('month-display');
             let monthTouchStart = null;
