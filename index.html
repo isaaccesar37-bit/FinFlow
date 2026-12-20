@@ -171,6 +171,29 @@
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.5); }
+        #pending-section { container: pending-summary / inline-size; }
+        .pending-carousel { position: relative; scrollbar-width: none; -webkit-overflow-scrolling: touch; border: 1px solid rgba(148,163,184,.24); border-radius: 1rem; background: #fff; }
+        .dark .pending-carousel { background: #0f172a; }
+        .pending-carousel::-webkit-scrollbar { display: none; }
+        .pending-carousel-control { display: none !important; }
+        #pending-carousel-track .pending-slide { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+        .pending-slide-content { will-change: transform, opacity; }
+        .pending-slide-enter-forward { animation: pending-slide-forward 260ms cubic-bezier(.2,.75,.25,1) both; }
+        .pending-slide-enter-backward { animation: pending-slide-backward 260ms cubic-bezier(.2,.75,.25,1) both; }
+        @keyframes pending-slide-forward { from { opacity: .35; transform: translateX(26px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes pending-slide-backward { from { opacity: .35; transform: translateX(-26px); } to { opacity: 1; transform: translateX(0); } }
+        @container pending-summary (min-width: 760px) {
+            #pending-carousel { overflow: visible; border: 0; border-radius: 0; background: transparent; }
+            #pending-carousel-track { display: grid; grid-template-columns: repeat(var(--pending-card-count, 1), minmax(0, 1fr)); }
+            #pending-carousel-track .pending-slide { min-width: 0; border: 1px solid rgba(148,163,184,.24) !important; border-radius: 1rem !important; background: #fff !important; box-shadow: none !important; }
+            .dark #pending-carousel-track .pending-slide { background: #0f172a !important; }
+            .pending-slide-indicators, .pending-carousel-control { display: none !important; }
+        }
+        @media (min-width: 768px) {
+            @container pending-summary (max-width: 759px) {
+                .pending-carousel-control { display: flex !important; }
+            }
+        }
     </style>
 </head>
 <body class="bg-[#f6f8fc] text-slate-800 dark:bg-[#090d16] dark:text-slate-100 font-sans antialiased selection:bg-brand-500 selection:text-white overflow-x-hidden pb-24 sm:pb-10">
@@ -411,11 +434,13 @@
                 <div class="flex min-w-0 items-center gap-2"><span id="forecast-next-month-label" class="min-w-0 text-xs leading-tight text-slate-500 dark:text-slate-400"></span><span class="h-px min-w-3 flex-1 bg-slate-200 dark:bg-slate-700"></span><strong id="estimated-next-balance" class="shrink-0 whitespace-nowrap text-right text-xs sm:text-sm font-bold tabular-nums text-emerald-600 dark:text-emerald-400">R$ 0,00</strong></div>
             </div>
         </section>
-        <section id="pending-section" class="hidden mb-7 rounded-3xl border border-amber-200/80 dark:border-amber-500/20 bg-white dark:bg-slate-900/90 p-4 sm:p-5 shadow-soft">
-            <div class="flex min-h-44 flex-col items-center justify-center text-center py-4">
-                <div id="pending-icons" class="flex items-center justify-center -space-x-1.5 mb-3"></div>
-                <p id="pending-summary" class="max-w-sm text-base font-medium text-slate-800 dark:text-slate-100"></p>
-                <button type="button" onclick="openPendingModal()" class="mt-4 rounded-full bg-rose-50 dark:bg-rose-500/10 px-5 py-2.5 text-sm font-semibold tracking-wide text-rose-600 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/20">Verificar</button>
+        <section id="pending-section" class="hidden mb-7">
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="scrollPendingCards(-1)" aria-label="Card anterior" class="pending-carousel-control h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-300"><i class="ph-bold ph-caret-left"></i></button>
+                <div id="pending-carousel" class="pending-carousel min-w-0 flex-1 overflow-x-auto snap-x snap-mandatory scroll-smooth">
+                    <div id="pending-carousel-track" class="flex gap-3"></div>
+                </div>
+                <button type="button" onclick="scrollPendingCards(1)" aria-label="Próximo card" class="pending-carousel-control h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-300"><i class="ph-bold ph-caret-right"></i></button>
             </div>
         </section>
 
@@ -2167,6 +2192,8 @@
                 if (tx.date?.startsWith(month)) return true;
                 return tx.type === 'expense' && tx.status === 'pending' && tx.date?.slice(0, 7) < month;
             }).map(tx => ({ kind: 'transaction', tx }));
+            transactions.filter(tx => tx.type === 'transfer' && tx.date > TODAY_STR && tx.status !== 'completed' && bankIds.has(tx.bankId) && bankIds.has(tx.toBankId))
+                .forEach(tx => items.push({ kind: 'transaction', tx }));
             targetBanks.filter(bank => bank.hasCreditCard).forEach(bank => {
                 const invoiceMonths = new Set(transactions.filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit').map(tx => getCardBillingMonth(tx, bank)));
                 Object.keys(bank.cardInvoiceAdjustments || {}).forEach(invoiceMonth => invoiceMonths.add(invoiceMonth));
@@ -2294,41 +2321,107 @@
             const nextMonth = addMonthsToKey(month, 1);
             document.getElementById('forecast-next-month-label').textContent = `Próximo mês • ${formatInvoiceMonth(nextMonth)}`;
             setMonthCurrency('estimated-next-balance', estimateBalanceForMonth(nextMonth, targetBanks));
+
             const expenseItems = items.filter(item => item.kind === 'card' || item.tx.type === 'expense');
             const incomeItems = items.filter(item => item.kind === 'transaction' && item.tx.type === 'income');
-            const expenses = expenseItems.length;
-            const incomes = incomeItems.length;
+            const transferItems = items.filter(item => item.kind === 'transaction' && item.tx.type === 'transfer');
             const expenseTotal = expenseItems.reduce((sum, item) => sum + (item.kind === 'card' ? item.amount : item.tx.amount), 0);
             const incomeTotal = incomeItems.reduce((sum, item) => sum + item.tx.amount, 0);
-            let summary = '';
-            const expenseSummary = `${expenses} despesa${expenses === 1 ? '' : 's'} pendente${expenses === 1 ? '' : 's'} • ${formatCurrency(expenseTotal)}`;
-            const incomeSummary = `${incomes} receita${incomes === 1 ? '' : 's'} pendente${incomes === 1 ? '' : 's'} • ${formatCurrency(incomeTotal)}`;
-            if (expenses && incomes) summary = `<span class="block">${expenseSummary}</span><span class="mt-1 block text-emerald-600 dark:text-emerald-400">${incomeSummary}</span>`;
-            else if (incomes) summary = `<span class="text-emerald-600 dark:text-emerald-400">${incomeSummary}</span>`;
-            else if (expenses) summary = expenseSummary;
-            document.getElementById('pending-summary').innerHTML = summary;
+            const transferTotal = transferItems.reduce((sum, item) => sum + item.tx.amount, 0);
+            const cardData = [];
+            if (expenseItems.length) cardData.push({ kind: 'expense', label: 'Despesas pendentes', count: expenseItems.length, total: expenseTotal, items: expenseItems, accent: '#fb7185', icon: 'ph-arrow-down-right' });
+            if (incomeItems.length) cardData.push({ kind: 'income', label: 'Receitas pendentes', count: incomeItems.length, total: incomeTotal, items: incomeItems, accent: '#10b981', icon: 'ph-arrow-up-right' });
+            if (transferItems.length) cardData.push({ kind: 'transfer', label: 'Transferências programadas', count: transferItems.length, total: transferTotal, items: transferItems, accent: '#0ea5e9', icon: 'ph-arrows-left-right' });
+
+            const track = document.getElementById('pending-carousel-track');
+            track.style.setProperty('--pending-card-count', String(Math.max(1, cardData.length)));
+            track.innerHTML = cardData.map(card => {
+                const marks = new Map();
+                card.items.forEach(item => {
+                    if (item.kind === 'card') marks.set(item.bank.id, item.bank);
+                    else {
+                        const from = banks.find(bank => bank.id === item.tx.bankId);
+                        const to = item.tx.type === 'transfer' ? banks.find(bank => bank.id === item.tx.toBankId) : null;
+                        if (from) marks.set(from.id, from);
+                        if (to) marks.set(to.id, to);
+                    }
+                });
+                const logos = [...marks.values()].slice(0, 4).map(bank => bankLogoMarkup(bank, 'h-8 w-8 rounded-full border-2 border-white dark:border-slate-900 shadow-sm')).join('');
+                const plural = card.kind === 'income' ? 'receita' : card.kind === 'transfer' ? 'transferência' : 'despesa';
+                const indicators = cardData.map((_, index) => `<button type="button" onclick="goToPendingCard(${index})" aria-label="Mostrar card ${index + 1}" class="h-1.5 w-4 rounded-full transition-colors bg-slate-300 dark:bg-slate-700"></button>`).join('');
+                return `<article class="pending-slide min-w-full snap-center rounded-2xl border border-slate-200/80 dark:border-slate-700/70 bg-white dark:bg-slate-900 px-4 py-4 text-center" style="--pending-accent:${card.accent}">
+                    <div class="pending-slide-content">
+                    <div class="mb-2 flex h-9 items-center justify-center ${logos ? '-space-x-1.5' : ''}">${logos || `<span class="flex h-9 w-9 items-center justify-center rounded-full" style="background:color-mix(in srgb, var(--pending-accent) 12%, transparent);color:var(--pending-accent)"><i class="ph-bold ${card.icon} text-lg"></i></span>`}</div>
+                    <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">${card.count} ${plural}${card.count === 1 ? '' : 's'} ${card.count ? 'pendente' + (card.count === 1 ? '' : 's') : 'pendentes'}</p>
+                    <p class="mt-1 text-lg font-bold tabular-nums" style="color:var(--pending-accent)">${formatCurrency(card.total)}</p>
+                    <button type="button" onclick="openPendingModal()" class="mt-3 rounded-full px-5 py-2 text-sm font-semibold" style="background:rgba(148,163,184,.12);color:var(--pending-accent)">Verificar</button>
+                    </div>
+                    <div class="pending-slide-indicators mt-4 flex justify-center gap-1.5">${indicators}</div>
+                </article>`;
+            }).join('');
+            const carousel = document.getElementById('pending-carousel');
+            carousel.scrollLeft = 0;
+            carousel.dataset.activeIndex = '0';
+            updatePendingCarouselDots();
+
             const pendingMonthLabel = document.getElementById('month-filter').selectedOptions[0]?.textContent || month;
             const pendingParts = [];
-            if (expenses) pendingParts.push(`${expenses} despesa${expenses === 1 ? '' : 's'} • ${formatCurrency(expenseTotal)}`);
-            if (incomes) pendingParts.push(`${incomes} receita${incomes === 1 ? '' : 's'} • ${formatCurrency(incomeTotal)}`);
+            if (expenseItems.length) pendingParts.push(`${expenseItems.length} despesa${expenseItems.length === 1 ? '' : 's'} • ${formatCurrency(expenseTotal)}`);
+            if (incomeItems.length) pendingParts.push(`${incomeItems.length} receita${incomeItems.length === 1 ? '' : 's'} • ${formatCurrency(incomeTotal)}`);
+            if (transferItems.length) pendingParts.push(`${transferItems.length} transferência${transferItems.length === 1 ? '' : 's'} • ${formatCurrency(transferTotal)}`);
             document.getElementById('pending-modal-summary').textContent = `${pendingMonthLabel} • ${pendingParts.join(' • ')}`;
-            const uniqueBanks = new Map();
-            items.forEach(item => {
-                const tx = item.tx, bank = item.kind === 'card' ? item.bank : banks.find(entry => entry.id === tx.bankId);
-                if (bank && !uniqueBanks.has(bank.id)) uniqueBanks.set(bank.id, bank);
-            });
-            document.getElementById('pending-icons').innerHTML = [...uniqueBanks.values()].slice(0, 4).map(bank => bankLogoMarkup(bank, 'h-10 w-10 rounded-full border-2 border-white dark:border-slate-900 shadow-sm')).join('');
             document.getElementById('pending-list').innerHTML = items.length ? items.map(item => {
                 if (item.kind === 'card') {
                     const dueDay = Number(item.bank.dueDay) || 10, lastDay = new Date(Number(item.month.slice(0, 4)), Number(item.month.slice(5, 7)), 0).getDate();
                     const dueDate = `${item.month}-${String(Math.min(dueDay, lastDay)).padStart(2, '0')}`;
                     return `<div class="flex items-center gap-3 py-3"><button type="button" onclick="completeCardInvoice('${item.bank.id}', '${item.month}')" aria-label="Confirmar pagamento da fatura ${item.bank.name}" title="Confirmar pagamento" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-rose-600"><i class="ph ph-clock text-3xl"></i></button><div class="min-w-0 flex-1"><p class="break-words text-sm font-semibold text-slate-900 dark:text-white">${item.overdue ? 'Fatura em atraso' : 'Fatura do cartão'} • ${item.bank.name}</p><p class="text-xs text-slate-500 dark:text-slate-400">${item.overdue ? 'Em atraso desde ' : 'Vencimento em '}${formatDate(dueDate)} • ${formatCurrency(item.amount)}</p></div><div class="flex shrink-0 items-center gap-1"><button type="button" onclick="openBalanceAdjustmentModal('${item.bank.id}', 'card', '${item.month}')" aria-label="Ajustar valor da fatura ${item.bank.name}" title="Ajustar valor da fatura" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-600 dark:hover:bg-slate-800 dark:hover:text-brand-300"><i class="ph ph-pencil-simple text-base"></i></button><span class="text-right text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400">${formatCurrency(item.amount)}</span></div></div>`;
                 }
-                const tx = item.tx, bank = banks.find(entry => entry.id === tx.bankId), income = tx.type === 'income';
-                const isOverdue = !income && tx.date.slice(0, 7) < month;
-                return `<div class="flex items-center gap-3 py-3"><button type="button" onclick="completePendingTransaction('${tx.id}')" aria-label="Confirmar ${income ? 'recebimento' : 'pagamento'} de ${tx.desc}" title="Confirmar lançamento" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-brand-600"><i class="ph ph-clock text-3xl"></i></button><div class="min-w-0 flex-1"><p class="break-words text-sm font-semibold text-slate-900 dark:text-white">${tx.desc}</p><p class="mt-0.5 break-words text-xs text-slate-500 dark:text-slate-400">${bank?.name || 'Conta'} • ${isOverdue ? 'Em atraso desde ' : ''}${formatDate(tx.date)} • ${income ? 'Receita' : 'Despesa'}</p></div><div class="flex shrink-0 items-center gap-1"><button type="button" onclick="closePendingModal(); openModal('${tx.id}')" aria-label="Editar lançamento ${tx.desc}" title="Editar valor ou dados" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-600 dark:hover:bg-slate-800 dark:hover:text-brand-300"><i class="ph ph-pencil-simple text-base"></i></button><span class="text-right text-sm font-bold tabular-nums ${income ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${formatCurrency(tx.amount)}</span></div></div>`;
+                const tx = item.tx, bank = banks.find(entry => entry.id === tx.bankId), destination = tx.type === 'transfer' ? banks.find(entry => entry.id === tx.toBankId) : null;
+                const income = tx.type === 'income', transfer = tx.type === 'transfer';
+                const isOverdue = !income && !transfer && tx.date.slice(0, 7) < month;
+                const location = transfer ? `${bank?.name || 'Origem'} → ${destination?.name || 'Destino'}` : bank?.name || 'Conta';
+                const kindLabel = transfer ? 'Transferência programada' : income ? 'Receita' : 'Despesa';
+                const amountColor = transfer ? 'text-sky-600 dark:text-sky-400' : income ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+                return `<div class="flex items-center gap-3 py-3"><button type="button" onclick="completePendingTransaction('${tx.id}')" aria-label="Confirmar ${transfer ? 'transferência' : income ? 'recebimento' : 'pagamento'} de ${tx.desc}" title="Confirmar lançamento" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-brand-600"><i class="ph ph-clock text-3xl"></i></button><div class="min-w-0 flex-1"><p class="break-words text-sm font-semibold text-slate-900 dark:text-white">${tx.desc}</p><p class="mt-0.5 break-words text-xs text-slate-500 dark:text-slate-400">${location} • ${isOverdue ? 'Em atraso desde ' : ''}${formatDate(tx.date)} • ${kindLabel}</p></div><div class="flex shrink-0 items-center gap-1"><button type="button" onclick="closePendingModal(); openModal('${tx.id}')" aria-label="Editar lançamento ${tx.desc}" title="Editar valor ou dados" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-600 dark:hover:bg-slate-800 dark:hover:text-brand-300"><i class="ph ph-pencil-simple text-base"></i></button><span class="text-right text-sm font-bold tabular-nums ${amountColor}">${formatCurrency(tx.amount)}</span></div></div>`;
             }).join('') : '<p class="py-8 text-center text-sm text-slate-500">Nenhuma pendência neste mês.</p>';
         }
+
+        function updatePendingCarouselDots() {
+            const carousel = document.getElementById('pending-carousel'), slides = [...document.querySelectorAll('#pending-carousel-track .pending-slide')];
+            if (!carousel || !slides.length) return;
+            const base = slides[0].offsetLeft;
+            const active = slides.reduce((best, slide, index) => Math.abs((slide.offsetLeft - base) - carousel.scrollLeft) < Math.abs((slides[best].offsetLeft - base) - carousel.scrollLeft) ? index : best, 0);
+            document.querySelectorAll('.pending-slide-indicators').forEach(group => {
+                group.querySelectorAll('button').forEach((dot, index) => dot.className = `h-1.5 w-4 rounded-full transition-colors ${index === active ? 'bg-brand-500' : 'bg-slate-300 dark:bg-slate-700'}`);
+            });
+            const prior = Number(carousel.dataset.activeIndex ?? active);
+            if (prior !== active) {
+                const content = slides[active].querySelector('.pending-slide-content');
+                const directionClass = active > prior ? 'pending-slide-enter-forward' : 'pending-slide-enter-backward';
+                content?.classList.remove('pending-slide-enter-forward', 'pending-slide-enter-backward');
+                if (content) {
+                    void content.offsetWidth;
+                    content.classList.add(directionClass);
+                    setTimeout(() => content.classList.remove(directionClass), 280);
+                }
+            }
+            carousel.dataset.activeIndex = String(active);
+        }
+        function scrollPendingCards(direction) {
+            const carousel = document.getElementById('pending-carousel'), slides = [...document.querySelectorAll('#pending-carousel-track .pending-slide')];
+            if (!carousel || !slides.length) return;
+            const base = slides[0].offsetLeft;
+            const active = slides.reduce((best, slide, index) => Math.abs((slide.offsetLeft - base) - carousel.scrollLeft) < Math.abs((slides[best].offsetLeft - base) - carousel.scrollLeft) ? index : best, 0);
+            goToPendingCard(Math.max(0, Math.min(slides.length - 1, active + direction)));
+        }
+        function goToPendingCard(index) {
+            const carousel = document.getElementById('pending-carousel'), slides = [...document.querySelectorAll('#pending-carousel-track .pending-slide')];
+            const slide = slides[index];
+            if (carousel && slide) carousel.scrollTo({ left: slide.offsetLeft - slides[0].offsetLeft, behavior: 'smooth' });
+        }
+        window.scrollPendingCards = scrollPendingCards;
+        window.goToPendingCard = goToPendingCard;
+        document.getElementById('pending-carousel')?.addEventListener('scroll', updatePendingCarouselDots, { passive: true });
 
         // Calculate Credit Card stats for a bank (current invoice vs future installments)
         function getBankCreditStats(bank, referenceMonth = getCardReferenceMonth()) {
@@ -5273,10 +5366,10 @@
                     if ((parsed?.type === 'finflow-demo-merge' || payload?.type === 'finflow-demo-merge') && Array.isArray(payload?.banks) && Array.isArray(payload?.transactions)) {
                         const existingBankIds = new Set(banks.map(bank => String(bank.id)));
                         const acceptedBanks = payload.banks.filter(bank => bank?.id && !existingBankIds.has(String(bank.id)));
-                        const acceptedBankIds = new Set(acceptedBanks.map(bank => String(bank.id)));
+                        const availableBankIds = new Set([...banks, ...acceptedBanks].map(bank => String(bank.id)));
                         const existingTransactionIds = new Set(transactions.map(tx => String(tx.id)));
-                        const acceptedTransactions = payload.transactions.filter(tx => tx?.id && !existingTransactionIds.has(String(tx.id)) && acceptedBankIds.has(String(tx.bankId)));
-                        if (!acceptedBanks.length || !acceptedTransactions.length) {
+                        const acceptedTransactions = payload.transactions.filter(tx => tx?.id && !existingTransactionIds.has(String(tx.id)) && availableBankIds.has(String(tx.bankId)) && (!tx.toBankId || availableBankIds.has(String(tx.toBankId))));
+                        if (!acceptedBanks.length && !acceptedTransactions.length) {
                             showToast('Nenhum dado de demonstração novo para importar.', 'error');
                             return;
                         }
@@ -5285,7 +5378,7 @@
                         saveState();
                         renderApp();
                         closeSettingsModal();
-                        showToast(`Demonstração adicionada: ${acceptedBanks.length} contas/cartões e ${acceptedTransactions.length} lançamentos.`);
+                        showToast(`Demonstração adicionada: ${acceptedBanks.length} contas/cartões e ${acceptedTransactions.length} lançamento${acceptedTransactions.length === 1 ? '' : 's'}.`);
                         return;
                     }
 

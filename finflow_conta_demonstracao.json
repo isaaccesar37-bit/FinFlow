@@ -203,6 +203,30 @@
         "isVaultYield": true,
         "vaultYieldSource": "reserve-balance-adjustment",
         "vaultId": "demo_vault_nubank_emergencia"
+      },
+      {
+        "id": "demo_tx_transfer_horizonte_mp_scheduled_2026_12_24",
+        "desc": "Reforço da conta Mercado Pago",
+        "amount": 300,
+        "type": "transfer",
+        "paymentMethod": "account",
+        "status": "pending",
+        "category": "Transferência",
+        "bankId": "demo_bank_horizonte",
+        "toBankId": "demo_bank_mercado_pago",
+        "date": "2026-12-24"
+      },
+      {
+        "id": "demo_tx_transfer_nubank_horizonte_scheduled_2026_12_29",
+        "desc": "Reserva programada para o fim do mês",
+        "amount": 250,
+        "type": "transfer",
+        "paymentMethod": "account",
+        "status": "pending",
+        "category": "Transferência",
+        "bankId": "demo_bank_nubank",
+        "toBankId": "demo_bank_horizonte",
+        "date": "2026-12-29"
       }
     ]
   }
