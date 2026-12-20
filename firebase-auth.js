@@ -185,18 +185,25 @@ window.saveFinflowAccountName = async () => {
     input.focus();
     return;
   }
+  const connectedName = document.getElementById('connected-account-name');
+  const previousName = user.displayName?.trim() || 'Nome não informado';
   button.disabled = true;
   button.textContent = 'Salvando…';
-  status.textContent = '';
+  if (connectedName) connectedName.textContent = name;
+  status.textContent = 'Salvando nome…';
+  status.className = 'mt-1.5 min-h-4 text-[11px] text-slate-500 dark:text-slate-400';
   try {
     await updateProfile(user, { displayName: name });
-    rememberDeviceAccount(user.email, name);
-    const connectedName = document.getElementById('connected-account-name');
-    if (connectedName) connectedName.textContent = name;
+    await user.reload();
+    const savedName = auth.currentUser?.displayName?.trim() || name;
+    if (connectedName) connectedName.textContent = savedName;
+    input.value = savedName;
+    rememberDeviceAccount(user.email, savedName);
     status.textContent = 'Nome atualizado.';
     status.className = 'mt-1.5 min-h-4 text-[11px] text-emerald-600 dark:text-emerald-400';
   } catch (error) {
     console.warn('Não foi possível atualizar o nome da conta.', error);
+    if (connectedName) connectedName.textContent = previousName;
     status.textContent = 'Não foi possível salvar. Verifique sua conexão e tente novamente.';
     status.className = 'mt-1.5 min-h-4 text-[11px] text-rose-600';
   } finally {
