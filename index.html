@@ -478,8 +478,8 @@
                             <input type="text" id="search-input" oninput="renderApp()" placeholder="Buscar lançamento..." class="w-full bg-slate-100/70 dark:bg-slate-800/70 border border-transparent focus:border-brand-500 rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm focus:outline-none transition-colors">
                         </div>
                         <select id="history-period" onchange="renderApp()" aria-label="Período do histórico" class="w-full bg-slate-100/70 dark:bg-slate-800/70 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200">
-                            <option value="all">Todos os meses</option>
                             <option value="selected">Mês selecionado no painel</option>
+                            <option value="all">Todos os meses</option>
                         </select>
 
                     </div>
@@ -2493,14 +2493,13 @@
         }
 
         function getHistoryTransactions() {
-            const period = document.getElementById('history-period')?.value || 'all';
+            const period = document.getElementById('history-period')?.value || 'selected';
             const month = document.getElementById('month-filter')?.value || '';
             const query = (document.getElementById('search-input')?.value || '').trim().toLocaleLowerCase('pt-BR');
             return transactions.filter(tx => {
                 const bank = banks.find(item => item.id === tx.bankId);
                 const destination = banks.find(item => item.id === tx.toBankId);
-                const referenceMonth = tx.paymentMethod === 'credit' && bank
-                    ? getCardBillingMonth(tx, bank) : String(tx.date || '').slice(0, 7);
+                const referenceMonth = String(tx.date || '').slice(0, 7);
                 if (period === 'selected' && referenceMonth !== month) return false;
                 const searchable = [tx.desc, tx.category, bank?.name || tx.bankSnapshot?.name,
                     destination?.name || tx.toBankSnapshot?.name, tx.paymentMethod === 'credit' ? 'cartão crédito' : 'conta banco'];
