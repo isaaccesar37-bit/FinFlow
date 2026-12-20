@@ -6,6 +6,15 @@
     <title>FinFlow - Gestão Financeira Inteligente</title>
     <meta name="theme-color" content="#0f172a">
     <meta name="description" content="Organize suas contas, receitas e despesas com o FinFlow.">
+    <script>
+        (() => {
+            try {
+                const savedTheme = localStorage.getItem('finflow_theme');
+                const isDark = savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                document.documentElement.classList.toggle('dark', isDark);
+            } catch (_) {}
+        })();
+    </script>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
     <!-- Tailwind CSS -->
@@ -79,21 +88,42 @@
         .sign-out-button { min-height: 2.5rem; }
         #banks-grid { grid-auto-rows: auto; grid-auto-flow: row; row-gap: 12px; align-items: start; }
         @media (min-width: 768px) { #banks-grid { grid-auto-rows: 4px; grid-auto-flow: dense; row-gap: 8px; } }
-        .home-tab-navigation { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .2rem; width: 100%; max-width: 34rem; margin-left: auto; margin-right: auto; padding: .25rem; border: 1px solid #27313b; border-radius: 9999px; background: #141a20; }
-        .home-tab-indicator { position: absolute; z-index: 0; top: .25rem; bottom: .25rem; left: 0; border-radius: 9999px; background: #272e35; transition: transform 340ms cubic-bezier(.22,1,.36,1), width 340ms cubic-bezier(.22,1,.36,1); pointer-events: none; }
-        .home-tab-button { position: relative; z-index: 1; display: flex; min-width: 0; height: 3.25rem; flex-direction: column; align-items: center; justify-content: center; gap: .12rem; border-radius: 9999px; color: #cbd5e1; font-size: 1.2rem; line-height: 1; outline: none; transition: color 180ms ease; }
-        .home-tab-label { max-width: 100%; font-size: .56rem; font-weight: 600; line-height: 1.05; text-align: center; }
-        .home-tab-button:hover { color: #fff; }
-        .home-tab-button[aria-selected="true"] { color: #fff; }
-        .home-tab-button:focus-visible { outline: 2px solid #38bdf8; outline-offset: -3px; }
+        .home-tab-navigation { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .2rem; width: 100%; max-width: 34rem; margin-left: auto; margin-right: auto; padding: .25rem; border: 1px solid #29334a; border-radius: 9999px; background: #101827; }
+        .home-tab-indicator { position: absolute; z-index: 0; top: .25rem; bottom: .25rem; left: 0; border: 1px solid rgba(129,140,248,.38); border-radius: 9999px; background: rgba(79,70,229,.28); box-shadow: 0 2px 10px rgba(49,46,129,.2); transition: transform 340ms cubic-bezier(.22,1,.36,1), width 340ms cubic-bezier(.22,1,.36,1); pointer-events: none; }
+        .home-tab-button { position: relative; z-index: 1; display: grid; grid-template-rows: 1.25rem auto; justify-items: center; align-content: center; row-gap: .25rem; min-width: 0; height: 3.5rem; border-radius: 9999px; color: #aab7cb; font-size: 1.2rem; line-height: 1; outline: none; transition: color 180ms ease; }
+        .home-tab-icon { display: flex; width: 1.3rem; height: 1.25rem; align-items: center; justify-content: center; line-height: 1; }
+        .home-tab-icon i { display: block; line-height: 1; }
+        .home-tab-label { display: block; width: 100%; min-width: 0; padding: 0 .1rem; color: #aab7cb; font-size: .56rem; font-weight: 600; line-height: 1.05; text-align: center; white-space: normal; overflow-wrap: anywhere; transition: color 180ms ease; }
+        .home-tab-button:hover, .home-tab-button:hover .home-tab-label { color: #e0e7ff; }
+        .home-tab-button[aria-selected="true"], .home-tab-button[aria-selected="true"] .home-tab-label { color: #eef2ff; }
+        .home-tab-button:focus-visible { outline: 2px solid #a5b4fc; outline-offset: -4px; }
+        .display-subtab-navigation { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .2rem; padding: .25rem; border: 1px solid #29334a; border-radius: 9999px; background: #101827; }
+        .display-subtab-indicator { position: absolute; z-index: 0; top: .25rem; bottom: .25rem; left: 0; border: 1px solid rgba(129,140,248,.38); border-radius: 9999px; background: rgba(79,70,229,.28); box-shadow: 0 2px 10px rgba(49,46,129,.2); transition: transform 340ms cubic-bezier(.22,1,.36,1), width 340ms cubic-bezier(.22,1,.36,1); pointer-events: none; }
+        .display-subtab { position: relative; z-index: 1; display: flex; min-width: 0; min-height: 2.6rem; align-items: center; justify-content: center; border-radius: 9999px; padding: .45rem .6rem; color: #aab7cb; font-size: .7rem; font-weight: 650; line-height: 1.15; text-align: center; transition: color 180ms ease; }
+        .display-subtab[aria-selected="true"] { color: #eef2ff; }
+        .display-subtab:focus-visible { outline: 2px solid #a5b4fc; outline-offset: -4px; }
+        .settings-main-navigation { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: .15rem; padding: .25rem; border: 1px solid #29334a; border-radius: 9999px; background: #101827; }
+        .settings-dialog { height: min(92vh, 52rem); transform-origin: center; }
+        .settings-dialog.settings-dialog-enter { animation: settings-dialog-expand 360ms cubic-bezier(.22,1,.36,1) both; }
+        @keyframes settings-dialog-expand { from { opacity: 0; transform: scale(.08); } to { opacity: 1; transform: scale(1); } }
+        .settings-main-indicator { position: absolute; z-index: 0; top: .25rem; bottom: .25rem; left: 0; width: 0; border: 0; border-radius: 9999px; background: rgba(79,70,229,.28); box-shadow: 0 2px 10px rgba(49,46,129,.2); transition: transform 340ms cubic-bezier(.22,1,.36,1), width 340ms cubic-bezier(.22,1,.36,1); pointer-events: none; }
+        .settings-main-tab { position: relative; z-index: 1; display: flex; min-width: 0; min-height: 2.55rem; align-items: center; justify-content: center; border-radius: 9999px; padding: .4rem .15rem; color: #aab7cb; font-size: .64rem; font-weight: 650; line-height: 1.1; text-align: center; transition: color 180ms ease; }
+        .settings-main-tab[aria-selected="true"] { color: #eef2ff; }
+        .settings-main-tab:focus-visible { outline: 2px solid #a5b4fc; outline-offset: -4px; }
+        .settings-panel-stage { display: grid; min-width: 0; }
+        .settings-panel { grid-area: 1 / 1; min-width: 0; opacity: 1; transform: translateX(0); transition: opacity 250ms ease, transform 300ms cubic-bezier(.22,1,.36,1); }
+        .settings-panel.settings-panel-enter-left { opacity: 0; transform: translateX(-1.25rem); }
+        .settings-panel.settings-panel-enter-right { opacity: 0; transform: translateX(1.25rem); }
+        .settings-panel.settings-panel-exit-left { opacity: 0; transform: translateX(-1.25rem); }
+        .settings-panel.settings-panel-exit-right { opacity: 0; transform: translateX(1.25rem); }
         .home-tab-panels { display: grid; }
         .home-tab-panel { grid-area: 1 / 1; min-width: 0; opacity: 1; transform: translateX(0); transition: opacity 250ms ease, transform 300ms cubic-bezier(.22,1,.36,1); }
         .home-tab-panel.home-tab-enter-left { opacity: 0; transform: translateX(-1.25rem); }
         .home-tab-panel.home-tab-enter-right { opacity: 0; transform: translateX(1.25rem); }
         .home-tab-panel.home-tab-exit-left { opacity: 0; transform: translateX(-1.25rem); }
         .home-tab-panel.home-tab-exit-right { opacity: 0; transform: translateX(1.25rem); }
-        @media (prefers-reduced-motion: reduce) { .home-tab-indicator, .home-tab-panel, .home-tab-button { transition: none; } }
-        @media (min-width: 640px) { .home-tab-button { height: 3.25rem; font-size: 1.2rem; } .home-tab-label { font-size: .62rem; } }
+        @media (prefers-reduced-motion: reduce) { .home-tab-indicator, .home-tab-panel, .home-tab-button, .settings-panel { transition: none; } .settings-dialog.settings-dialog-enter { animation: none; } }
+        @media (min-width: 640px) { .home-tab-button { height: 3.5rem; font-size: 1.2rem; } .home-tab-label { font-size: .62rem; } }
         @media (max-width: 420px) {
             #banks-grid > * { min-width: 0; }
             #banks-grid .bank-card-header { flex-wrap: wrap; }
@@ -162,9 +192,9 @@
         <p class="mt-5 text-center text-xs text-slate-400">Seus dados financeiros ficam privados na sua conta.</p>
       </div>
     </section>
-    <section id="app-loading" aria-live="polite" class="fixed inset-0 z-[110] flex flex-col items-center justify-center gap-3 bg-slate-950 text-white">
-      <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500 to-teal-500 text-xl">◈</div>
-      <p id="app-loading-message" class="px-6 text-center text-sm font-medium text-slate-300">Atualizando suas informações…</p>
+    <section id="app-loading" aria-live="polite" class="fixed inset-0 z-[110] flex flex-col items-center justify-center gap-3 bg-white/75 text-slate-900 backdrop-blur-md dark:bg-slate-950/75 dark:text-white">
+      <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500 to-teal-500 text-xl text-white shadow-lg shadow-sky-500/20">◈</div>
+      <p id="app-loading-message" class="px-6 text-center text-sm font-medium text-slate-700 dark:text-white">Atualizando suas informações…</p>
       <button id="app-loading-retry" type="button" onclick="retryFirebaseSync()" class="hidden rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">Tentar novamente</button>
     </section>
     <section id="device-lock-screen" class="fixed inset-0 z-[120] hidden items-center justify-center bg-slate-950 p-4" aria-labelledby="device-lock-title">
@@ -271,7 +301,7 @@
                         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                         <span id="balance-card-title" class="text-xs sm:text-sm font-medium text-slate-300">Saldo</span>
                     </div>
-                    <button onclick="toggleIncludeVaults()" id="toggle-vaults-btn" title="Alternar exibição das reservas no saldo total" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/15 text-white border border-white/15 backdrop-blur-md active:scale-95 transition-all">
+                    <button onclick="toggleIncludeVaults()" id="toggle-vaults-btn" aria-label="Incluir reservas no saldo e exibir nos cartões dos bancos" title="Alternar reservas no saldo e nos cartões dos bancos" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/15 text-white border border-white/15 backdrop-blur-md active:scale-95 transition-all">
                         <i id="toggle-vaults-icon" class="ph-bold ph-eye-slash"></i>
                         <span id="toggle-vaults-label">Sem reservas</span>
                     </button>
@@ -345,7 +375,7 @@
                 <div class="min-w-0">
                     <div id="total-yield" class="text-base sm:text-2xl font-bold tracking-tight text-teal-700 dark:text-teal-300 tabular-nums truncate">R$ 0,00</div>
                     <div class="flex items-center justify-between gap-1 mt-1 sm:mt-1.5">
-                        <p class="text-[10px] sm:text-xs text-teal-600 dark:text-teal-400 font-medium truncate" id="yield-count">0 rendimentos registrados</p>
+                    <p class="text-[10px] sm:text-xs text-teal-600 dark:text-teal-400 font-medium truncate" id="yield-count">0 rendimentos de reservas</p>
                         <span class="hidden sm:flex text-[11px] font-semibold text-teal-600 dark:text-teal-400 items-center gap-0.5 shrink-0">Ver lançamentos <i class="ph-bold ph-arrow-up-right text-xs"></i></span>
                     </div>
                 </div>
@@ -1034,10 +1064,9 @@
                 <p class="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
                     <i class="ph-bold ph-plus-circle text-brand-500"></i> Criar Nova Reserva neste banco
                 </p>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <input type="text" id="new-vault-name" required placeholder="Nome (Ex: Emergência)" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 sm:py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
                     <input type="text" id="new-vault-amount" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" required placeholder="Valor inicial (R$)" class="money-input bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 sm:py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
-                    <input type="text" id="new-vault-goal" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" placeholder="Meta opcional (R$)" class="money-input bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 sm:py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
                 </div>
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
                     <label class="flex items-center gap-2 text-xs sm:text-[11px] text-slate-500 dark:text-slate-400 cursor-pointer">
@@ -1054,11 +1083,11 @@
 
     <!-- Modal: Configurações & Backup de Dados -->
     <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-3 sm:p-5">
-        <div class="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-2xl">
+        <div class="settings-dialog flex w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-2xl">
             <div class="flex shrink-0 items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div class="flex items-center gap-2.5">
                     <div class="w-9 h-9 rounded-xl bg-brand-50 dark:bg-brand-500/15 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0">
-                        <i class="ph-duotone ph-gear text-xl"></i>
+                        <i class="ph-duotone ph-gear text-xl text-white"></i>
                     </div>
                     <div>
                         <h3 class="text-base font-bold text-slate-900 dark:text-white">Configurações</h3>
@@ -1072,13 +1101,15 @@
             </div>
 
             <div class="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
-                <div class="grid grid-cols-2 sm:grid-cols-5 gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/80 p-1">
-                    <button type="button" onclick="showSettingsTab('backup')" data-settings-tab="backup" class="settings-tab min-w-0 rounded-lg px-2.5 py-2 text-xs font-semibold bg-brand-600 text-white shadow-sm">Backup</button>
-                    <button type="button" onclick="showSettingsTab('conflicts')" data-settings-tab="conflicts" class="settings-tab min-w-0 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Conflitos</button>
-                    <button type="button" onclick="showSettingsTab('categories')" data-settings-tab="categories" class="settings-tab min-w-0 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Categorias</button>
-                    <button type="button" onclick="showSettingsTab('history')" data-settings-tab="history" class="settings-tab min-w-0 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Histórico</button>
-                    <button type="button" onclick="showSettingsTab('display')" data-settings-tab="display" class="settings-tab min-w-0 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Exibição</button>
+                <div class="settings-main-navigation" role="tablist" aria-label="Configurações">
+                    <span id="settings-main-indicator" class="settings-main-indicator" aria-hidden="true"></span>
+                    <button type="button" role="tab" aria-selected="true" onclick="showSettingsTab('backup')" data-settings-tab="backup" class="settings-tab settings-main-tab">Backup</button>
+                    <button type="button" role="tab" aria-selected="false" onclick="showSettingsTab('conflicts')" data-settings-tab="conflicts" class="settings-tab settings-main-tab">Conflitos</button>
+                    <button type="button" role="tab" aria-selected="false" onclick="showSettingsTab('categories')" data-settings-tab="categories" class="settings-tab settings-main-tab">Categorias</button>
+                    <button type="button" role="tab" aria-selected="false" onclick="showSettingsTab('history')" data-settings-tab="history" class="settings-tab settings-main-tab">Histórico</button>
+                    <button type="button" role="tab" aria-selected="false" onclick="showSettingsTab('display')" data-settings-tab="display" class="settings-tab settings-main-tab">Exibição</button>
                 </div>
+                <div id="settings-panel-stage" class="settings-panel-stage">
                 <section id="settings-tab-backup" class="settings-panel space-y-4">
                 <div id="device-unlock-settings" class="hidden rounded-2xl border border-indigo-200/70 bg-indigo-50/70 p-4 dark:border-indigo-500/20 dark:bg-indigo-500/5">
                     <div class="flex items-start gap-3">
@@ -1167,35 +1198,20 @@
                 </section>
                 <section id="settings-tab-history" class="settings-panel hidden space-y-3"><p class="text-xs text-slate-500 dark:text-slate-400">Movimentações recentes. Desfazer restaura os dados anteriores à alteração.</p><div id="settings-history-list" class="max-h-80 overflow-y-auto space-y-2"></div></section>
                 <section id="settings-tab-display" class="settings-panel hidden space-y-3">
-                    <div class="flex rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-1">
-                        <button type="button" onclick="showDisplaySubtab('privacy')" data-display-subtab="privacy" class="display-subtab flex-1 rounded-lg bg-brand-600 px-3 py-2 text-xs font-semibold text-white">Privacidade dos valores</button>
-                        <button type="button" onclick="showDisplaySubtab('bank-order')" data-display-subtab="bank-order" class="display-subtab flex-1 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Ordem dos bancos</button>
+                    <div class="display-subtab-navigation" role="tablist" aria-label="Opções de exibição">
+                        <span id="display-subtab-indicator" class="display-subtab-indicator" aria-hidden="true"></span>
+                        <button type="button" role="tab" aria-selected="true" onclick="showDisplaySubtab('privacy')" data-display-subtab="privacy" class="display-subtab">Privacidade dos valores</button>
+                        <button type="button" role="tab" aria-selected="false" onclick="showDisplaySubtab('bank-order')" data-display-subtab="bank-order" class="display-subtab">Ordem dos bancos</button>
                     </div>
                     <div id="display-subtab-privacy" class="display-subtab-panel space-y-3">
                       <div>
                         <h4 class="text-sm font-bold text-slate-900 dark:text-white">Privacidade dos valores</h4>
-                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Escolha quais valores começam ocultos ao abrir o app. A preferência é salva no seu perfil e sincronizada entre dispositivos.</p>
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Escolha se os valores das reservas começam ocultos. A preferência é salva no seu perfil e sincronizada entre dispositivos.</p>
                       </div>
                       <div class="space-y-2">
                         <label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-3 text-xs">
-                            <span><strong class="block text-slate-800 dark:text-slate-100">Saldos em conta</strong><span class="text-slate-500 dark:text-slate-400">Saldo geral, previsões e contas</span></span>
-                            <input type="checkbox" data-hidden-field="balance" onchange="setDisplayFieldHidden('balance', this.checked)" class="h-4 w-4 accent-brand-600">
-                        </label>
-                        <label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-3 text-xs">
-                            <span><strong class="block text-slate-800 dark:text-slate-100">Receitas</strong><span class="text-slate-500 dark:text-slate-400">Resumo de receitas do período</span></span>
-                            <input type="checkbox" data-hidden-field="income" onchange="setDisplayFieldHidden('income', this.checked)" class="h-4 w-4 accent-brand-600">
-                        </label>
-                        <label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-3 text-xs">
-                            <span><strong class="block text-slate-800 dark:text-slate-100">Despesas</strong><span class="text-slate-500 dark:text-slate-400">Resumo de despesas do período</span></span>
-                            <input type="checkbox" data-hidden-field="expense" onchange="setDisplayFieldHidden('expense', this.checked)" class="h-4 w-4 accent-brand-600">
-                        </label>
-                        <label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-3 text-xs">
                             <span><strong class="block text-slate-800 dark:text-slate-100">Reservas</strong><span class="text-slate-500 dark:text-slate-400">Valores das caixinhas e reservas</span></span>
                             <input type="checkbox" data-hidden-field="reserves" onchange="setDisplayFieldHidden('reserves', this.checked)" class="h-4 w-4 accent-brand-600">
-                        </label>
-                        <label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-3 text-xs">
-                            <span><strong class="block text-slate-800 dark:text-slate-100">Cartões de crédito</strong><span class="text-slate-500 dark:text-slate-400">Limites, faturas e próximo lançamento</span></span>
-                            <input type="checkbox" data-hidden-field="credit" onchange="setDisplayFieldHidden('credit', this.checked)" class="h-4 w-4 accent-brand-600">
                         </label>
                       </div>
                     </div>
@@ -1207,6 +1223,7 @@
                         <div id="bank-order-list" class="space-y-2"></div>
                     </div>
                 </section>
+                </div>
             </div>
         </div>
     </div>
@@ -1928,8 +1945,16 @@
             document.querySelectorAll('.display-subtab-panel').forEach(panel => panel.classList.toggle('hidden', panel.id !== `display-subtab-${tab}`));
             document.querySelectorAll('.display-subtab').forEach(button => {
                 const active = button.dataset.displaySubtab === tab;
-                button.className = `display-subtab flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${active ? 'bg-brand-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700'}`;
+                button.setAttribute('aria-selected', String(active));
             });
+            const activeButton = document.querySelector(`.display-subtab[data-display-subtab="${tab}"]`);
+            const indicator = document.getElementById('display-subtab-indicator');
+            if (activeButton && indicator) {
+                const navBounds = activeButton.parentElement.getBoundingClientRect();
+                const buttonBounds = activeButton.getBoundingClientRect();
+                indicator.style.width = `${buttonBounds.width}px`;
+                indicator.style.transform = `translateX(${buttonBounds.left - navBounds.left}px)`;
+            }
             if (tab === 'bank-order') renderBankOrderList();
         }
         window.getFinflowDisplayPreferences = () => [...hiddenAmountFields];
@@ -1937,11 +1962,15 @@
 
         function toggleIncludeVaults() {
             includeVaultsInTotal = !includeVaultsInTotal;
+            const nextPreferences = new Set(hiddenAmountFields);
+            if (includeVaultsInTotal) nextPreferences.delete('reserves');
+            else nextPreferences.add('reserves');
+            applyDisplayPreferences([...nextPreferences], { persist: true, render: false });
             saveState();
             renderApp();
             showToast(includeVaultsInTotal 
-                ? 'Reservas incluídas no saldo total!' 
-                : 'Exibindo apenas o saldo livre em conta.');
+                ? 'Reservas incluídas no saldo e exibidas nos cartões dos bancos.'
+                : 'Reservas removidas do saldo e ocultadas nos cartões dos bancos.');
         }
 
         // Calculate total saved in reserves for a bank
@@ -1950,9 +1979,13 @@
             return bank.vaults.reduce((sum, v) => sum + (parseFloat(v.balance) || 0), 0);
         }
 
+        function isReserveYieldTransaction(tx) {
+            return tx?.isVaultYield === true && tx.type === 'income' && Boolean(tx.bankId) && Boolean(tx.vaultId);
+        }
+
         function getBankVaultYield(bankId, month = document.getElementById('month-filter')?.value || TODAY_STR.slice(0, 7), vaultId = null) {
             return transactions.reduce((sum, tx) => {
-                if (!tx.isVaultYield || tx.bankId !== bankId || !String(tx.date || '').startsWith(month)) return sum;
+                if (!isReserveYieldTransaction(tx) || tx.bankId !== bankId || !String(tx.date || '').startsWith(month)) return sum;
                 if (vaultId && tx.vaultId !== vaultId) return sum;
                 return sum + Number(tx.amount || 0);
             }, 0);
@@ -2633,7 +2666,7 @@
             if (!activeSummaryType) return;
             const isIncome = activeSummaryType === 'income';
             const isYield = activeSummaryType === 'yield';
-            const filtered = getFilteredTransactions().filter(tx => isYield ? tx.isVaultYield === true : tx.type === activeSummaryType);
+            const filtered = getFilteredTransactions().filter(tx => isYield ? isReserveYieldTransaction(tx) : tx.type === activeSummaryType);
             const total = filtered.reduce((sum, tx) => sum + tx.amount, 0);
             const periodSelect = document.getElementById('month-filter');
             const periodLabel = periodSelect.selectedOptions[0]?.textContent || periodSelect.value;
@@ -2922,7 +2955,7 @@
             const filtered = getFilteredTransactions();
             const income = filtered.filter(t => t.type === 'income').reduce((acc, t) => acc + t.amount, 0);
             const expense = filtered.filter(t => t.type === 'expense').reduce((acc, t) => acc + t.amount, 0);
-            const yields = filtered.filter(t => t.isVaultYield === true);
+            const yields = filtered.filter(isReserveYieldTransaction);
             const totalYield = yields.reduce((acc, t) => acc + Number(t.amount || 0), 0);
 
             const targetBanks = banks;
@@ -2948,23 +2981,24 @@
             const toggleBtn = document.getElementById('toggle-vaults-btn');
             const toggleIcon = document.getElementById('toggle-vaults-icon');
             const toggleLabel = document.getElementById('toggle-vaults-label');
+            balanceCardTitle.textContent = 'Saldo';
 
             if (includeVaultsInTotal) {
-                balanceCardTitle.textContent = isFutureProjection ? 'Patrimônio Previsto' : 'Patrimônio Total (Bancos)';
                 toggleBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/30 active:scale-95 transition-all';
                 toggleIcon.className = 'ph-bold ph-eye';
                 toggleLabel.textContent = 'Com reservas';
+                toggleBtn.setAttribute('aria-label', 'Remover reservas do saldo e ocultar dos cartões dos bancos');
                 document.getElementById('balance-subtitle').innerHTML = isFutureProjection
                     ? `<span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span> Projeção acumulada até ${document.getElementById('forecast-month-label').textContent} com reservas`
                     : `<span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span> Livre (${displayAmount('balance', totalFreeBalance)}) + Reservas (${displayAmount('reserves', totalSavedInVaults)})`;
             } else {
-                balanceCardTitle.textContent = 'Saldo';
                 toggleBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/15 text-white border border-white/15 backdrop-blur-md active:scale-95 transition-all';
                 toggleIcon.className = 'ph-bold ph-eye-slash';
                 toggleLabel.textContent = 'Sem reservas';
+                toggleBtn.setAttribute('aria-label', 'Incluir reservas no saldo e exibir nos cartões dos bancos');
                 document.getElementById('balance-subtitle').innerHTML = isFutureProjection
                     ? `<span class="inline-block w-2 h-2 rounded-full bg-slate-400"></span> Projeção acumulada até ${document.getElementById('forecast-month-label').textContent}`
-                    : `<span class="inline-block w-2 h-2 rounded-full bg-slate-400"></span> Reservas ocultas do saldo total`;
+                    : `<span class="inline-block w-2 h-2 rounded-full bg-slate-400"></span> Reservas fora do saldo total`;
             }
 
             // Ensure hero balance remains bright white on the dark gradient card
@@ -2981,7 +3015,7 @@
             document.getElementById('income-eye-icon').className = `ph ${hideIncomeAmounts ? 'ph-eye-slash' : 'ph-eye'} text-base sm:text-lg`;
             setMonthCurrency('total-expense', expense);
             setMonthCurrency('total-yield', totalYield);
-            document.getElementById('yield-count').textContent = `${yields.length} rendimento${yields.length !== 1 ? 's' : ''} registrado${yields.length !== 1 ? 's' : ''}`;
+            document.getElementById('yield-count').textContent = `${yields.length} rendimento${yields.length !== 1 ? 's' : ''} de reserva${yields.length !== 1 ? '' : ''}`;
 
             const incomeCount = filtered.filter(t => t.type === 'income').length;
             const expenseCount = filtered.filter(t => t.type === 'expense').length;
@@ -3099,7 +3133,7 @@
                 const amountPrefix = isTransfer ? '⇄ ' : (isIncome ? '+ ' : '- ');
 
                 return `
-                    <div class="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-2xl border border-slate-100 bg-white/70 px-3 py-3 group transition-colors hover:border-slate-200 hover:bg-slate-50 sm:flex sm:items-center sm:justify-between dark:border-slate-800/80 dark:bg-slate-900/35 dark:hover:border-slate-700 dark:hover:bg-slate-800/50">
+                    <div class="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-2xl border border-slate-200/70 bg-white/80 px-3 py-3 group transition-colors hover:border-slate-300 hover:bg-slate-50 sm:flex sm:items-center sm:justify-between dark:border-slate-700/70 dark:bg-slate-900/45 dark:hover:border-slate-600 dark:hover:bg-slate-800/60">
                         <div class="col-span-2 flex min-w-0 items-center gap-3 sm:col-span-1">
                             <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-white shrink-0 shadow-sm" style="background-color: ${catObj.color}">
                                 <i class="ph-fill ${catObj.icon} text-lg"></i>
@@ -3115,7 +3149,7 @@
                                     ${tx.type !== 'transfer' && typeof tx.isFixed === 'boolean' ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${tx.isFixed ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">${tx.isFixed ? 'Fixa' : 'Variável'}</span>` : ''}
                                     ${isFuture ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300">Futuro</span>' : ''}
                                 </div>
-                                <div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-1.5 break-words text-xs text-slate-500 dark:text-slate-400">
+                                <div class="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 break-words text-xs text-slate-500 dark:text-slate-400">
                                     ${bankTrailHtml}
                                     <span>•</span>
                                     <span>${formatDate(tx.date)}</span>
@@ -3123,7 +3157,7 @@
                             </div>
                         </div>
 
-                        <div class="col-start-2 flex w-full min-w-0 items-center justify-between gap-2 sm:col-auto sm:w-auto sm:shrink-0 sm:justify-end">
+                        <div class="col-start-2 flex w-full min-w-0 items-center justify-end gap-2 border-t border-slate-100 pt-2 dark:border-slate-800/80 sm:col-auto sm:w-auto sm:shrink-0 sm:border-0 sm:pt-0">
                             <span class="shrink-0 whitespace-nowrap text-sm font-bold tabular-nums ${amountClass}">
                                 ${amountPrefix}${formatCurrency(tx.amount)}
                             </span>
@@ -4528,7 +4562,7 @@
 
             const name = document.getElementById('new-vault-name').value.trim();
             const amount = parseMoneyInput(document.getElementById('new-vault-amount').value) || 0;
-            const goal = parseMoneyInput(document.getElementById('new-vault-goal').value) || 0;
+            const goal = 0;
             const deduct = document.getElementById('new-vault-deduct').checked;
 
             if (!name) return;
@@ -4547,7 +4581,6 @@
 
             document.getElementById('new-vault-name').value = '';
             document.getElementById('new-vault-amount').value = '';
-            document.getElementById('new-vault-goal').value = '';
 
             saveState();
             renderApp();
@@ -4581,6 +4614,7 @@
                     status: 'completed',
                     completedAt: TODAY_STR,
                     isVaultYield: true,
+                    vaultYieldSource: 'reserve-balance-adjustment',
                     vaultId: vault.id
                 });
             } else if (difference < 0) {
@@ -4679,6 +4713,7 @@
 
         // --- Settings Modal & Full JSON Backup / Restore ---
         function openSettingsModal() {
+            const trigger = document.activeElement;
             window.updateFinflowDeviceUnlockUi?.();
             const summaryEl = document.getElementById('settings-data-summary');
             if (summaryEl) {
@@ -4687,15 +4722,69 @@
             const modal = document.getElementById('settings-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+            const dialog = modal.querySelector('.settings-dialog');
+            if (dialog) {
+                dialog.classList.remove('settings-dialog-enter');
+                if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    const dialogBounds = dialog.getBoundingClientRect();
+                    const triggerBounds = trigger?.getBoundingClientRect?.();
+                    const originX = triggerBounds ? triggerBounds.left + triggerBounds.width / 2 - dialogBounds.left : dialogBounds.width / 2;
+                    const originY = triggerBounds ? triggerBounds.top + triggerBounds.height / 2 - dialogBounds.top : dialogBounds.height / 2;
+                    dialog.style.transformOrigin = `${originX}px ${originY}px`;
+                    void dialog.offsetWidth;
+                    dialog.classList.add('settings-dialog-enter');
+                    dialog.addEventListener('animationend', () => {
+                        dialog.classList.remove('settings-dialog-enter');
+                        dialog.style.removeProperty('transform-origin');
+                    }, { once: true });
+                }
+            }
+            requestAnimationFrame(() => showSettingsTab('backup'));
             renderCategoryManager();
             syncDisplaySettingsControls();
             renderBankOrderList();
             if (window.refreshFinflowConflicts) window.refreshFinflowConflicts();
         }
 
+        let activeSettingsTab = 'backup';
+        let settingsTabTransitionTimer = null;
         function showSettingsTab(tab) {
-            document.querySelectorAll('.settings-panel').forEach(el => el.classList.toggle('hidden', el.id !== `settings-tab-${tab}`));
-            document.querySelectorAll('.settings-tab').forEach(el => { const active = el.dataset.settingsTab === tab; el.className = `settings-tab min-w-0 rounded-lg px-1.5 py-2 text-[11px] sm:text-xs font-semibold transition-colors ${active ? 'bg-brand-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700'}`; });
+            const tabs = [...document.querySelectorAll('.settings-tab')];
+            const panels = [...document.querySelectorAll('.settings-panel')];
+            const nextIndex = tabs.findIndex(el => el.dataset.settingsTab === tab);
+            const previousIndex = tabs.findIndex(el => el.dataset.settingsTab === activeSettingsTab);
+            if (nextIndex < 0) return;
+            const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (settingsTabTransitionTimer) clearTimeout(settingsTabTransitionTimer);
+            panels.forEach(panel => panel.classList.remove('settings-panel-enter-left', 'settings-panel-enter-right', 'settings-panel-exit-left', 'settings-panel-exit-right'));
+            panels.forEach((panel, index) => { if (index !== previousIndex && index !== nextIndex) panel.classList.add('hidden'); });
+            if (previousIndex !== nextIndex && previousIndex >= 0 && !reducedMotion) {
+                const incoming = panels[nextIndex];
+                const outgoing = panels[previousIndex];
+                incoming.classList.remove('hidden');
+                incoming.classList.add(nextIndex > previousIndex ? 'settings-panel-enter-right' : 'settings-panel-enter-left');
+                outgoing.classList.remove('hidden');
+                outgoing.classList.add(nextIndex > previousIndex ? 'settings-panel-exit-left' : 'settings-panel-exit-right');
+                requestAnimationFrame(() => incoming.classList.remove('settings-panel-enter-right', 'settings-panel-enter-left'));
+                settingsTabTransitionTimer = setTimeout(() => {
+                    outgoing.classList.add('hidden');
+                    outgoing.classList.remove('settings-panel-exit-left', 'settings-panel-exit-right');
+                    settingsTabTransitionTimer = null;
+                }, 320);
+            } else {
+                panels.forEach((panel, index) => panel.classList.toggle('hidden', index !== nextIndex));
+            }
+            activeSettingsTab = tab;
+            tabs.forEach(el => el.setAttribute('aria-selected', String(el.dataset.settingsTab === tab)));
+            const activeButton = document.querySelector(`.settings-tab[data-settings-tab="${tab}"]`);
+            const indicator = document.getElementById('settings-main-indicator');
+            if (activeButton && indicator) {
+                const navBounds = activeButton.parentElement.getBoundingClientRect();
+                const buttonBounds = activeButton.getBoundingClientRect();
+                indicator.style.width = `${buttonBounds.width}px`;
+                indicator.style.border = '1px solid rgba(129,140,248,.38)';
+                indicator.style.transform = `translateX(${buttonBounds.left - navBounds.left}px)`;
+            }
             if (tab === 'conflicts') {
                 if (window.searchFinflowCloudLatest) window.searchFinflowCloudLatest();
                 else if (window.refreshFinflowConflicts) window.refreshFinflowConflicts();
@@ -5345,8 +5434,10 @@
             navigation.className = 'home-tab-navigation mb-3 border-b border-slate-200 dark:border-slate-800';
             navigation.setAttribute('aria-label', 'Seções da tela inicial');
             navigation.setAttribute('role', 'tablist');
-            navigation.innerHTML = definitions.map(([key, label, icon], index) =>
-                `<button id="home-tab-${key}" type="button" role="tab" aria-label="${label}" title="${label}" aria-controls="home-panel-${key}" aria-selected="${index === 0}" tabindex="${index === 0 ? 0 : -1}" class="home-tab-button" onclick="selectHomeTab(${index})"><i class="ph ${icon}" aria-hidden="true"></i><span class="home-tab-label">${label}</span></button>`
+            navigation.innerHTML = definitions.map(([key, label, icon], index) => {
+                const visibleLabel = key === 'income-expense' ? 'Receitas e<br>despesas' : label;
+                return `<button id="home-tab-${key}" type="button" role="tab" aria-label="${label}" title="${label}" aria-controls="home-panel-${key}" aria-selected="${index === 0}" tabindex="${index === 0 ? 0 : -1}" class="home-tab-button" onclick="selectHomeTab(${index})"><span class="home-tab-icon"><i class="ph ${icon}" aria-hidden="true"></i></span><span class="home-tab-label">${visibleLabel}</span></button>`;
+            }
             ).join('');
             const indicator = document.createElement('span');
             indicator.id = 'home-tab-indicator';
