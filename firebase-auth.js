@@ -60,6 +60,70 @@ function clearPendingBankOrder(uid, token) {
 const screen = document.getElementById('auth-screen');
 const loading = document.getElementById('app-loading');
 const showError = message => { const el=document.getElementById('auth-error'); el.textContent=message; el.classList.remove('hidden','text-emerald-600'); el.classList.add('text-rose-600'); };
+const knownAccountsStorageKey = 'finflow_known_accounts_v1';
+const preferredAccountStorageKey = 'finflow_preferred_account_v1';
+function readKnownDeviceAccounts() {
+  try {
+    const values = JSON.parse(localStorage.getItem(knownAccountsStorageKey) || '[]');
+    return Array.isArray(values) ? [...new Set(values.filter(value => typeof value === 'string').map(value => value.trim().toLowerCase()).filter(Boolean))] : [];
+  } catch { return []; }
+}
+function renderKnownDeviceAccounts(preferredInput = '') {
+  const wrap = document.getElementById('known-accounts-wrap');
+  const select = document.getElementById('known-accounts-select');
+  if (!wrap || !select) return;
+  const accounts = readKnownDeviceAccounts();
+  const emailInput = document.getElementById('auth-email');
+  const currentEmail = (preferredInput || emailInput?.value || '').trim().toLowerCase();
+  let preferredAccount = '';
+  try { preferredAccount = (localStorage.getItem(preferredAccountStorageKey) || '').trim().toLowerCase(); } catch {}
+  select.replaceChildren(new Option('Escolher conta…', ''));
+  accounts.forEach(email => select.add(new Option(email, email)));
+  const selected = accounts.includes(currentEmail) ? currentEmail : !emailInput?.value && accounts.includes(preferredAccount) ? preferredAccount : '';
+  select.value = selected;
+  if (selected && !emailInput?.value) emailInput.value = selected;
+  wrap.classList.toggle('hidden', mode !== 'login' || accounts.length < 2);
+}
+function rememberDeviceAccount(email) {
+  const normalized = String(email || '').trim().toLowerCase();
+  if (!normalized) return;
+  const accounts = readKnownDeviceAccounts();
+  if (!accounts.includes(normalized)) accounts.push(normalized);
+  try { localStorage.setItem(knownAccountsStorageKey, JSON.stringify(accounts)); } catch (error) { console.warn('Não foi possível guardar a lista de contas deste dispositivo.', error); }
+  renderKnownDeviceAccounts(normalized);
+}
+window.updateFinflowPreferredAccountUi = user => {
+  const button = document.getElementById('account-preference-switch');
+  if (!button) return;
+  const email = String((user || auth.currentUser)?.email || '').trim().toLowerCase();
+  let preferred = '';
+  try { preferred = (localStorage.getItem(preferredAccountStorageKey) || '').trim().toLowerCase(); } catch {}
+  const active = !!email && preferred === email;
+  button.disabled = !email;
+  button.setAttribute('aria-checked', String(active));
+  button.setAttribute('title', active ? 'Esta conta será selecionada por padrão neste dispositivo' : 'Selecionar esta conta como padrão neste dispositivo');
+};
+window.toggleFinflowPreferredAccount = () => {
+  const email = String(auth.currentUser?.email || '').trim().toLowerCase();
+  if (!email) return;
+  let preferred = '';
+  try { preferred = (localStorage.getItem(preferredAccountStorageKey) || '').trim().toLowerCase(); } catch {}
+  try {
+    if (preferred === email) localStorage.removeItem(preferredAccountStorageKey);
+    else localStorage.setItem(preferredAccountStorageKey, email);
+  } catch (error) { console.warn('Não foi possível salvar a conta padrão deste dispositivo.', error); return; }
+  window.updateFinflowPreferredAccountUi();
+  renderKnownDeviceAccounts();
+};
+document.getElementById('known-accounts-select')?.addEventListener('change', event => {
+  const email = event.currentTarget.value;
+  if (!email) return;
+  document.getElementById('auth-email').value = email;
+  document.getElementById('auth-password').value = '';
+  document.getElementById('auth-error').classList.add('hidden');
+});
+document.getElementById('auth-email')?.addEventListener('input', () => renderKnownDeviceAccounts());
+renderKnownDeviceAccounts();
 window.setAuthMode = next => {
   mode=next; document.getElementById('auth-error').classList.add('hidden');
   document.getElementById('password-recovery-screen').classList.add('hidden');
@@ -71,6 +135,7 @@ window.setAuthMode = next => {
   document.getElementById('login-tab').className=reg?'rounded-lg py-2 text-sm font-semibold text-slate-500':'rounded-lg bg-white py-2 text-sm font-semibold text-slate-800';
   document.getElementById('register-tab').className=reg?'rounded-lg bg-white py-2 text-sm font-semibold text-slate-800':'rounded-lg py-2 text-sm font-semibold text-slate-500';
   document.getElementById('auth-password').autocomplete=reg?'new-password':'current-password';
+  renderKnownDeviceAccounts();
 };
 window.openFinflowPasswordRecovery = () => {
   document.getElementById('auth-form').classList.add('hidden');
@@ -268,6 +333,7 @@ document.getElementById('auth-form').addEventListener('submit', async e => {
     const email=document.getElementById('auth-email').value.trim(); const password=document.getElementById('auth-password').value;
     if(mode==='register') { const cred=await createUserWithEmailAndPassword(auth,email,password); const name=document.getElementById('auth-name').value.trim(); if(name) await updateProfile(cred.user,{displayName:name}); }
     else await signInWithEmailAndPassword(auth,email,password);
+    rememberDeviceAccount(email);
   } catch(err) { showError(({ 'auth/email-already-in-use':'Este e-mail já está cadastrado.','auth/invalid-email':'Informe um e-mail válido.','auth/weak-password':'A senha precisa ter pelo menos 6 caracteres.','auth/invalid-credential':'E-mail ou senha incorretos.','auth/too-many-requests':'Muitas tentativas. Aguarde e tente novamente.'})[err.code] || 'Não foi possível entrar. Verifique sua conexão e as configurações do Firebase.'); }
   finally { button.disabled=false; }
 });
@@ -677,6 +743,8 @@ if (!firebaseConfigured) {
 }
 else onAuthStateChanged(auth, user => {
   document.querySelectorAll('.sign-out-button').forEach(button => button.classList.toggle('hidden', !user));
+  if (user?.email) rememberDeviceAccount(user.email);
+  window.updateFinflowPreferredAccountUi(user);
   const connectedEmail = document.getElementById('connected-account-email');
   if (connectedEmail) connectedEmail.textContent = user?.email ? `Conta conectada: ${user.email}` : '';
   if (!user) {

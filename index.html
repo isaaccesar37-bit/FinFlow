@@ -104,6 +104,10 @@
         .display-subtab:focus-visible { outline: 2px solid #a5b4fc; outline-offset: -4px; }
         .settings-main-navigation { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: .15rem; padding: .25rem; border: 1px solid #29334a; border-radius: 9999px; background: #101827; }
         .settings-dialog { height: min(92vh, 52rem); transform-origin: center; }
+        .account-preference-track { transition: background-color 220ms ease, box-shadow 220ms ease; }
+        .account-preference-knob { transition: transform 320ms cubic-bezier(.34,1.56,.64,1); }
+        .account-preference-switch[aria-checked="true"] .account-preference-track { background-color: #4f46e5; box-shadow: 0 0 0 2px rgba(99,102,241,.14); }
+        .account-preference-switch[aria-checked="true"] .account-preference-knob { transform: translateX(1rem); }
         .settings-dialog.settings-dialog-enter { animation: settings-dialog-expand 360ms cubic-bezier(.22,1,.36,1) both; }
         @keyframes settings-dialog-expand { from { opacity: 0; transform: scale(.08); } to { opacity: 1; transform: scale(1); } }
         .settings-main-indicator { position: absolute; z-index: 0; top: .25rem; bottom: .25rem; left: 0; width: 0; border: 0; border-radius: 9999px; background: rgba(79,70,229,.28); box-shadow: 0 2px 10px rgba(49,46,129,.2); transition: transform 340ms cubic-bezier(.22,1,.36,1), width 340ms cubic-bezier(.22,1,.36,1); pointer-events: none; }
@@ -174,6 +178,7 @@
         <div id="firebase-setup-notice" class="mb-4 hidden rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Configure o projeto Firebase em <b>firebase-config.js</b> para ativar sua conta.</div>
         <div id="auth-mode-tabs" class="mb-5 grid grid-cols-2 rounded-xl bg-slate-100 p-1"><button id="login-tab" class="rounded-lg bg-white py-2 text-sm font-semibold text-slate-800" type="button" onclick="setAuthMode('login')">Entrar</button><button id="register-tab" class="rounded-lg py-2 text-sm font-semibold text-slate-500" type="button" onclick="setAuthMode('register')">Criar conta</button></div>
         <form id="auth-form" class="space-y-4">
+          <label id="known-accounts-wrap" class="hidden text-sm font-medium text-slate-700">Selecionar conta deste dispositivo<select id="known-accounts-select" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-slate-800"><option value="">Escolher conta…</option></select></label>
           <label id="auth-name-wrap" class="hidden text-sm font-medium text-slate-700">Nome<input id="auth-name" autocomplete="name" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3" placeholder="Seu nome"></label>
           <label class="block text-sm font-medium text-slate-700">E-mail<input id="auth-email" type="email" required autocomplete="email" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3" placeholder="voce@email.com"></label>
           <label class="block text-sm font-medium text-slate-700">Senha<input id="auth-password" type="password" required minlength="6" autocomplete="current-password" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3" placeholder="Mínimo de 6 caracteres"></label>
@@ -1092,7 +1097,13 @@
                     <div>
                         <h3 class="text-base font-bold text-slate-900 dark:text-white">Configurações</h3>
                         <p class="text-xs text-slate-500 dark:text-slate-400">Gerencie backups, dados, categorias e histórico</p>
-                        <p id="connected-account-email" class="mt-1 max-w-[min(65vw,24rem)] truncate text-[11px] font-medium text-brand-600 dark:text-brand-300" aria-label="E-mail conectado"></p>
+                        <p id="connected-account-email" class="mt-1 max-w-[min(65vw,24rem)] truncate text-[11px] font-medium text-white" aria-label="E-mail conectado"></p>
+                        <div class="mt-2 flex items-center gap-2">
+                            <span class="text-[11px] font-medium text-slate-600 dark:text-slate-300">Acessar sempre essa conta</span>
+                            <button id="account-preference-switch" type="button" role="switch" aria-checked="false" aria-label="Acessar sempre essa conta" onclick="window.toggleFinflowPreferredAccount?.()" class="account-preference-switch inline-flex h-6 w-10 shrink-0 items-center rounded-full bg-slate-300 p-0.5 shadow-inner transition-colors dark:bg-slate-700">
+                                <span class="account-preference-track inline-flex h-5 w-9 items-center rounded-full bg-slate-300 p-0.5 dark:bg-slate-700"><span class="account-preference-knob h-4 w-4 rounded-full bg-white shadow-sm"></span></span>
+                            </button>
+                        </div>
                     </div>
                 </div>
                 <button onclick="closeSettingsModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
@@ -4720,6 +4731,7 @@
         function openSettingsModal() {
             const trigger = document.activeElement;
             window.updateFinflowDeviceUnlockUi?.();
+            window.updateFinflowPreferredAccountUi?.();
             const summaryEl = document.getElementById('settings-data-summary');
             if (summaryEl) {
                 summaryEl.textContent = `${banks.length} conta${banks.length !== 1 ? 's' : ''} • ${transactions.length} lançamento${transactions.length !== 1 ? 's' : ''}`;
