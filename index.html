@@ -197,14 +197,14 @@
       <p id="app-loading-message" class="px-6 text-center text-sm font-medium text-slate-700 dark:text-white">Atualizando suas informações…</p>
       <button id="app-loading-retry" type="button" onclick="retryFirebaseSync()" class="hidden rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">Tentar novamente</button>
     </section>
-    <section id="device-lock-screen" class="fixed inset-0 z-[120] hidden items-center justify-center bg-slate-950 p-4" aria-labelledby="device-lock-title">
-      <div class="w-full max-w-sm rounded-3xl border border-slate-700 bg-slate-900 p-6 text-center text-white shadow-2xl">
-        <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-500/15 text-indigo-300"><i class="ph-bold ph-fingerprint text-3xl"></i></div>
+    <section id="device-lock-screen" class="fixed inset-0 z-[120] hidden items-center justify-center bg-white/75 p-4 text-slate-900 backdrop-blur-md dark:bg-slate-950/75 dark:text-white" aria-labelledby="device-lock-title">
+      <div class="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 text-center text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+        <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300"><i class="ph-bold ph-fingerprint text-3xl"></i></div>
         <h2 id="device-lock-title" class="text-lg font-bold">Desbloquear FinFlow</h2>
-        <p class="mt-2 text-sm text-slate-400">Confirme sua identidade com a biometria ou o bloqueio de tela deste aparelho.</p>
-        <p id="device-lock-error" class="mt-3 hidden text-sm text-rose-300" role="alert"></p>
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">Confirme sua identidade com a biometria ou o bloqueio de tela deste aparelho.</p>
+        <p id="device-lock-error" class="mt-3 hidden text-sm text-rose-600 dark:text-rose-300" role="alert"></p>
         <button id="device-unlock-button" type="button" onclick="window.unlockFinflowWithDevice?.()" class="mt-5 w-full rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white hover:bg-indigo-500">Desbloquear com este aparelho</button>
-        <button type="button" onclick="window.recoverFinflowWithPassword?.()" class="mt-3 rounded-lg px-3 py-2 text-xs font-semibold text-slate-400 hover:text-white">Usar senha da conta</button>
+        <button type="button" onclick="window.recoverFinflowWithPassword?.()" class="mt-3 rounded-lg px-3 py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white">Usar senha da conta</button>
       </div>
     </section>
     <button id="install-app" class="fixed bottom-4 right-4 z-40 hidden rounded-full bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-lg">Instalar FinFlow</button>
@@ -4779,11 +4779,9 @@
             const activeButton = document.querySelector(`.settings-tab[data-settings-tab="${tab}"]`);
             const indicator = document.getElementById('settings-main-indicator');
             if (activeButton && indicator) {
-                const navBounds = activeButton.parentElement.getBoundingClientRect();
-                const buttonBounds = activeButton.getBoundingClientRect();
-                indicator.style.width = `${buttonBounds.width}px`;
+                indicator.style.width = `${activeButton.offsetWidth}px`;
                 indicator.style.border = '1px solid rgba(129,140,248,.38)';
-                indicator.style.transform = `translateX(${buttonBounds.left - navBounds.left}px)`;
+                indicator.style.transform = `translateX(${activeButton.offsetLeft}px)`;
             }
             if (tab === 'conflicts') {
                 if (window.searchFinflowCloudLatest) window.searchFinflowCloudLatest();
