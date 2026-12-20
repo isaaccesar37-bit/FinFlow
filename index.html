@@ -351,9 +351,9 @@
                         <div id="category-chart-view" class="category-view grid grid-cols-1 items-center gap-3" aria-hidden="false">
                             <div class="relative mx-auto h-56 w-full max-w-[250px]">
                                 <canvas id="categoryChart"></canvas>
-                                <div id="category-center" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                                <div id="category-center" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 text-center">
                                     <span class="text-[11px] text-slate-500 dark:text-slate-400">Total gasto</span>
-                                    <strong id="category-total" class="mt-0.5 text-lg font-extrabold tabular-nums text-slate-900 dark:text-white">R$ 0,00</strong>
+                                    <strong id="category-total" class="text-lg font-extrabold tabular-nums text-slate-900 dark:text-white">R$ 0,00</strong>
                                     <span id="category-count" class="text-[10px] text-slate-400">0 categorias</span>
                                 </div>
                                 <div id="empty-chart-msg" class="hidden absolute inset-0 flex-col items-center justify-center text-center text-sm text-slate-400">
@@ -361,6 +361,7 @@
                                     Sem despesas neste período
                                 </div>
                             </div>
+                            <div id="category-hover-detail" class="flex min-h-8 items-center justify-center px-2 text-center text-xs font-medium text-slate-500 dark:text-slate-300" aria-live="polite">Passe ou toque em uma categoria para ver os detalhes</div>
                             <div id="category-legend" class="hidden"></div>
                         </div>
                         <div id="category-list-view" class="category-view hidden grid grid-cols-1 gap-2" aria-hidden="true">
@@ -3167,21 +3168,22 @@
                         const point = elements?.[0];
                         if (point) openCategoryTransactionsModal(labels[point.index]);
                     },
+                    onHover: (event, elements) => {
+                        const detail = document.getElementById('category-hover-detail');
+                        if (!detail) return;
+                        const point = elements?.[0];
+                        if (!point) {
+                            detail.textContent = 'Passe ou toque em uma categoria para ver os detalhes';
+                            return;
+                        }
+                        const index = point.index;
+                        const pct = totalExpenseSum > 0 ? Math.round((data[index] / totalExpenseSum) * 100) : 0;
+                        detail.textContent = `${labels[index]} · ${formatCurrency(data[index])} (${pct}%)`;
+                    },
                     cutout: '66%',
                     plugins: {
                         legend: { display: false },
-                        tooltip: {
-                            backgroundColor: isDark ? '#1e293b' : '#0f172a',
-                            padding: 12,
-                            cornerRadius: 12,
-                            callbacks: {
-                                label: (ctx) => {
-                                    const val = ctx.parsed || 0;
-                                    const pct = totalExpenseSum > 0 ? Math.round((val / totalExpenseSum) * 100) : 0;
-                                    return ` ${formatCurrency(val)} (${pct}%)`;
-                                }
-                            }
-                        }
+                        tooltip: { enabled: false }
                     }
                 }
             });
