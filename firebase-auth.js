@@ -570,6 +570,9 @@ window.markFinflowAccountResetPending = () => {
   if (!uid) return;
   markPendingCloudState(uid);
   markPendingBankOrder(uid);
+  // Do not let a stale account-switch snapshot restore data after this profile
+  // has explicitly been reset.
+  try { localStorage.removeItem(localProfileCacheKey(uid)); } catch {}
   try { localStorage.setItem(pendingHistoryResetKey(uid), 'true'); } catch {}
 };
 
