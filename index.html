@@ -178,10 +178,10 @@
         .pending-carousel-control { display: none !important; }
         #pending-carousel-track .pending-slide { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
         .pending-slide-content { will-change: transform, opacity; }
-        .pending-slide-enter-forward { animation: pending-slide-forward 260ms cubic-bezier(.2,.75,.25,1) both; }
-        .pending-slide-enter-backward { animation: pending-slide-backward 260ms cubic-bezier(.2,.75,.25,1) both; }
-        @keyframes pending-slide-forward { from { opacity: .35; transform: translateX(26px); } to { opacity: 1; transform: translateX(0); } }
-        @keyframes pending-slide-backward { from { opacity: .35; transform: translateX(-26px); } to { opacity: 1; transform: translateX(0); } }
+        .pending-slide-enter-forward { animation: pending-slide-forward 380ms cubic-bezier(.2,.75,.25,1) both; }
+        .pending-slide-enter-backward { animation: pending-slide-backward 380ms cubic-bezier(.2,.75,.25,1) both; }
+        @keyframes pending-slide-forward { from { opacity: .15; transform: translateX(72px) scale(.98); } to { opacity: 1; transform: translateX(0) scale(1); } }
+        @keyframes pending-slide-backward { from { opacity: .15; transform: translateX(-72px) scale(.98); } to { opacity: 1; transform: translateX(0) scale(1); } }
         @container pending-summary (min-width: 760px) {
             #pending-carousel { overflow: visible; border: 0; border-radius: 0; background: transparent; }
             #pending-carousel-track { display: grid; grid-template-columns: repeat(var(--pending-card-count, 1), minmax(0, 1fr)); }
@@ -822,7 +822,7 @@
     <div id="pending-modal" onclick="if(event.target===this) closePendingModal()" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-5">
         <div onclick="event.stopPropagation()" class="w-full max-w-2xl rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-2xl max-h-[88vh] flex flex-col">
             <div class="flex items-start justify-between gap-4 mb-4">
-                <div><h3 class="text-lg font-bold text-slate-900 dark:text-white">Pendências do período</h3><p id="pending-modal-summary" class="mt-1 text-sm text-slate-500 dark:text-slate-400"></p></div>
+                <div><h3 id="pending-modal-title" class="text-lg font-bold text-slate-900 dark:text-white">Pendências do período</h3><p id="pending-modal-summary" class="mt-1 text-sm text-slate-500 dark:text-slate-400"></p></div>
                 <button type="button" onclick="closePendingModal()" aria-label="Fechar" class="shrink-0 p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x text-lg"></i></button>
             </div>
             <div id="pending-list" class="overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60 pr-1"></div>
@@ -2302,7 +2302,19 @@
             saveState(); renderApp(); showToast(`Fatura de ${bank.name} efetivada no saldo da conta.`);
         }
 
-        function openPendingModal() {
+        function openPendingModal(kind = 'all') {
+            const labels = { expense: 'Despesas pendentes', income: 'Receitas pendentes', transfer: 'Transferências programadas', all: 'Pendências do período' };
+            const rows = [...document.querySelectorAll('#pending-list [data-pending-kind]')];
+            const selected = rows.filter(row => kind === 'all' || row.dataset.pendingKind === kind);
+            rows.forEach(row => row.classList.toggle('hidden', kind !== 'all' && row.dataset.pendingKind !== kind));
+            document.getElementById('pending-modal-title').textContent = labels[kind] || labels.all;
+            const total = selected.reduce((sum, row) => sum + (Number(row.dataset.pendingAmount) || 0), 0);
+            const unit = kind === 'income' ? 'receita' : kind === 'transfer' ? 'transferência' : 'despesa';
+            const countText = kind === 'all'
+                ? `${selected.length} pendência${selected.length === 1 ? '' : 's'}`
+                : `${selected.length} ${unit}${selected.length === 1 ? '' : 's'}`;
+            const monthLabel = document.getElementById('month-filter').selectedOptions[0]?.textContent || '';
+            document.getElementById('pending-modal-summary').textContent = `${monthLabel} • ${countText} • ${formatCurrency(total)}`;
             const modal = document.getElementById('pending-modal');
             modal.classList.remove('hidden'); modal.classList.add('flex');
         }
@@ -2354,7 +2366,7 @@
                     <div class="mb-2 flex h-9 items-center justify-center ${logos ? '-space-x-1.5' : ''}">${logos || `<span class="flex h-9 w-9 items-center justify-center rounded-full" style="background:color-mix(in srgb, var(--pending-accent) 12%, transparent);color:var(--pending-accent)"><i class="ph-bold ${card.icon} text-lg"></i></span>`}</div>
                     <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">${card.count} ${plural}${card.count === 1 ? '' : 's'} ${card.count ? 'pendente' + (card.count === 1 ? '' : 's') : 'pendentes'}</p>
                     <p class="mt-1 text-lg font-bold tabular-nums" style="color:var(--pending-accent)">${formatCurrency(card.total)}</p>
-                    <button type="button" onclick="openPendingModal()" class="mt-3 rounded-full px-5 py-2 text-sm font-semibold" style="background:rgba(148,163,184,.12);color:var(--pending-accent)">Verificar</button>
+                    <button type="button" onclick="openPendingModal('${card.kind}')" class="mt-3 rounded-full px-5 py-2 text-sm font-semibold" style="background:rgba(148,163,184,.12);color:var(--pending-accent)">Verificar</button>
                     </div>
                     ${indicators ? `<div class="pending-slide-indicators mt-4 flex justify-center gap-1.5">${indicators}</div>` : ''}
                 </article>`;
@@ -2362,6 +2374,7 @@
             const carousel = document.getElementById('pending-carousel');
             carousel.scrollLeft = 0;
             carousel.dataset.activeIndex = '0';
+            carousel.dataset.animatedIndex = '0';
             updatePendingCarouselDots();
 
             const pendingMonthLabel = document.getElementById('month-filter').selectedOptions[0]?.textContent || month;
@@ -2374,7 +2387,7 @@
                 if (item.kind === 'card') {
                     const dueDay = Number(item.bank.dueDay) || 10, lastDay = new Date(Number(item.month.slice(0, 4)), Number(item.month.slice(5, 7)), 0).getDate();
                     const dueDate = `${item.month}-${String(Math.min(dueDay, lastDay)).padStart(2, '0')}`;
-                    return `<div class="flex items-center gap-3 py-3"><button type="button" onclick="completeCardInvoice('${item.bank.id}', '${item.month}')" aria-label="Confirmar pagamento da fatura ${item.bank.name}" title="Confirmar pagamento" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-rose-600"><i class="ph ph-clock text-3xl"></i></button><div class="min-w-0 flex-1"><p class="break-words text-sm font-semibold text-slate-900 dark:text-white">${item.overdue ? 'Fatura em atraso' : 'Fatura do cartão'} • ${item.bank.name}</p><p class="text-xs text-slate-500 dark:text-slate-400">${item.overdue ? 'Em atraso desde ' : 'Vencimento em '}${formatDate(dueDate)} • ${formatCurrency(item.amount)}</p></div><div class="flex shrink-0 items-center gap-1"><button type="button" onclick="openBalanceAdjustmentModal('${item.bank.id}', 'card', '${item.month}')" aria-label="Ajustar valor da fatura ${item.bank.name}" title="Ajustar valor da fatura" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-600 dark:hover:bg-slate-800 dark:hover:text-brand-300"><i class="ph ph-pencil-simple text-base"></i></button><span class="text-right text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400">${formatCurrency(item.amount)}</span></div></div>`;
+                    return `<div data-pending-kind="expense" data-pending-amount="${item.amount}" class="flex items-center gap-3 py-3"><button type="button" onclick="completeCardInvoice('${item.bank.id}', '${item.month}')" aria-label="Confirmar pagamento da fatura ${item.bank.name}" title="Confirmar pagamento" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-rose-600"><i class="ph ph-clock text-3xl"></i></button><div class="min-w-0 flex-1"><p class="break-words text-sm font-semibold text-slate-900 dark:text-white">${item.overdue ? 'Fatura em atraso' : 'Fatura do cartão'} • ${item.bank.name}</p><p class="text-xs text-slate-500 dark:text-slate-400">${item.overdue ? 'Em atraso desde ' : 'Vencimento em '}${formatDate(dueDate)} • ${formatCurrency(item.amount)}</p></div><div class="flex shrink-0 items-center gap-1"><button type="button" onclick="openBalanceAdjustmentModal('${item.bank.id}', 'card', '${item.month}')" aria-label="Ajustar valor da fatura ${item.bank.name}" title="Ajustar valor da fatura" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-600 dark:hover:bg-slate-800 dark:hover:text-brand-300"><i class="ph ph-pencil-simple text-base"></i></button><span class="text-right text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400">${formatCurrency(item.amount)}</span></div></div>`;
                 }
                 const tx = item.tx, bank = banks.find(entry => entry.id === tx.bankId), destination = tx.type === 'transfer' ? banks.find(entry => entry.id === tx.toBankId) : null;
                 const income = tx.type === 'income', transfer = tx.type === 'transfer';
@@ -2382,7 +2395,7 @@
                 const location = transfer ? `${bank?.name || 'Origem'} → ${destination?.name || 'Destino'}` : bank?.name || 'Conta';
                 const kindLabel = transfer ? 'Transferência programada' : income ? 'Receita' : 'Despesa';
                 const amountColor = transfer ? 'text-sky-600 dark:text-sky-400' : income ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
-                return `<div class="flex items-center gap-3 py-3"><button type="button" onclick="completePendingTransaction('${tx.id}')" aria-label="Confirmar ${transfer ? 'transferência' : income ? 'recebimento' : 'pagamento'} de ${tx.desc}" title="Confirmar lançamento" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-brand-600"><i class="ph ph-clock text-3xl"></i></button><div class="min-w-0 flex-1"><p class="break-words text-sm font-semibold text-slate-900 dark:text-white">${tx.desc}</p><p class="mt-0.5 break-words text-xs text-slate-500 dark:text-slate-400">${location} • ${isOverdue ? 'Em atraso desde ' : ''}${formatDate(tx.date)} • ${kindLabel}</p></div><div class="flex shrink-0 items-center gap-1"><button type="button" onclick="closePendingModal(); openModal('${tx.id}')" aria-label="Editar lançamento ${tx.desc}" title="Editar valor ou dados" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-600 dark:hover:bg-slate-800 dark:hover:text-brand-300"><i class="ph ph-pencil-simple text-base"></i></button><span class="text-right text-sm font-bold tabular-nums ${amountColor}">${formatCurrency(tx.amount)}</span></div></div>`;
+                return `<div data-pending-kind="${tx.type}" data-pending-amount="${tx.amount}" class="flex items-center gap-3 py-3"><button type="button" onclick="completePendingTransaction('${tx.id}')" aria-label="Confirmar ${transfer ? 'transferência' : income ? 'recebimento' : 'pagamento'} de ${tx.desc}" title="Confirmar lançamento" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-brand-600"><i class="ph ph-clock text-3xl"></i></button><div class="min-w-0 flex-1"><p class="break-words text-sm font-semibold text-slate-900 dark:text-white">${tx.desc}</p><p class="mt-0.5 break-words text-xs text-slate-500 dark:text-slate-400">${location} • ${isOverdue ? 'Em atraso desde ' : ''}${formatDate(tx.date)} • ${kindLabel}</p></div><div class="flex shrink-0 items-center gap-1"><button type="button" onclick="closePendingModal(); openModal('${tx.id}')" aria-label="Editar lançamento ${tx.desc}" title="Editar valor ou dados" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-600 dark:hover:bg-slate-800 dark:hover:text-brand-300"><i class="ph ph-pencil-simple text-base"></i></button><span class="text-right text-sm font-bold tabular-nums ${amountColor}">${formatCurrency(tx.amount)}</span></div></div>`;
             }).join('') : '<p class="py-8 text-center text-sm text-slate-500">Nenhuma pendência neste mês.</p>';
         }
 
@@ -2396,16 +2409,27 @@
             });
             const prior = Number(carousel.dataset.activeIndex ?? active);
             if (prior !== active) {
-                const content = slides[active].querySelector('.pending-slide-content');
-                const directionClass = active > prior ? 'pending-slide-enter-forward' : 'pending-slide-enter-backward';
-                content?.classList.remove('pending-slide-enter-forward', 'pending-slide-enter-backward');
-                if (content) {
-                    void content.offsetWidth;
-                    content.classList.add(directionClass);
-                    setTimeout(() => content.classList.remove(directionClass), 280);
-                }
+                carousel.dataset.activeIndex = String(active);
+                clearTimeout(carousel._pendingContentTransitionTimer);
+                carousel._pendingContentTransitionTimer = setTimeout(() => {
+                    const latestSlides = [...document.querySelectorAll('#pending-carousel-track .pending-slide')];
+                    if (!latestSlides.length) return;
+                    const settledIndex = latestSlides.reduce((best, slide, index) => Math.abs((slide.offsetLeft - latestSlides[0].offsetLeft) - carousel.scrollLeft) < Math.abs((latestSlides[best].offsetLeft - latestSlides[0].offsetLeft) - carousel.scrollLeft) ? index : best, 0);
+                    const previousAnimated = Number(carousel.dataset.animatedIndex ?? 0);
+                    if (settledIndex !== previousAnimated) {
+                        const content = latestSlides[settledIndex].querySelector('.pending-slide-content');
+                        const directionClass = settledIndex > previousAnimated ? 'pending-slide-enter-forward' : 'pending-slide-enter-backward';
+                        content?.classList.remove('pending-slide-enter-forward', 'pending-slide-enter-backward');
+                        if (content) {
+                            void content.offsetWidth;
+                            content.classList.add(directionClass);
+                            setTimeout(() => content.classList.remove(directionClass), 400);
+                        }
+                    }
+                    carousel.dataset.animatedIndex = String(settledIndex);
+                    carousel.dataset.activeIndex = String(settledIndex);
+                }, 110);
             }
-            carousel.dataset.activeIndex = String(active);
         }
         function scrollPendingCards(direction) {
             const carousel = document.getElementById('pending-carousel'), slides = [...document.querySelectorAll('#pending-carousel-track .pending-slide')];
