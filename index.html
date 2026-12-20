@@ -43,6 +43,11 @@
         }
     </script>
     <style>
+        @media (min-width: 640px) and (max-width: 1023px) {
+            header .app-header-inner { flex-direction: column; align-items: stretch; gap: .5rem; padding-top: .65rem; padding-bottom: .65rem; }
+            .app-header-inner .header-controls { width: 100%; justify-content: flex-end; }
+            .app-header-inner .header-controls > button { flex-shrink: 0; }
+        }
         .category-palette { display: flex; flex-wrap: wrap; gap: .55rem; padding: .35rem 0; }
         .category-color-choice { position: relative; display: inline-flex; cursor: pointer; }
         .category-color-choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -150,11 +155,11 @@
 
     <!-- Sticky Glass Header -->
     <header class="sticky top-0 z-30 bg-white/80 dark:bg-[#090d16]/85 backdrop-blur-xl border-b border-slate-200/70 dark:border-slate-800/80">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="app-header-inner max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3 group">
                     <!-- Clean Minimalist Wallet FinFlow Logo -->
-                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-teal-500 flex items-center justify-center text-white shadow-sm shrink-0 transition-transform duration-200 group-hover:scale-105">
+                    <button type="button" onclick="window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })" aria-label="Voltar ao topo" title="Voltar ao topo" class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-teal-500 flex items-center justify-center text-white shadow-sm shrink-0 transition-transform duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500">
                         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <!-- Clean Wallet Outline -->
                             <path d="M19 7H5C3.89543 7 3 7.89543 3 9V17C3 18.1046 3.89543 19 5 19H19C20.1046 19 21 18.1046 21 17V9C21 7.89543 20.1046 7 19 7Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -163,7 +168,7 @@
                             <!-- Clasp Dot -->
                             <circle cx="17" cy="13" r="1.5" fill="currentColor"/>
                         </svg>
-                    </div>
+                    </button>
                     <div>
                         <div class="flex items-center gap-2">
                             <h1 class="text-lg font-bold tracking-tight text-slate-900 dark:text-white">FinFlow</h1>
