@@ -204,7 +204,11 @@
         <div id="firebase-setup-notice" class="mb-4 hidden rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Configure o projeto Firebase em <b>firebase-config.js</b> para ativar sua conta.</div>
         <div id="auth-mode-tabs" class="mb-5 grid grid-cols-2 rounded-xl bg-slate-100 p-1"><button id="login-tab" class="rounded-lg bg-white py-2 text-sm font-semibold text-slate-800" type="button" onclick="setAuthMode('login')">Entrar</button><button id="register-tab" class="rounded-lg py-2 text-sm font-semibold text-slate-500" type="button" onclick="setAuthMode('register')">Criar conta</button></div>
         <form id="auth-form" class="space-y-4">
-          <label id="known-accounts-wrap" class="hidden text-sm font-medium text-slate-700">Selecionar conta deste dispositivo<select id="known-accounts-select" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-slate-800"><option value="">Escolher conta…</option></select></label>
+          <div id="known-accounts-wrap" class="hidden">
+            <div class="mb-2 flex items-center justify-between gap-3"><label id="known-accounts-label" class="text-sm font-semibold text-slate-700">Contas neste dispositivo</label><span id="known-account-count" class="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-600">2 contas</span></div>
+            <div id="known-accounts-list" role="radiogroup" aria-labelledby="known-accounts-label" class="space-y-2"></div>
+            <select id="known-accounts-select" class="hidden" tabindex="-1" aria-hidden="true"><option value="">Escolher conta…</option></select>
+          </div>
           <label id="auth-name-wrap" class="hidden text-sm font-medium text-slate-700">Nome<input id="auth-name" autocomplete="name" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3" placeholder="Seu nome"></label>
           <label class="block text-sm font-medium text-slate-700">E-mail<input id="auth-email" type="email" required autocomplete="email" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3" placeholder="voce@email.com"></label>
           <label class="block text-sm font-medium text-slate-700">Senha<input id="auth-password" type="password" required minlength="6" autocomplete="current-password" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3" placeholder="Mínimo de 6 caracteres"></label>

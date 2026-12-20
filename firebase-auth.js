@@ -76,7 +76,9 @@ function readKnownDeviceAccounts() {
 function renderKnownDeviceAccounts(preferredInput = '') {
   const wrap = document.getElementById('known-accounts-wrap');
   const select = document.getElementById('known-accounts-select');
-  if (!wrap || !select) return;
+  const list = document.getElementById('known-accounts-list');
+  const count = document.getElementById('known-account-count');
+  if (!wrap || !select || !list) return;
   const accounts = readKnownDeviceAccounts();
   const emailInput = document.getElementById('auth-email');
   const currentEmail = (preferredInput || emailInput?.value || '').trim().toLowerCase();
@@ -86,6 +88,39 @@ function renderKnownDeviceAccounts(preferredInput = '') {
   accounts.forEach(email => select.add(new Option(email, email)));
   const selected = accounts.includes(currentEmail) ? currentEmail : !emailInput?.value && accounts.includes(preferredAccount) ? preferredAccount : '';
   select.value = selected;
+  list.replaceChildren();
+  if (count) count.textContent = `${accounts.length} contas`;
+  accounts.forEach(email => {
+    const button = document.createElement('button');
+    const isSelected = email === selected;
+    button.type = 'button';
+    button.setAttribute('role', 'radio');
+    button.setAttribute('aria-checked', String(isSelected));
+    button.setAttribute('aria-label', `Selecionar conta ${email}`);
+    button.className = `group flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${isSelected ? 'border-indigo-400 bg-indigo-50/80 ring-1 ring-indigo-200' : 'border-slate-200 bg-white hover:border-indigo-200 hover:bg-slate-50'}`;
+    const avatar = document.createElement('span');
+    avatar.className = `flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500'}`;
+    avatar.textContent = email.charAt(0).toUpperCase();
+    const details = document.createElement('span');
+    details.className = 'min-w-0 flex-1';
+    const address = document.createElement('span');
+    address.className = 'block break-all text-sm font-semibold text-slate-800';
+    address.textContent = email;
+    const caption = document.createElement('span');
+    caption.className = 'mt-0.5 block text-[11px] font-medium text-slate-500';
+    caption.textContent = isSelected ? 'Selecionada para entrar' : 'Conta salva neste dispositivo';
+    details.append(address, caption);
+    const marker = document.createElement('span');
+    marker.className = `flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${isSelected ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-white text-transparent'}`;
+    marker.innerHTML = '<i class="ph-bold ph-check text-xs"></i>';
+    button.append(avatar, details, marker);
+    button.addEventListener('click', () => {
+      select.value = email;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      renderKnownDeviceAccounts(email);
+    });
+    list.appendChild(button);
+  });
   if (selected && !emailInput?.value) emailInput.value = selected;
   wrap.classList.toggle('hidden', mode !== 'login' || accounts.length < 2);
 }
