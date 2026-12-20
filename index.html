@@ -60,6 +60,8 @@
         .category-view-leave-left, .category-view-enter-left { transform: translateX(-24px); opacity: 0; }
         .category-view-leave-right, .category-view-enter-right { transform: translateX(24px); opacity: 0; }
         .sign-out-button { min-height: 2.5rem; }
+        #banks-grid { grid-auto-rows: auto; grid-auto-flow: row; row-gap: 12px; align-items: start; }
+        @media (min-width: 768px) { #banks-grid { grid-auto-rows: 4px; grid-auto-flow: dense; row-gap: 8px; } }
         @media (max-width: 639px) { #sign-out { display: none !important; } }
         @media (min-width: 640px) { #sign-out-mobile { display: none !important; } }
         @media (max-width: 420px) {
@@ -316,7 +318,7 @@
                     <span>Adicionar Banco</span>
                 </button>
             </div>
-            <div id="banks-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-4 sm:gap-x-5" style="grid-auto-rows:4px;grid-auto-flow:dense;row-gap:8px;align-items:start">
+            <div id="banks-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-4 sm:gap-x-5">
                 <!-- Populated via JS -->
             </div>
         </section>
@@ -2665,7 +2667,7 @@
                 ` : '';
 
                 return `
-                    <div class="group bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col ${bank.hasCreditCard ? 'lg:min-h-[34rem]' : ''}" style="align-self:start;grid-row-end:span 1;visibility:hidden">
+                    <div class="group bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col" style="align-self:start;grid-row-end:span 1;visibility:hidden">
                         <div>
                             <div class="flex items-start justify-between gap-2">
                                 <div class="flex items-center gap-3">
@@ -2677,9 +2679,9 @@
                                         <p class="text-xs text-slate-500 dark:text-slate-400">${bank.type}</p>
                                     </div>
                                 </div>
-                                <div class="flex shrink-0 flex-col items-end gap-1" onclick="event.stopPropagation()">
+                                <div class="flex shrink-0 items-center gap-1.5" onclick="event.stopPropagation()">
                                     ${bank.hasCreditCard && bank.cardBrand ? `<span class="inline-flex h-8 w-12 items-center justify-center overflow-hidden rounded-md border border-slate-300 bg-white px-0.5 shadow-sm dark:border-slate-500" aria-label="Bandeira ${bank.cardBrand}" title="${bank.cardBrand}">${cardBrandIconMarkup(bank.cardBrand)}</span>` : ''}
-                                    <div class="flex items-center gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <div class="flex items-center gap-0.5 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
                                     <button onclick="openBalanceAdjustmentModal('${bank.id}', 'account')" title="Ajustar saldo da conta" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10">
                                         <i class="ph ph-arrows-counter-clockwise text-sm"></i>
                                     </button>
@@ -2728,19 +2730,20 @@
                 }).sort((a, b) => a.date.localeCompare(b.date))[0];
                 const usagePercent = creditSummary.limit > 0 ? Math.min(100, Math.round(creditSummary.used / creditSummary.limit * 100)) : 0;
                 grid.insertAdjacentHTML('beforeend', `
-                    <article class="rounded-2xl border border-purple-300/60 bg-gradient-to-br from-purple-50 to-white p-4 shadow-sm dark:border-purple-500/20 dark:from-purple-950/30 dark:to-slate-900" style="align-self:start;grid-row-end:span 1;visibility:hidden">
-                        <div class="flex items-center gap-3">
-                            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300"><i class="ph-bold ph-credit-card text-lg"></i></span>
-                            <div class="min-w-0"><h3 class="text-sm font-bold text-slate-900 dark:text-white">Resumo dos cartões</h3><p class="text-xs text-slate-500 dark:text-slate-400">${creditBanks.length} cartão${creditBanks.length === 1 ? '' : 'ões'} cadastrado${creditBanks.length === 1 ? '' : 's'}</p></div>
+                    <article class="rounded-2xl border border-purple-300/60 bg-gradient-to-r from-purple-50 to-white p-4 sm:p-5 shadow-sm dark:border-purple-500/20 dark:from-purple-950/30 dark:to-slate-900" style="align-self:start;grid-column:1/-1;grid-row-end:span 1;visibility:hidden">
+                        <div class="flex flex-col gap-4 md:flex-row md:items-center">
+                            <div class="flex shrink-0 items-center gap-3 md:w-52">
+                                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300"><i class="ph-bold ph-credit-card text-lg"></i></span>
+                                <div class="min-w-0"><h3 class="text-sm font-bold text-slate-900 dark:text-white">Resumo dos cartões</h3><p class="text-xs text-slate-500 dark:text-slate-400">${creditBanks.length} cartão${creditBanks.length === 1 ? '' : 'ões'} cadastrado${creditBanks.length === 1 ? '' : 's'}</p></div>
+                            </div>
+                            <div class="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-4">
+                                <div class="rounded-xl bg-white/80 px-3 py-2.5 dark:bg-slate-800/70"><span class="block text-[11px] text-slate-500 dark:text-slate-400">Limite disponível</span><strong class="mt-1 block text-sm font-bold tabular-nums text-emerald-600 dark:text-emerald-400">${displayAmount('credit', creditSummary.available)}</strong></div>
+                                <div class="rounded-xl bg-white/80 px-3 py-2.5 dark:bg-slate-800/70"><span class="block text-[11px] text-slate-500 dark:text-slate-400">Limite utilizado</span><strong class="mt-1 block text-sm font-bold tabular-nums text-purple-700 dark:text-purple-300">${displayAmount('credit', creditSummary.used)}</strong></div>
+                                <div class="rounded-xl bg-white/80 px-3 py-2.5 dark:bg-slate-800/70"><span class="block text-[11px] text-slate-500 dark:text-slate-400">Faturas em aberto</span><strong class="mt-1 block text-sm font-bold tabular-nums text-amber-600 dark:text-amber-400">${displayAmount('credit', creditSummary.openInvoices)}</strong></div>
+                                <div class="rounded-xl bg-white/80 px-3 py-2.5 dark:bg-slate-800/70"><span class="block text-[11px] text-slate-500 dark:text-slate-400">Próximo vencimento</span><strong class="mt-1 block text-xs font-bold text-slate-800 dark:text-slate-200">${escapeHistoryText(nextDue.bank.name)} · ${formatDate(nextDue.date)}</strong></div>
+                            </div>
                         </div>
-                        <div class="mt-4 grid grid-cols-2 gap-2">
-                            <div class="rounded-xl bg-white/80 p-3 dark:bg-slate-800/70"><span class="block text-[11px] text-slate-500 dark:text-slate-400">Limite disponível</span><strong class="mt-1 block text-sm font-bold tabular-nums text-emerald-600 dark:text-emerald-400">${displayAmount('credit', creditSummary.available)}</strong></div>
-                            <div class="rounded-xl bg-white/80 p-3 dark:bg-slate-800/70"><span class="block text-[11px] text-slate-500 dark:text-slate-400">Limite utilizado</span><strong class="mt-1 block text-sm font-bold tabular-nums text-purple-700 dark:text-purple-300">${displayAmount('credit', creditSummary.used)}</strong></div>
-                            <div class="rounded-xl bg-white/80 p-3 dark:bg-slate-800/70"><span class="block text-[11px] text-slate-500 dark:text-slate-400">Faturas em aberto</span><strong class="mt-1 block text-sm font-bold tabular-nums text-amber-600 dark:text-amber-400">${displayAmount('credit', creditSummary.openInvoices)}</strong></div>
-                            <div class="rounded-xl bg-white/80 p-3 dark:bg-slate-800/70"><span class="block text-[11px] text-slate-500 dark:text-slate-400">Próximo vencimento</span><strong class="mt-1 block text-xs font-bold text-slate-800 dark:text-slate-200">${escapeHistoryText(nextDue.bank.name)} · ${formatDate(nextDue.date)}</strong></div>
-                        </div>
-                        <div class="mt-3 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"><div class="h-full rounded-full bg-purple-500 transition-all" style="width:${usagePercent}%"></div></div>
-                        <p class="mt-1 text-right text-[10px] text-slate-500 dark:text-slate-400">${usagePercent}% do limite total utilizado</p>
+                        <div class="mt-3 flex items-center gap-3"><div class="h-2 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"><div class="h-full rounded-full bg-purple-500 transition-all" style="width:${usagePercent}%"></div></div><span class="shrink-0 text-[10px] text-slate-500 dark:text-slate-400">${usagePercent}% do limite utilizado</span></div>
                     </article>
                 `);
             }
@@ -2748,6 +2751,10 @@
             window.bankGridLayoutToken = layoutToken;
             requestAnimationFrame(() => {
                 if (window.bankGridLayoutToken !== layoutToken) return;
+                if (window.innerWidth < 768) {
+                    [...grid.children].forEach(card => { card.style.gridRowEnd = 'auto'; card.style.visibility = ''; });
+                    return;
+                }
                 const styles = getComputedStyle(grid);
                 const rowHeight = parseFloat(styles.gridAutoRows) || 4;
                 const rowGap = parseFloat(styles.rowGap) || 8;
@@ -2758,6 +2765,11 @@
                 });
             });
         }
+        let bankGridResizeTimer = null;
+        window.addEventListener('resize', () => {
+            clearTimeout(bankGridResizeTimer);
+            bankGridResizeTimer = setTimeout(() => renderBanks(), 140);
+        });
 
         // --- Main Render Orchestrator ---
         function renderApp() {
