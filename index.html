@@ -108,12 +108,9 @@
         .backup-subtab { position: relative; z-index: 1; display: flex; min-width: 0; min-height: 2.4rem; align-items: center; justify-content: center; border-radius: 9999px; padding: .4rem .5rem; color: #aab7cb; font-size: .68rem; font-weight: 650; transition: color 180ms ease; }
         .backup-subtab[aria-selected="true"] { color: #eef2ff; }
         .backup-subtab:focus-visible { outline: 2px solid #a5b4fc; outline-offset: -4px; }
-        .settings-dialog { height: min(92vh, 52rem); transform-origin: center; }
-        #settings-modal-content.settings-backup-layout { overflow-y: hidden; }
-        .settings-backup-layout .settings-panel-stage { min-height: 0; flex: 1 1 0%; }
-        .settings-backup-layout .settings-backup-panel { min-height: 0; }
-        .settings-backup-layout #backup-subtab-backup { min-height: 0; flex: 1 1 auto; }
-        @media (max-height: 700px) { #settings-modal-content.settings-backup-layout { overflow-y: auto; } .settings-backup-layout .settings-panel-stage { min-height: auto; flex: 0 0 auto; } .settings-backup-layout .settings-backup-panel { min-height: auto; } .settings-backup-layout #backup-subtab-backup { min-height: auto; flex: 0 0 auto; } }
+        .settings-dialog { height: min(92vh, 52rem); height: min(92dvh, 52rem); max-height: 100%; transform-origin: center; }
+        #settings-modal-content { overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; }
+        .settings-main-navigation { flex-shrink: 0; }
         .backup-transfer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; align-items: stretch; }
         @media (max-width: 420px) { .backup-transfer-grid { grid-template-columns: minmax(0, 1fr); } }
         .account-preference-track { transition: background-color 220ms ease, box-shadow 220ms ease; }
@@ -127,7 +124,7 @@
         .settings-main-tab[aria-selected="true"] { color: #eef2ff; }
         .settings-main-tab:focus-visible { outline: 2px solid #a5b4fc; outline-offset: -4px; }
         .settings-panel-stage { display: grid; min-width: 0; flex: 1 0 auto; }
-        .settings-backup-panel { display: flex; min-height: 100%; flex-direction: column; gap: .75rem; }
+        .settings-backup-panel:not(.hidden) { display: flex; flex-direction: column; gap: .75rem; }
         .settings-panel { grid-area: 1 / 1; min-width: 0; opacity: 1; transform: translateX(0); transition: opacity 250ms ease, transform 300ms cubic-bezier(.22,1,.36,1); }
         .settings-panel.settings-panel-enter-left { opacity: 0; transform: translateX(-1.25rem); }
         .settings-panel.settings-panel-enter-right { opacity: 0; transform: translateX(1.25rem); }
@@ -1178,7 +1175,7 @@
                     <button type="button" role="tab" aria-selected="true" onclick="showBackupSubtab('backup')" data-backup-subtab="backup" class="backup-subtab">Backup</button>
                     <button type="button" role="tab" aria-selected="false" onclick="showBackupSubtab('conflicts')" data-backup-subtab="conflicts" class="backup-subtab">Sincronização</button>
                 </div>
-                <div id="backup-subtab-backup" class="backup-subtab-panel flex min-h-full flex-col gap-3">
+                <div id="backup-subtab-backup" class="backup-subtab-panel flex grow flex-col gap-3">
                 <div id="device-unlock-settings" class="hidden rounded-2xl border border-indigo-200/70 bg-indigo-50/70 p-4 dark:border-indigo-500/20 dark:bg-indigo-500/5">
                     <div class="flex items-start gap-3">
                         <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300"><i class="ph-bold ph-fingerprint text-lg"></i></div>
@@ -4948,7 +4945,7 @@
             modal.classList.add('flex');
             const dialog = modal.querySelector('.settings-dialog');
             if (dialog) {
-                document.getElementById('settings-modal-content')?.classList.add('settings-backup-layout');
+                document.getElementById('settings-modal-content').scrollTop = 0;
                 dialog.classList.remove('settings-dialog-enter');
                 if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
                     const dialogBounds = dialog.getBoundingClientRect();
@@ -4995,7 +4992,6 @@
             const nextIndex = tabs.findIndex(el => el.dataset.settingsTab === tab);
             const previousIndex = tabs.findIndex(el => el.dataset.settingsTab === activeSettingsTab);
             if (nextIndex < 0) return;
-            document.getElementById('settings-modal-content')?.classList.toggle('settings-backup-layout', tab === 'backup');
             const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             if (settingsTabTransitionTimer) clearTimeout(settingsTabTransitionTimer);
             panels.forEach(panel => panel.classList.remove('settings-panel-enter-left', 'settings-panel-enter-right', 'settings-panel-exit-left', 'settings-panel-exit-right'));
