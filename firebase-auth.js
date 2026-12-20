@@ -66,6 +66,7 @@ const screen = document.getElementById('auth-screen');
 const loading = document.getElementById('app-loading');
 const showError = message => { const el=document.getElementById('auth-error'); el.textContent=message; el.classList.remove('hidden','text-emerald-600'); el.classList.add('text-rose-600'); };
 const knownAccountsStorageKey = 'finflow_known_accounts_v1';
+const knownAccountNamesStorageKey = 'finflow_known_account_names_v1';
 const preferredAccountStorageKey = 'finflow_preferred_account_v1';
 function readKnownDeviceAccounts() {
   try {
@@ -80,6 +81,11 @@ function renderKnownDeviceAccounts(preferredInput = '') {
   const count = document.getElementById('known-account-count');
   if (!wrap || !select || !list) return;
   const accounts = readKnownDeviceAccounts();
+  let accountNames = {};
+  try {
+    const savedNames = JSON.parse(localStorage.getItem(knownAccountNamesStorageKey) || '{}');
+    if (savedNames && typeof savedNames === 'object' && !Array.isArray(savedNames)) accountNames = savedNames;
+  } catch {}
   const emailInput = document.getElementById('auth-email');
   const currentEmail = (preferredInput || emailInput?.value || '').trim().toLowerCase();
   let preferredAccount = '';
@@ -90,22 +96,24 @@ function renderKnownDeviceAccounts(preferredInput = '') {
   select.value = selected;
   list.replaceChildren();
   if (count) count.textContent = `${accounts.length} contas`;
-  accounts.forEach(email => {
+  accounts.forEach((email, index) => {
+    const displayName = typeof accountNames[email] === 'string' ? accountNames[email].trim() : '';
+    const accountLabel = displayName || `Conta ${index + 1}`;
     const button = document.createElement('button');
     const isSelected = email === selected;
     button.type = 'button';
     button.setAttribute('role', 'radio');
     button.setAttribute('aria-checked', String(isSelected));
-    button.setAttribute('aria-label', `Selecionar conta ${email}`);
+    button.setAttribute('aria-label', `Selecionar ${accountLabel}`);
     button.className = `group flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${isSelected ? 'border-indigo-400 bg-indigo-50/80 ring-1 ring-indigo-200' : 'border-slate-200 bg-white hover:border-indigo-200 hover:bg-slate-50'}`;
     const avatar = document.createElement('span');
     avatar.className = `flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500'}`;
-    avatar.textContent = email.charAt(0).toUpperCase();
+    avatar.textContent = accountLabel.charAt(0).toUpperCase();
     const details = document.createElement('span');
     details.className = 'min-w-0 flex-1';
     const address = document.createElement('span');
     address.className = 'block break-all text-sm font-semibold text-slate-800';
-    address.textContent = email;
+    address.textContent = accountLabel;
     const caption = document.createElement('span');
     caption.className = 'mt-0.5 block text-[11px] font-medium text-slate-500';
     caption.textContent = isSelected ? 'Selecionada para entrar' : 'Conta salva neste dispositivo';
@@ -124,12 +132,21 @@ function renderKnownDeviceAccounts(preferredInput = '') {
   if (selected && !emailInput?.value) emailInput.value = selected;
   wrap.classList.toggle('hidden', mode !== 'login' || accounts.length < 2);
 }
-function rememberDeviceAccount(email) {
+function rememberDeviceAccount(email, name = '') {
   const normalized = String(email || '').trim().toLowerCase();
   if (!normalized) return;
   const accounts = readKnownDeviceAccounts();
   if (!accounts.includes(normalized)) accounts.push(normalized);
-  try { localStorage.setItem(knownAccountsStorageKey, JSON.stringify(accounts)); } catch (error) { console.warn('Não foi possível guardar a lista de contas deste dispositivo.', error); }
+  try {
+    localStorage.setItem(knownAccountsStorageKey, JSON.stringify(accounts));
+    const displayName = String(name || '').trim();
+    if (displayName) {
+      const savedNames = JSON.parse(localStorage.getItem(knownAccountNamesStorageKey) || '{}');
+      const accountNames = savedNames && typeof savedNames === 'object' && !Array.isArray(savedNames) ? savedNames : {};
+      accountNames[normalized] = displayName;
+      localStorage.setItem(knownAccountNamesStorageKey, JSON.stringify(accountNames));
+    }
+  } catch (error) { console.warn('Não foi possível guardar a lista de contas deste dispositivo.', error); }
   renderKnownDeviceAccounts(normalized);
 }
 window.updateFinflowPreferredAccountUi = user => {
@@ -371,9 +388,10 @@ document.getElementById('auth-form').addEventListener('submit', async e => {
   try {
     await setPersistence(auth, browserLocalPersistence);
     const email=document.getElementById('auth-email').value.trim(); const password=document.getElementById('auth-password').value;
-    if(mode==='register') { const cred=await createUserWithEmailAndPassword(auth,email,password); const name=document.getElementById('auth-name').value.trim(); if(name) await updateProfile(cred.user,{displayName:name}); }
+    const name=document.getElementById('auth-name').value.trim();
+    if(mode==='register') { const cred=await createUserWithEmailAndPassword(auth,email,password); if(name) await updateProfile(cred.user,{displayName:name}); }
     else await signInWithEmailAndPassword(auth,email,password);
-    rememberDeviceAccount(email);
+    rememberDeviceAccount(email, mode === 'register' ? name : auth.currentUser?.displayName);
   } catch(err) { showError(({ 'auth/email-already-in-use':'Este e-mail já está cadastrado.','auth/invalid-email':'Informe um e-mail válido.','auth/weak-password':'A senha precisa ter pelo menos 6 caracteres.','auth/invalid-credential':'E-mail ou senha incorretos.','auth/too-many-requests':'Muitas tentativas. Aguarde e tente novamente.'})[err.code] || 'Não foi possível entrar. Verifique sua conexão e as configurações do Firebase.'); }
   finally { button.disabled=false; }
 });
@@ -886,10 +904,12 @@ else onAuthStateChanged(auth, user => {
   if (user) prepareLocalProfileForUser(user.uid);
   else clearLocalProfileAfterSignOut();
   document.querySelectorAll('.sign-out-button').forEach(button => button.classList.toggle('hidden', !user));
-  if (user?.email) rememberDeviceAccount(user.email);
+  if (user?.email) rememberDeviceAccount(user.email, user.displayName);
   window.updateFinflowPreferredAccountUi(user);
   const connectedEmail = document.getElementById('connected-account-email');
-  if (connectedEmail) connectedEmail.textContent = user?.email ? `Conta conectada: ${user.email}` : '';
+  if (connectedEmail) connectedEmail.textContent = user?.email || '';
+  const connectedName = document.getElementById('connected-account-name');
+  if (connectedName) connectedName.textContent = user?.displayName?.trim() || 'Nome não informado';
   if (!user) {
     loadGeneration++;
     unsubscribeCloud?.(); unsubscribeCloud = null;

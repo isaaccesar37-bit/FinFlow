@@ -97,9 +97,9 @@
         .home-tab-button:hover, .home-tab-button:hover .home-tab-label { color: #e0e7ff; }
         .home-tab-button[aria-selected="true"], .home-tab-button[aria-selected="true"] .home-tab-label { color: #eef2ff; }
         .home-tab-button:focus-visible { outline: 2px solid #a5b4fc; outline-offset: -4px; }
-        .display-subtab-navigation { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .2rem; padding: .25rem; border: 1px solid #29334a; border-radius: 9999px; background: #101827; }
+        .display-subtab-navigation { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .2rem; padding: .25rem; border: 1px solid #29334a; border-radius: 9999px; background: #101827; }
         .display-subtab-indicator { position: absolute; z-index: 0; top: .25rem; bottom: .25rem; left: 0; border: 1px solid rgba(129,140,248,.38); border-radius: 9999px; background: rgba(79,70,229,.28); box-shadow: 0 2px 10px rgba(49,46,129,.2); transition: transform 340ms cubic-bezier(.22,1,.36,1), width 340ms cubic-bezier(.22,1,.36,1); pointer-events: none; }
-        .display-subtab { position: relative; z-index: 1; display: flex; min-width: 0; min-height: 2.6rem; align-items: center; justify-content: center; border-radius: 9999px; padding: .45rem .6rem; color: #aab7cb; font-size: .7rem; font-weight: 650; line-height: 1.15; text-align: center; transition: color 180ms ease; }
+        .display-subtab { position: relative; z-index: 1; display: flex; min-width: 0; min-height: 2.6rem; align-items: center; justify-content: center; border-radius: 9999px; padding: .4rem .3rem; color: #aab7cb; font-size: .64rem; font-weight: 650; line-height: 1.15; text-align: center; transition: color 180ms ease; }
         .display-subtab[aria-selected="true"] { color: #eef2ff; }
         .display-subtab:focus-visible { outline: 2px solid #a5b4fc; outline-offset: -4px; }
         .settings-main-navigation { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: .15rem; padding: .25rem; border: 1px solid #29334a; border-radius: 9999px; background: #101827; }
@@ -1146,13 +1146,6 @@
                     <div>
                         <h3 class="text-base font-bold text-slate-900 dark:text-white">Configurações</h3>
                         <p class="text-xs text-slate-500 dark:text-slate-400">Gerencie backups, dados, categorias e histórico</p>
-                        <p id="connected-account-email" class="mt-1 max-w-[min(65vw,24rem)] truncate text-[11px] font-medium text-white" aria-label="E-mail conectado"></p>
-                        <div class="mt-2 flex items-center gap-2">
-                            <span class="text-[11px] font-medium text-slate-600 dark:text-slate-300">Acessar sempre essa conta</span>
-                            <button id="account-preference-switch" type="button" role="switch" aria-checked="false" aria-label="Acessar sempre essa conta" onclick="window.toggleFinflowPreferredAccount?.()" class="account-preference-switch inline-flex h-6 w-10 shrink-0 items-center rounded-full bg-slate-300 p-0.5 shadow-inner transition-colors dark:bg-slate-700">
-                                <span class="account-preference-track inline-flex h-5 w-9 items-center rounded-full bg-slate-300 p-0.5 dark:bg-slate-700"><span class="account-preference-knob h-4 w-4 rounded-full bg-white shadow-sm"></span></span>
-                            </button>
-                        </div>
                     </div>
                 </div>
                 <button onclick="closeSettingsModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
@@ -1165,8 +1158,8 @@
                     <span id="settings-main-indicator" class="settings-main-indicator" aria-hidden="true"></span>
                     <button type="button" role="tab" aria-selected="true" onclick="showSettingsTab('backup')" data-settings-tab="backup" class="settings-tab settings-main-tab">Backup</button>
                     <button type="button" role="tab" aria-selected="false" onclick="showSettingsTab('conflicts')" data-settings-tab="conflicts" class="settings-tab settings-main-tab">Conflitos</button>
-                    <button type="button" role="tab" aria-selected="false" onclick="showSettingsTab('categories')" data-settings-tab="categories" class="settings-tab settings-main-tab">Categorias</button>
                     <button type="button" role="tab" aria-selected="false" onclick="showSettingsTab('history')" data-settings-tab="history" class="settings-tab settings-main-tab">Histórico</button>
+                    <button type="button" role="tab" aria-selected="false" onclick="showSettingsTab('user')" data-settings-tab="user" class="settings-tab settings-main-tab">Usuário</button>
                     <button type="button" role="tab" aria-selected="false" onclick="showSettingsTab('display')" data-settings-tab="display" class="settings-tab settings-main-tab">Exibição</button>
                 </div>
                 <div id="settings-panel-stage" class="settings-panel-stage">
@@ -1256,24 +1249,30 @@
                         <button onclick="applySelectedConflicts()" class="col-span-2 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Aplicar seleção por grupo</button>
                     </div>
                 </section>
-                <section id="settings-tab-categories" class="settings-panel hidden space-y-3">
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Crie categorias e subcategorias para receitas e despesas. Exemplo: Transporte → Combustível, Manutenção e Aplicativos.</p>
-                    <div class="grid grid-cols-2 gap-2">
-                        <select id="category-type" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2 text-xs"><option value="expense">Despesa</option><option value="income">Receita</option></select>
-                        <input id="category-name" placeholder="Nova categoria" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2 text-xs">
-                    </div>
-                    <div>
-                        <p class="text-xs font-semibold">Cor da nova categoria</p>
-                        <div id="new-category-palette" class="category-palette" role="radiogroup" aria-label="Cor da nova categoria"></div>
-                    </div>
-                    <button onclick="addCategory()" class="w-full py-2 rounded-xl bg-brand-600 text-white text-xs font-semibold">Adicionar categoria</button>
-                    <div id="category-manager" class="space-y-3"></div>
-                </section>
                 <section id="settings-tab-history" class="settings-panel hidden space-y-3"><p class="text-xs text-slate-500 dark:text-slate-400">Movimentações recentes. Desfazer restaura os dados anteriores à alteração.</p><div id="settings-history-list" class="max-h-80 overflow-y-auto space-y-2"></div></section>
+                <section id="settings-tab-user" class="settings-panel hidden space-y-3">
+                    <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/60">
+                        <div class="flex items-start gap-3">
+                            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"><i class="ph-bold ph-user text-xl"></i></span>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Conta conectada</p>
+                                <h4 id="connected-account-name" class="mt-0.5 break-words text-sm font-bold text-slate-900 dark:text-white">Usuário FinFlow</h4>
+                                <p id="connected-account-email" class="mt-1 break-all text-xs text-slate-500 dark:text-slate-400" aria-label="E-mail conectado"></p>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 dark:border-slate-700 dark:bg-slate-900">
+                            <div class="min-w-0"><p class="text-xs font-semibold text-slate-800 dark:text-slate-100">Acessar sempre essa conta</p><p class="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">Seleciona esta conta automaticamente neste dispositivo.</p></div>
+                            <button id="account-preference-switch" type="button" role="switch" aria-checked="false" aria-label="Acessar sempre essa conta" onclick="window.toggleFinflowPreferredAccount?.()" class="account-preference-switch inline-flex h-6 w-10 shrink-0 items-center rounded-full bg-slate-300 p-0.5 shadow-inner transition-colors dark:bg-slate-700">
+                                <span class="account-preference-track inline-flex h-5 w-9 items-center rounded-full bg-slate-300 p-0.5 dark:bg-slate-700"><span class="account-preference-knob h-4 w-4 rounded-full bg-white shadow-sm"></span></span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
                 <section id="settings-tab-display" class="settings-panel hidden space-y-3">
                     <div class="display-subtab-navigation" role="tablist" aria-label="Opções de exibição">
                         <span id="display-subtab-indicator" class="display-subtab-indicator" aria-hidden="true"></span>
                         <button type="button" role="tab" aria-selected="true" onclick="showDisplaySubtab('privacy')" data-display-subtab="privacy" class="display-subtab">Privacidade dos valores</button>
+                        <button type="button" role="tab" aria-selected="false" onclick="showDisplaySubtab('categories')" data-display-subtab="categories" class="display-subtab">Categorias</button>
                         <button type="button" role="tab" aria-selected="false" onclick="showDisplaySubtab('bank-order')" data-display-subtab="bank-order" class="display-subtab">Ordem dos bancos</button>
                     </div>
                     <div id="display-subtab-privacy" class="display-subtab-panel space-y-3">
@@ -1287,6 +1286,16 @@
                             <input type="checkbox" data-hidden-field="reserves" onchange="setDisplayFieldHidden('reserves', this.checked)" class="h-4 w-4 accent-brand-600">
                         </label>
                       </div>
+                    </div>
+                    <div id="display-subtab-categories" class="display-subtab-panel hidden space-y-3">
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Crie categorias e subcategorias para receitas e despesas. Exemplo: Transporte → Combustível, Manutenção e Aplicativos.</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <select id="category-type" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2 text-xs"><option value="expense">Despesa</option><option value="income">Receita</option></select>
+                            <input id="category-name" placeholder="Nova categoria" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2 text-xs">
+                        </div>
+                        <div><p class="text-xs font-semibold">Cor da nova categoria</p><div id="new-category-palette" class="category-palette" role="radiogroup" aria-label="Cor da nova categoria"></div></div>
+                        <button onclick="addCategory()" class="w-full py-2 rounded-xl bg-brand-600 text-white text-xs font-semibold">Adicionar categoria</button>
+                        <div id="category-manager" class="space-y-3"></div>
                     </div>
                     <div id="display-subtab-bank-order" class="display-subtab-panel hidden space-y-3">
                         <div>
@@ -2030,6 +2039,7 @@
                 indicator.style.transform = `translateX(${buttonBounds.left - navBounds.left}px)`;
             }
             if (tab === 'bank-order') renderBankOrderList();
+            if (tab === 'categories') renderCategoryManager();
         }
         window.getFinflowDisplayPreferences = () => [...hiddenAmountFields];
         window.applyFinflowDisplayPreferences = (preferences, options = {}) => applyDisplayPreferences(preferences, options);
@@ -4971,7 +4981,6 @@
                 if (window.searchFinflowCloudLatest) window.searchFinflowCloudLatest();
                 else if (window.refreshFinflowConflicts) window.refreshFinflowConflicts();
             }
-            if (tab === 'categories') renderCategoryManager();
             if (tab === 'history') renderSettingsHistory();
             if (tab === 'display') { syncDisplaySettingsControls(); showDisplaySubtab('privacy'); }
         }
