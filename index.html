@@ -2043,6 +2043,19 @@
             document.addEventListener('pointercancel', cancelBankOrderDrag);
         }
         window.beginBankOrderDrag = beginBankOrderDrag;
+        function positionSettingsTabIndicator(button, indicator) {
+            if (!button || !indicator) return;
+            const nav = button.parentElement;
+            const navBounds = nav?.getBoundingClientRect();
+            const buttonBounds = button.getBoundingClientRect();
+            if (!navBounds?.width || !buttonBounds.width) {
+                indicator.style.opacity = '0';
+                return;
+            }
+            indicator.style.width = `${buttonBounds.width}px`;
+            indicator.style.transform = `translateX(${buttonBounds.left - navBounds.left}px)`;
+            indicator.style.opacity = '1';
+        }
         function showDisplaySubtab(tab) {
             document.querySelectorAll('.display-subtab-panel').forEach(panel => panel.classList.toggle('hidden', panel.id !== `display-subtab-${tab}`));
             document.querySelectorAll('.display-subtab').forEach(button => {
@@ -2051,12 +2064,7 @@
             });
             const activeButton = document.querySelector(`.display-subtab[data-display-subtab="${tab}"]`);
             const indicator = document.getElementById('display-subtab-indicator');
-            if (activeButton && indicator) {
-                const navBounds = activeButton.parentElement.getBoundingClientRect();
-                const buttonBounds = activeButton.getBoundingClientRect();
-                indicator.style.width = `${buttonBounds.width}px`;
-                indicator.style.transform = `translateX(${buttonBounds.left - navBounds.left}px)`;
-            }
+            positionSettingsTabIndicator(activeButton, indicator);
             if (tab === 'bank-order') renderBankOrderList();
             if (tab === 'categories') renderCategoryManager();
         }
@@ -4969,12 +4977,7 @@
             buttons.forEach(button => button.setAttribute('aria-selected', String(button.dataset.backupSubtab === tab)));
             const activeButton = document.querySelector(`.backup-subtab[data-backup-subtab="${tab}"]`);
             const indicator = document.getElementById('backup-subtab-indicator');
-            if (activeButton && indicator) {
-                const navBounds = activeButton.parentElement.getBoundingClientRect();
-                const buttonBounds = activeButton.getBoundingClientRect();
-                indicator.style.width = `${buttonBounds.width}px`;
-                indicator.style.transform = `translateX(${buttonBounds.left - navBounds.left}px)`;
-            }
+            positionSettingsTabIndicator(activeButton, indicator);
             activeBackupSubtab = tab;
             if (tab === 'conflicts') {
                 if (window.searchFinflowCloudLatest) window.searchFinflowCloudLatest();
@@ -5012,15 +5015,18 @@
             tabs.forEach(el => el.setAttribute('aria-selected', String(el.dataset.settingsTab === tab)));
             const activeButton = document.querySelector(`.settings-tab[data-settings-tab="${tab}"]`);
             const indicator = document.getElementById('settings-main-indicator');
-            if (activeButton && indicator) {
-                indicator.style.width = `${activeButton.offsetWidth}px`;
-                indicator.style.border = '1px solid rgba(129,140,248,.38)';
-                indicator.style.transform = `translateX(${activeButton.offsetLeft}px)`;
-            }
+            if (indicator) indicator.style.border = '1px solid rgba(129,140,248,.38)';
+            positionSettingsTabIndicator(activeButton, indicator);
             if (tab === 'backup') showBackupSubtab(activeBackupSubtab);
             if (tab === 'history') renderSettingsHistory();
             if (tab === 'display') { syncDisplaySettingsControls(); showDisplaySubtab('privacy'); }
         }
+        window.addEventListener('resize', () => {
+            if (document.getElementById('settings-modal')?.classList.contains('hidden')) return;
+            positionSettingsTabIndicator(document.querySelector(`.settings-tab[data-settings-tab="${activeSettingsTab}"]`), document.getElementById('settings-main-indicator'));
+            if (activeSettingsTab === 'backup') positionSettingsTabIndicator(document.querySelector(`.backup-subtab[data-backup-subtab="${activeBackupSubtab}"]`), document.getElementById('backup-subtab-indicator'));
+            if (activeSettingsTab === 'display') positionSettingsTabIndicator(document.querySelector('.display-subtab[aria-selected="true"]'), document.getElementById('display-subtab-indicator'));
+        });
         function escapeHistoryText(value) { return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]); }
         function stableHistoryValue(value) {
             if (Array.isArray(value)) return value.map(stableHistoryValue);
