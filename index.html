@@ -104,6 +104,8 @@
         .display-subtab:focus-visible { outline: 2px solid #a5b4fc; outline-offset: -4px; }
         .settings-main-navigation { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: .15rem; padding: .25rem; border: 1px solid #29334a; border-radius: 9999px; background: #101827; }
         .settings-dialog { height: min(92vh, 52rem); transform-origin: center; }
+        .backup-transfer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; align-items: stretch; }
+        @media (max-width: 420px) { .backup-transfer-grid { grid-template-columns: minmax(0, 1fr); } }
         .account-preference-track { transition: background-color 220ms ease, box-shadow 220ms ease; }
         .account-preference-knob { transition: transform 320ms cubic-bezier(.34,1.56,.64,1); }
         .account-preference-switch[aria-checked="true"] .account-preference-track { background-color: #4f46e5; box-shadow: 0 0 0 2px rgba(99,102,241,.14); }
@@ -114,7 +116,8 @@
         .settings-main-tab { position: relative; z-index: 1; display: flex; min-width: 0; min-height: 2.55rem; align-items: center; justify-content: center; border-radius: 9999px; padding: .4rem .15rem; color: #aab7cb; font-size: .64rem; font-weight: 650; line-height: 1.1; text-align: center; transition: color 180ms ease; }
         .settings-main-tab[aria-selected="true"] { color: #eef2ff; }
         .settings-main-tab:focus-visible { outline: 2px solid #a5b4fc; outline-offset: -4px; }
-        .settings-panel-stage { display: grid; min-width: 0; }
+        .settings-panel-stage { display: grid; min-width: 0; flex: 1 0 auto; }
+        .settings-backup-panel { display: flex; min-height: 100%; flex-direction: column; gap: .75rem; }
         .settings-panel { grid-area: 1 / 1; min-width: 0; opacity: 1; transform: translateX(0); transition: opacity 250ms ease, transform 300ms cubic-bezier(.22,1,.36,1); }
         .settings-panel.settings-panel-enter-left { opacity: 0; transform: translateX(-1.25rem); }
         .settings-panel.settings-panel-enter-right { opacity: 0; transform: translateX(1.25rem); }
@@ -210,6 +213,20 @@
         <p id="device-lock-error" class="mt-3 hidden text-sm text-rose-600 dark:text-rose-300" role="alert"></p>
         <button id="device-unlock-button" type="button" onclick="window.unlockFinflowWithDevice?.()" class="mt-5 w-full rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white hover:bg-indigo-500">Desbloquear com este aparelho</button>
         <button type="button" onclick="window.recoverFinflowWithPassword?.()" class="mt-3 rounded-lg px-3 py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white">Usar senha da conta</button>
+      </div>
+    </section>
+    <section id="delete-all-confirm-screen" class="fixed inset-0 z-[130] hidden items-center justify-center bg-white/80 p-4 text-slate-900 backdrop-blur-md dark:bg-slate-950/85 dark:text-white" aria-labelledby="delete-all-confirm-title" aria-modal="true" role="dialog">
+      <div class="w-full max-w-md rounded-3xl border border-rose-200 bg-white p-6 shadow-2xl dark:border-rose-500/30 dark:bg-slate-900">
+        <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-100 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300"><i class="ph-bold ph-trash text-xl"></i></div>
+        <h2 id="delete-all-confirm-title" class="text-lg font-bold text-slate-900 dark:text-white">Confirmação final</h2>
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">Isso apagará contas, cartões, reservas, lançamentos, categorias personalizadas, orçamento e histórico deste perfil neste dispositivo e na nuvem. Seu login continuará ativo.</p>
+        <label for="delete-all-confirm-input" class="mt-5 block text-sm font-semibold text-slate-800 dark:text-slate-100">Digite <span class="text-rose-600 dark:text-rose-300">Confirmar</span> para apagar</label>
+        <input id="delete-all-confirm-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="updateDeleteAllConfirmation()" class="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900 outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white" placeholder="Confirmar">
+        <p id="delete-all-confirm-error" class="mt-3 hidden text-xs text-rose-600 dark:text-rose-300" role="alert"></p>
+        <div class="mt-5 grid grid-cols-2 gap-2">
+          <button id="delete-all-cancel-button" type="button" onclick="cancelDeleteAllConfirmation()" class="rounded-xl border border-slate-300 px-3 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">Voltar</button>
+          <button id="delete-all-final-button" type="button" disabled onclick="confirmDeleteAllData()" class="rounded-xl bg-rose-600 px-3 py-3 text-sm font-bold text-white transition-colors hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-40">Apagar todos os dados</button>
+        </div>
       </div>
     </section>
     <button id="install-app" class="fixed bottom-4 right-4 z-40 hidden rounded-full bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-lg">Instalar FinFlow</button>
@@ -1111,7 +1128,7 @@
                 </button>
             </div>
 
-            <div class="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+            <div class="flex min-h-0 flex-1 flex-col space-y-4 overflow-y-auto pr-1">
                 <div class="settings-main-navigation" role="tablist" aria-label="Configurações">
                     <span id="settings-main-indicator" class="settings-main-indicator" aria-hidden="true"></span>
                     <button type="button" role="tab" aria-selected="true" onclick="showSettingsTab('backup')" data-settings-tab="backup" class="settings-tab settings-main-tab">Backup</button>
@@ -1121,7 +1138,7 @@
                     <button type="button" role="tab" aria-selected="false" onclick="showSettingsTab('display')" data-settings-tab="display" class="settings-tab settings-main-tab">Exibição</button>
                 </div>
                 <div id="settings-panel-stage" class="settings-panel-stage">
-                <section id="settings-tab-backup" class="settings-panel space-y-4">
+                <section id="settings-tab-backup" class="settings-panel settings-backup-panel">
                 <div id="device-unlock-settings" class="hidden rounded-2xl border border-indigo-200/70 bg-indigo-50/70 p-4 dark:border-indigo-500/20 dark:bg-indigo-500/5">
                     <div class="flex items-start gap-3">
                         <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300"><i class="ph-bold ph-fingerprint text-lg"></i></div>
@@ -1135,19 +1152,20 @@
                         <button id="device-unlock-disable" type="button" onclick="window.disableFinflowDeviceUnlock?.()" class="hidden rounded-xl border border-slate-300 px-3 py-2.5 text-xs font-semibold text-slate-600 hover:bg-white dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">Desativar</button>
                     </div>
                 </div>
+                <div class="backup-transfer-grid">
                 <!-- Exportar Dados -->
-                <div class="p-4 sm:p-5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-3">
+                <div class="min-w-0 rounded-2xl border border-slate-200/70 bg-slate-50/90 p-3 dark:border-slate-700/70 dark:bg-slate-800/60">
                     <div class="flex items-start gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
-                            <i class="ph-bold ph-export text-lg"></i>
+                        <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+                            <i class="ph-bold ph-export text-sm"></i>
                         </div>
-                        <div>
-                            <h4 class="text-sm font-bold text-slate-900 dark:text-white">Exportar Dados</h4>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Salve um arquivo de backup completo com bancos, cartões, reservas e lançamentos.</p>
+                        <div class="min-w-0">
+                            <h4 class="text-[12px] font-bold text-slate-900 dark:text-white">Exportar Dados</h4>
+                            <p class="mt-0.5 text-[10px] leading-snug text-slate-500 dark:text-slate-400">Inclui contas, cartões, reservas, lançamentos, categorias, orçamento, preferências de exibição e histórico.</p>
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 gap-2 pt-1">
-                        <button type="button" onclick="exportFullBackup()" class="flex items-center justify-center gap-1.5 py-3 px-3 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm active:scale-[.99] transition-all">
+                    <div class="pt-2">
+                        <button type="button" onclick="exportFullBackup()" class="flex min-h-9 w-full items-center justify-center gap-1 px-2 py-2 text-[10px] font-semibold text-white shadow-sm transition-all active:scale-[.99] rounded-xl bg-emerald-600 hover:bg-emerald-700">
                             <i class="ph-bold ph-download-simple text-sm"></i>
                             <span>Backup (.JSON)</span>
                         </button>
@@ -1155,29 +1173,41 @@
                 </div>
 
                 <!-- Importar Dados -->
-                <div class="p-4 sm:p-5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-3">
+                <div class="min-w-0 rounded-2xl border border-slate-200/70 bg-slate-50/90 p-3 dark:border-slate-700/70 dark:bg-slate-800/60">
                     <div class="flex items-start gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 mt-0.5">
-                            <i class="ph-bold ph-import text-lg"></i>
+                        <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400">
+                            <i class="ph-bold ph-upload-simple text-sm"></i>
                         </div>
-                        <div>
-                            <h4 class="text-sm font-bold text-slate-900 dark:text-white">Importar Dados</h4>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Restaure um backup completo ou importe um JSON de atualização de saldos, sem substituir seus lançamentos.</p>
+                        <div class="min-w-0">
+                            <h4 class="text-[12px] font-bold text-slate-900 dark:text-white">Importar Dados</h4>
+                            <p class="mt-0.5 text-[10px] leading-snug text-slate-500 dark:text-slate-400">Restaure um backup completo ou importe um JSON de atualização de saldos, sem substituir seus lançamentos.</p>
                         </div>
                     </div>
                     <input type="file" id="import-backup-input" accept=".json,application/json" onchange="handleImportBackup(event)" class="hidden">
-                    <button type="button" onclick="triggerImportBackup()" class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm active:scale-[.99] transition-all">
+                    <button type="button" onclick="triggerImportBackup()" class="mt-2 flex min-h-9 w-full items-center justify-center gap-1 rounded-xl bg-brand-600 px-2 py-2 text-[10px] font-semibold text-white shadow-sm transition-all hover:bg-brand-700 active:scale-[.99]">
                         <i class="ph-bold ph-upload-simple text-sm"></i>
-                        <span>Selecionar arquivo JSON</span>
+                        <span class="text-center">Selecionar arquivo JSON</span>
                     </button>
+                </div>
                 </div>
 
                 <!-- Resumo Local -->
-                <div class="px-3.5 py-3 rounded-xl border border-slate-200/70 dark:border-slate-700/70 bg-slate-100/70 dark:bg-slate-800/40 flex items-center justify-between gap-3 text-[11px] text-slate-500 dark:text-slate-400">
+                <div class="px-3 py-2.5 rounded-xl border border-slate-200/70 dark:border-slate-700/70 bg-slate-100/70 dark:bg-slate-800/40 flex items-center justify-between gap-3 text-[11px] text-slate-500 dark:text-slate-400">
                     <span class="inline-flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Dados armazenados localmente</span>
                     <span id="settings-data-summary" class="text-right font-semibold text-slate-700 dark:text-slate-300 tabular-nums">0 contas • 0 lançamentos</span>
                 </div>
-                <button type="button" onclick="clearAppCache()" class="w-full rounded-xl border border-amber-300 px-4 py-2.5 text-xs font-semibold text-amber-700 hover:bg-amber-50 dark:text-amber-300">Limpar cache do app</button>
+                <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200/70 bg-slate-100/60 p-3 dark:border-slate-700/70 dark:bg-slate-800/40">
+                    <p class="min-w-0 flex-1 text-[10px] leading-snug text-slate-600 dark:text-slate-400">Em caso de erro ao carregar informações, experimente limpar o cache do app clicando no botão.</p>
+                    <button type="button" onclick="clearAppCache()" class="shrink-0 rounded-xl border border-amber-300 px-3 py-2 text-[10px] font-semibold text-amber-700 hover:bg-amber-50 dark:text-amber-300">Limpar cache do app</button>
+                </div>
+                <div class="mt-auto rounded-xl border border-rose-300/70 bg-rose-50/70 p-2.5 dark:border-rose-500/25 dark:bg-rose-500/5">
+                    <h4 class="text-xs font-bold text-rose-700 dark:text-rose-300">Apagar todos os dados</h4>
+                    <p class="mt-0.5 text-[10px] leading-tight text-slate-600 dark:text-slate-400">Remove os dados financeiros deste perfil do dispositivo e da nuvem. Esta ação não pode ser desfeita.</p>
+                    <button id="delete-all-hold-button" type="button" onpointerdown="startDeleteAllHold(event)" onpointerup="cancelDeleteAllHold(event)" onpointercancel="cancelDeleteAllHold(event)" onlostpointercapture="cancelDeleteAllHold(event)" onkeydown="startDeleteAllHold(event)" onkeyup="cancelDeleteAllHold(event)" onblur="cancelDeleteAllHold(event)" oncontextmenu="return false" class="relative mt-2 flex min-h-8 w-full touch-none select-none items-center justify-center overflow-hidden rounded-lg border border-rose-700 bg-rose-600 px-2.5 py-1.5 text-[10px] font-bold text-white shadow-sm transition-transform active:scale-[.99]">
+                        <span id="delete-all-hold-progress" aria-hidden="true" class="pointer-events-none absolute inset-0 origin-left scale-x-0 bg-rose-800/60"></span>
+                        <span class="relative z-10">Segure para iniciar a confirmação</span>
+                    </button>
+                </div>
                 </section>
                 <section id="settings-tab-conflicts" class="settings-panel hidden space-y-3">
                     <p class="text-[11px] text-slate-500 dark:text-slate-400">A comparação é entre este dispositivo e a nuvem. Alterações ainda não sincronizadas em outro aparelho só aparecem depois que ele se conectar e enviar os dados.</p>
@@ -1383,7 +1413,8 @@
         let transactions = JSON.parse(localStorage.getItem('finflow_tx_v6')) || [];
         const BANK_ORDER_KEY = 'finflow_bank_order_v1';
         let bankOrder = (() => { try { const value = JSON.parse(localStorage.getItem(BANK_ORDER_KEY) || '[]'); return Array.isArray(value) ? [...new Set(value.map(String))] : []; } catch { return []; } })();
-        let monthlyBudget = parseFloat(localStorage.getItem('finflow_budget_v6')) || 4500;
+        const savedMonthlyBudget = localStorage.getItem('finflow_budget_v6');
+        let monthlyBudget = savedMonthlyBudget === null ? 4500 : (Number.isFinite(parseFloat(savedMonthlyBudget)) ? parseFloat(savedMonthlyBudget) : 0);
         let includeVaultsInTotal = localStorage.getItem('finflow_include_vaults_v6') === 'true';
         const DISPLAY_PREFS_KEY = 'finflow_display_preferences_v1';
         const DISPLAY_FIELDS = ['balance', 'income', 'expense', 'reserves', 'credit'];
@@ -5014,6 +5045,119 @@
             document.getElementById(`history-chevron-${index}`)?.classList.toggle('rotate-90', expanded);
         }
         function undoHistoryChange(index) { const history=JSON.parse(localStorage.getItem('finflow_history_v1')||'[]'); const entry=history[index]; if(!entry?.before)return; const deletedIds=JSON.parse(localStorage.getItem('finflow_history_deleted_v1')||'[]'); if(entry.id) deletedIds.push(entry.id); localStorage.setItem('finflow_history_deleted_v1',JSON.stringify([...new Set(deletedIds)])); banks=entry.before.banks||[]; transactions=entry.before.transactions||[]; monthlyBudget=entry.before.monthlyBudget||0; includeVaultsInTotal=!!entry.before.includeVaultsInTotal; history.splice(index,1); localStorage.setItem('finflow_history_v1',JSON.stringify(history)); localStorage.setItem('finflow_last_snapshot_v1',JSON.stringify({banks,transactions,monthlyBudget,includeVaultsInTotal})); saveState(); renderApp(); renderSettingsHistory(); showToast('Alteração desfeita.'); }
+        const DELETE_ALL_HOLD_MS = 1800;
+        let deleteAllHoldActive = false;
+        let deleteAllHoldStartedAt = 0;
+        let deleteAllHoldFrame = 0;
+        let deleteAllConfirmationBusy = false;
+        function openDeleteAllConfirmation() {
+            const screen = document.getElementById('delete-all-confirm-screen');
+            screen.classList.remove('hidden');
+            screen.classList.add('flex');
+            document.getElementById('delete-all-confirm-input').value = '';
+            document.getElementById('delete-all-confirm-error').classList.add('hidden');
+            updateDeleteAllConfirmation();
+            requestAnimationFrame(() => document.getElementById('delete-all-confirm-input').focus());
+        }
+        function finishDeleteAllHold(openConfirmation) {
+            deleteAllHoldActive = false;
+            if (deleteAllHoldFrame) cancelAnimationFrame(deleteAllHoldFrame);
+            deleteAllHoldFrame = 0;
+            const progress = document.getElementById('delete-all-hold-progress');
+            if (progress) progress.style.transform = 'scaleX(0)';
+            if (openConfirmation) openDeleteAllConfirmation();
+        }
+        function startDeleteAllHold(event) {
+            if (event.type === 'pointerdown' && event.button !== 0) return;
+            if (event.type === 'keydown' && !['Enter', ' '].includes(event.key)) return;
+            if (event.type === 'keydown' && event.repeat) return;
+            if (deleteAllHoldActive) return;
+            event.preventDefault();
+            deleteAllHoldActive = true;
+            deleteAllHoldStartedAt = performance.now();
+            if (event.type === 'pointerdown') {
+                try { event.currentTarget.setPointerCapture(event.pointerId); } catch {}
+            }
+            const updateProgress = () => {
+                if (!deleteAllHoldActive) return;
+                const progress = Math.min((performance.now() - deleteAllHoldStartedAt) / DELETE_ALL_HOLD_MS, 1);
+                document.getElementById('delete-all-hold-progress').style.transform = `scaleX(${progress})`;
+                if (progress >= 1) finishDeleteAllHold(true);
+                else deleteAllHoldFrame = requestAnimationFrame(updateProgress);
+            };
+            deleteAllHoldFrame = requestAnimationFrame(updateProgress);
+        }
+        function cancelDeleteAllHold(event) {
+            if (!deleteAllHoldActive) return;
+            const completed = performance.now() - deleteAllHoldStartedAt >= DELETE_ALL_HOLD_MS;
+            finishDeleteAllHold(completed);
+        }
+        function updateDeleteAllConfirmation() {
+            const valid = document.getElementById('delete-all-confirm-input').value === 'Confirmar';
+            document.getElementById('delete-all-final-button').disabled = !valid || deleteAllConfirmationBusy;
+            const error = document.getElementById('delete-all-confirm-error');
+            if (valid || !error.textContent) error.classList.add('hidden');
+        }
+        function cancelDeleteAllConfirmation() {
+            const screen = document.getElementById('delete-all-confirm-screen');
+            screen.classList.add('hidden');
+            screen.classList.remove('flex');
+            document.getElementById('delete-all-confirm-input').value = '';
+            document.getElementById('delete-all-confirm-error').classList.add('hidden');
+            updateDeleteAllConfirmation();
+        }
+        async function confirmDeleteAllData() {
+            if (deleteAllConfirmationBusy || document.getElementById('delete-all-confirm-input').value !== 'Confirmar') return;
+            deleteAllConfirmationBusy = true;
+            const finalButton = document.getElementById('delete-all-final-button');
+            document.getElementById('delete-all-cancel-button').disabled = true;
+            finalButton.disabled = true;
+            finalButton.textContent = 'Apagando…';
+            const error = document.getElementById('delete-all-confirm-error');
+            error.classList.add('hidden');
+            window.markFinflowAccountResetPending?.();
+            banks = [];
+            transactions = [];
+            monthlyBudget = 0;
+            includeVaultsInTotal = false;
+            window.setFinflowCategories?.(null);
+            window.applyFinflowBankOrder?.([], { persist: false, render: false });
+            localStorage.setItem('finflow_banks_v6', '[]');
+            localStorage.setItem('finflow_tx_v6', '[]');
+            localStorage.setItem('finflow_budget_v6', '0');
+            localStorage.setItem('finflow_include_vaults_v6', 'false');
+            localStorage.setItem('finflow_history_v1', '[]');
+            localStorage.setItem('finflow_history_deleted_v1', '[]');
+            const emptySnapshot = { banks: [], transactions: [], monthlyBudget: 0, includeVaultsInTotal: false };
+            localStorage.setItem('finflow_last_snapshot_v1', JSON.stringify(emptySnapshot));
+            window.renderApp();
+            renderCategoryManager();
+            renderSettingsHistory();
+            const summary = document.getElementById('settings-data-summary');
+            if (summary) summary.textContent = '0 contas • 0 lançamentos';
+            let synced = false;
+            try {
+                const results = await Promise.all([
+                    window.persistFinflowState?.({ ...emptySnapshot, categories: window.getFinflowCategories?.() || null }),
+                    window.persistFinflowBankOrder?.([]),
+                    window.clearFinflowAccountHistory?.()
+                ]);
+                synced = results[0] === true && results[1] === true && results[2] === true;
+            } catch (syncError) {
+                console.error('Falha ao sincronizar a limpeza da conta.', syncError);
+            }
+            const screen = document.getElementById('delete-all-confirm-screen');
+            screen.classList.add('hidden');
+            screen.classList.remove('flex');
+            closeSettingsModal();
+            showToast(synced
+                ? 'Todos os dados financeiros foram apagados deste perfil.'
+                : 'Dados apagados deste aparelho. A sincronização com a nuvem será concluída ao reconectar.', synced ? 'success' : 'error');
+            deleteAllConfirmationBusy = false;
+            document.getElementById('delete-all-cancel-button').disabled = false;
+            finalButton.textContent = 'Apagar todos os dados';
+            updateDeleteAllConfirmation();
+        }
         async function clearAppCache() { try { if('caches' in window) await Promise.all((await caches.keys()).filter(key=>key.startsWith('finflow-')).map(key=>caches.delete(key))); showToast('Cache do app limpo. Recarregando…'); setTimeout(()=>location.reload(),700); } catch(error) { showToast('Não foi possível limpar o cache.','error'); } }
         function addCategory() {
             const type = document.getElementById('category-type').value, input = document.getElementById('category-name'), name = input.value.trim();
@@ -5079,14 +5223,18 @@
         function exportFullBackup() {
             const backupPayload = {
                 app: 'FinFlow',
-                version: 6,
+                version: 7,
                 exportedAt: new Date().toISOString(),
                 data: {
                     banks,
                     transactions,
                     categories: CATEGORIES,
                     monthlyBudget,
-                    includeVaultsInTotal
+                    includeVaultsInTotal,
+                    bankOrder: window.getFinflowBankOrder?.() || [],
+                    displayPreferences: window.getFinflowDisplayPreferences?.() || [],
+                    history: (() => { try { return JSON.parse(localStorage.getItem('finflow_history_v1') || '[]'); } catch { return []; } })(),
+                    historyDeletedIds: (() => { try { return JSON.parse(localStorage.getItem('finflow_history_deleted_v1') || '[]'); } catch { return []; } })()
                 }
             };
 
@@ -5334,7 +5482,7 @@
 
                     banks = payload.banks;
                     transactions = payload.transactions;
-                    if (typeof payload.monthlyBudget === 'number' && payload.monthlyBudget > 0) {
+                    if (typeof payload.monthlyBudget === 'number' && Number.isFinite(payload.monthlyBudget) && payload.monthlyBudget >= 0) {
                         monthlyBudget = payload.monthlyBudget;
                     }
                     if (typeof payload.includeVaultsInTotal === 'boolean') {
@@ -5346,6 +5494,13 @@
                     }
 
                     saveState();
+                    if (Array.isArray(payload.bankOrder)) window.applyFinflowBankOrder?.(payload.bankOrder, { persist: true, render: false });
+                    if (Array.isArray(payload.displayPreferences)) window.applyFinflowDisplayPreferences?.(payload.displayPreferences, { persist: true, render: false });
+                    if (Array.isArray(payload.history)) {
+                        const deletedIds = Array.isArray(payload.historyDeletedIds) ? payload.historyDeletedIds.filter(id => typeof id === 'string') : [];
+                        localStorage.setItem('finflow_history_deleted_v1', JSON.stringify(deletedIds));
+                        window.persistFinflowHistory?.(payload.history);
+                    }
                     renderApp();
                     closeSettingsModal();
                     showToast(`Dados importados: ${banks.length} contas e ${transactions.length} lançamentos!`);

@@ -12,9 +12,11 @@ let cloudSnapshot = null;
 let unsubscribeCloud = null;
 let unsubscribeHistory = null;
 let historyWriteTimer;
+let historyResetInProgress = false;
 let skipDeviceUnlockUidOnce = null;
 let deviceUnlockAttemptActive = false;
 const pendingCloudStateKey = uid => `finflow_pending_cloud_state_v1_${uid}`;
+const pendingHistoryResetKey = uid => `finflow_pending_history_reset_v1_${uid}`;
 function readPendingCloudState(uid) {
   try {
     const pending = JSON.parse(localStorage.getItem(pendingCloudStateKey(uid)) || 'null');
@@ -437,6 +439,7 @@ async function loadUserData(user) {
       if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid) return;
     }
     cloudReady = true;
+    if (localStorage.getItem(pendingHistoryResetKey(user.uid)) === 'true') await window.clearFinflowAccountHistory?.();
     window.renderApp();
     if (displayPreferencesNeedMigration) await window.persistFinflowDisplayPreferences?.(window.getFinflowDisplayPreferences?.() || []);
     loading.classList.add('hidden'); loading.classList.remove('flex');
@@ -522,7 +525,9 @@ function scheduleFinflowHistorySync() {
 function subscribeToFinflowHistory(user, generation) {
   unsubscribeHistory?.();
   unsubscribeHistory = onSnapshot(collection(db, 'users', user.uid, 'history'), { includeMetadataChanges: true }, snapshot => {
-    if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid || !cloudReady || snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
+    let resetPending = false;
+    try { resetPending = localStorage.getItem(pendingHistoryResetKey(user.uid)) === 'true'; } catch {}
+    if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid || !cloudReady || historyResetInProgress || resetPending || snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
     const remoteEntries = [];
     const deletedIds = new Set(readDeletedHistoryIds());
     snapshot.docs.forEach(item => {
@@ -551,6 +556,45 @@ function subscribeToFinflowHistory(user, generation) {
     console.error('Falha ao acompanhar o histórico na nuvem.', error);
   });
 }
+
+window.markFinflowAccountResetPending = () => {
+  const uid = auth.currentUser?.uid;
+  if (!uid) return;
+  markPendingCloudState(uid);
+  markPendingBankOrder(uid);
+  try { localStorage.setItem(pendingHistoryResetKey(uid), 'true'); } catch {}
+};
+
+window.clearFinflowAccountHistory = async () => {
+  const uid = auth.currentUser?.uid;
+  if (!uid) return false;
+  clearTimeout(historyWriteTimer);
+  historyResetInProgress = true;
+  writeLocalFinflowHistory([], []);
+  try { localStorage.setItem(pendingHistoryResetKey(uid), 'true'); } catch {}
+  if (!firebaseConfigured || !cloudReady || activeUid !== uid) {
+    historyResetInProgress = false;
+    return null;
+  }
+  pendingCloudWrites++;
+  try {
+    const snapshots = await getDocs(collection(db, 'users', uid, 'history'));
+    for (let start = 0; start < snapshots.docs.length; start += 450) {
+      const batch = writeBatch(db);
+      snapshots.docs.slice(start, start + 450).forEach(item => batch.delete(item.ref));
+      await batch.commit();
+    }
+    localStorage.removeItem(pendingHistoryResetKey(uid));
+    writeLocalFinflowHistory([], []);
+    return true;
+  } catch (error) {
+    console.error('Falha ao apagar o histórico da nuvem.', error);
+    return false;
+  } finally {
+    historyResetInProgress = false;
+    pendingCloudWrites = Math.max(0, pendingCloudWrites - 1);
+  }
+};
 
 window.persistFinflowHistory = entries => {
   const normalized = normalizeHistoryEntries(entries);
@@ -729,10 +773,14 @@ window.retryFirebaseSync = () => {
 
 window.addEventListener('online', () => {
   const user = auth?.currentUser;
-  if (!user || (!readPendingCloudState(user.uid) && !readPendingBankOrder(user.uid))) return;
+  let pendingHistoryReset = false;
+  try { pendingHistoryReset = localStorage.getItem(pendingHistoryResetKey(user?.uid)) === 'true'; } catch {}
+  if (!user || (!readPendingCloudState(user.uid) && !readPendingBankOrder(user.uid) && !pendingHistoryReset)) return;
   // Aguarda gravações já enfileiradas terminarem antes de reconciliar a cópia local.
   cloudWriteQueue.catch(() => {}).then(() => {
-    if (auth?.currentUser?.uid === user.uid && (readPendingCloudState(user.uid) || readPendingBankOrder(user.uid))) loadUserData(user);
+    let historyPending = false;
+    try { historyPending = localStorage.getItem(pendingHistoryResetKey(user.uid)) === 'true'; } catch {}
+    if (auth?.currentUser?.uid === user.uid && (readPendingCloudState(user.uid) || readPendingBankOrder(user.uid) || historyPending)) loadUserData(user);
   });
 });
 
