@@ -102,7 +102,12 @@
         .display-subtab { position: relative; z-index: 1; display: flex; min-width: 0; min-height: 2.6rem; align-items: center; justify-content: center; border-radius: 9999px; padding: .4rem .3rem; color: #aab7cb; font-size: .64rem; font-weight: 650; line-height: 1.15; text-align: center; transition: color 180ms ease; }
         .display-subtab[aria-selected="true"] { color: #eef2ff; }
         .display-subtab:focus-visible { outline: 2px solid #a5b4fc; outline-offset: -4px; }
-        .settings-main-navigation { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: .15rem; padding: .25rem; border: 1px solid #29334a; border-radius: 9999px; background: #101827; }
+        .settings-main-navigation { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .15rem; padding: .25rem; border: 1px solid #29334a; border-radius: 9999px; background: #101827; }
+        .backup-subtab-navigation { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .2rem; padding: .25rem; border: 1px solid #29334a; border-radius: 9999px; background: #101827; }
+        .backup-subtab-indicator { position: absolute; z-index: 0; top: .25rem; bottom: .25rem; left: 0; border: 1px solid rgba(129,140,248,.38); border-radius: 9999px; background: rgba(79,70,229,.28); box-shadow: 0 2px 10px rgba(49,46,129,.2); transition: transform 340ms cubic-bezier(.22,1,.36,1), width 340ms cubic-bezier(.22,1,.36,1); pointer-events: none; }
+        .backup-subtab { position: relative; z-index: 1; display: flex; min-width: 0; min-height: 2.4rem; align-items: center; justify-content: center; border-radius: 9999px; padding: .4rem .5rem; color: #aab7cb; font-size: .68rem; font-weight: 650; transition: color 180ms ease; }
+        .backup-subtab[aria-selected="true"] { color: #eef2ff; }
+        .backup-subtab:focus-visible { outline: 2px solid #a5b4fc; outline-offset: -4px; }
         .settings-dialog { height: min(92vh, 52rem); transform-origin: center; }
         .backup-transfer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; align-items: stretch; }
         @media (max-width: 420px) { .backup-transfer-grid { grid-template-columns: minmax(0, 1fr); } }
@@ -1157,13 +1162,18 @@
                 <div class="settings-main-navigation" role="tablist" aria-label="Configurações">
                     <span id="settings-main-indicator" class="settings-main-indicator" aria-hidden="true"></span>
                     <button type="button" role="tab" aria-selected="true" onclick="showSettingsTab('backup')" data-settings-tab="backup" class="settings-tab settings-main-tab">Backup</button>
-                    <button type="button" role="tab" aria-selected="false" onclick="showSettingsTab('conflicts')" data-settings-tab="conflicts" class="settings-tab settings-main-tab">Conflitos</button>
                     <button type="button" role="tab" aria-selected="false" onclick="showSettingsTab('history')" data-settings-tab="history" class="settings-tab settings-main-tab">Histórico</button>
                     <button type="button" role="tab" aria-selected="false" onclick="showSettingsTab('user')" data-settings-tab="user" class="settings-tab settings-main-tab">Usuário</button>
                     <button type="button" role="tab" aria-selected="false" onclick="showSettingsTab('display')" data-settings-tab="display" class="settings-tab settings-main-tab">Exibição</button>
                 </div>
                 <div id="settings-panel-stage" class="settings-panel-stage">
                 <section id="settings-tab-backup" class="settings-panel settings-backup-panel">
+                <div class="backup-subtab-navigation" role="tablist" aria-label="Backup e conflitos">
+                    <span id="backup-subtab-indicator" class="backup-subtab-indicator" aria-hidden="true"></span>
+                    <button type="button" role="tab" aria-selected="true" onclick="showBackupSubtab('backup')" data-backup-subtab="backup" class="backup-subtab">Backup</button>
+                    <button type="button" role="tab" aria-selected="false" onclick="showBackupSubtab('conflicts')" data-backup-subtab="conflicts" class="backup-subtab">Conflitos</button>
+                </div>
+                <div id="backup-subtab-backup" class="backup-subtab-panel flex min-h-full flex-col gap-3">
                 <div id="device-unlock-settings" class="hidden rounded-2xl border border-indigo-200/70 bg-indigo-50/70 p-4 dark:border-indigo-500/20 dark:bg-indigo-500/5">
                     <div class="flex items-start gap-3">
                         <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300"><i class="ph-bold ph-fingerprint text-lg"></i></div>
@@ -1233,8 +1243,8 @@
                         <span class="relative z-10">Segure para iniciar a confirmação</span>
                     </button>
                 </div>
-                </section>
-                <section id="settings-tab-conflicts" class="settings-panel hidden space-y-3">
+                </div>
+                <section id="backup-subtab-conflicts" class="backup-subtab-panel hidden space-y-3">
                     <p class="text-[11px] text-slate-500 dark:text-slate-400">A comparação é entre este dispositivo e a nuvem. Alterações ainda não sincronizadas em outro aparelho só aparecem depois que ele se conectar e enviar os dados.</p>
                     <button id="conflict-cloud-search" type="button" onclick="window.searchFinflowCloudLatest?.()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-brand-300 dark:border-brand-700 text-brand-700 dark:text-brand-300 text-xs font-semibold hover:bg-brand-50 dark:hover:bg-brand-900/20 transition-colors">
                         <i class="ph-bold ph-cloud-arrow-down text-sm"></i>
@@ -1248,6 +1258,7 @@
                         <button onclick="resolveDataConflict('cloud')" class="py-2.5 rounded-xl bg-slate-700 text-white text-xs font-semibold">Usar dados da nuvem</button>
                         <button onclick="applySelectedConflicts()" class="col-span-2 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Aplicar seleção por grupo</button>
                     </div>
+                </section>
                 </section>
                 <section id="settings-tab-history" class="settings-panel hidden space-y-3"><p class="text-xs text-slate-500 dark:text-slate-400">Movimentações recentes. Desfazer restaura os dados anteriores à alteração.</p><div id="settings-history-list" class="max-h-80 overflow-y-auto space-y-2"></div></section>
                 <section id="settings-tab-user" class="settings-panel hidden space-y-3">
@@ -4949,7 +4960,28 @@
         }
 
         let activeSettingsTab = 'backup';
+        let activeBackupSubtab = 'backup';
         let settingsTabTransitionTimer = null;
+        function showBackupSubtab(tab) {
+            const buttons = [...document.querySelectorAll('.backup-subtab')];
+            if (!buttons.some(button => button.dataset.backupSubtab === tab)) return;
+            document.querySelectorAll('.backup-subtab-panel').forEach(panel => panel.classList.toggle('hidden', panel.id !== `backup-subtab-${tab}`));
+            buttons.forEach(button => button.setAttribute('aria-selected', String(button.dataset.backupSubtab === tab)));
+            const activeButton = document.querySelector(`.backup-subtab[data-backup-subtab="${tab}"]`);
+            const indicator = document.getElementById('backup-subtab-indicator');
+            if (activeButton && indicator) {
+                const navBounds = activeButton.parentElement.getBoundingClientRect();
+                const buttonBounds = activeButton.getBoundingClientRect();
+                indicator.style.width = `${buttonBounds.width}px`;
+                indicator.style.transform = `translateX(${buttonBounds.left - navBounds.left}px)`;
+            }
+            activeBackupSubtab = tab;
+            if (tab === 'conflicts') {
+                if (window.searchFinflowCloudLatest) window.searchFinflowCloudLatest();
+                else if (window.refreshFinflowConflicts) window.refreshFinflowConflicts();
+            }
+        }
+        window.showBackupSubtab = showBackupSubtab;
         function showSettingsTab(tab) {
             const tabs = [...document.querySelectorAll('.settings-tab')];
             const panels = [...document.querySelectorAll('.settings-panel')];
@@ -4985,10 +5017,7 @@
                 indicator.style.border = '1px solid rgba(129,140,248,.38)';
                 indicator.style.transform = `translateX(${activeButton.offsetLeft}px)`;
             }
-            if (tab === 'conflicts') {
-                if (window.searchFinflowCloudLatest) window.searchFinflowCloudLatest();
-                else if (window.refreshFinflowConflicts) window.refreshFinflowConflicts();
-            }
+            if (tab === 'backup') showBackupSubtab(activeBackupSubtab);
             if (tab === 'history') renderSettingsHistory();
             if (tab === 'display') { syncDisplaySettingsControls(); showDisplaySubtab('privacy'); }
         }
