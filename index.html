@@ -98,13 +98,13 @@
         .home-tab-button[aria-selected="true"], .home-tab-button[aria-selected="true"] .home-tab-label { color: #eef2ff; }
         .home-tab-button:focus-visible { outline: 2px solid #a5b4fc; outline-offset: -4px; }
         .display-subtab-navigation { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .2rem; padding: .25rem; border: 1px solid #29334a; border-radius: 9999px; background: #101827; }
-        .display-subtab-indicator { position: absolute; z-index: 0; top: .25rem; bottom: .25rem; left: 0; border: 1px solid rgba(129,140,248,.38); border-radius: 9999px; background: rgba(79,70,229,.28); box-shadow: 0 2px 10px rgba(49,46,129,.2); transition: transform 340ms cubic-bezier(.22,1,.36,1), width 340ms cubic-bezier(.22,1,.36,1); pointer-events: none; }
+        .display-subtab-indicator { position: absolute; z-index: 0; top: .25rem; bottom: .25rem; left: 0; border: 1px solid rgba(129,140,248,.38); border-radius: 9999px; background: rgba(79,70,229,.28); box-shadow: 0 2px 10px rgba(49,46,129,.2); opacity: 0; transition: transform 340ms cubic-bezier(.22,1,.36,1), width 340ms cubic-bezier(.22,1,.36,1), opacity 160ms ease; pointer-events: none; }
         .display-subtab { position: relative; z-index: 1; display: flex; min-width: 0; min-height: 2.6rem; align-items: center; justify-content: center; border-radius: 9999px; padding: .4rem .3rem; color: #aab7cb; font-size: .64rem; font-weight: 650; line-height: 1.15; text-align: center; transition: color 180ms ease; }
         .display-subtab[aria-selected="true"] { color: #eef2ff; }
         .display-subtab:focus-visible { outline: 2px solid #a5b4fc; outline-offset: -4px; }
         .settings-main-navigation { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .15rem; padding: .25rem; border: 1px solid #29334a; border-radius: 9999px; background: #101827; }
         .backup-subtab-navigation { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .2rem; padding: .25rem; border: 1px solid #29334a; border-radius: 9999px; background: #101827; }
-        .backup-subtab-indicator { position: absolute; z-index: 0; top: .25rem; bottom: .25rem; left: 0; border: 1px solid rgba(129,140,248,.38); border-radius: 9999px; background: rgba(79,70,229,.28); box-shadow: 0 2px 10px rgba(49,46,129,.2); transition: transform 340ms cubic-bezier(.22,1,.36,1), width 340ms cubic-bezier(.22,1,.36,1); pointer-events: none; }
+        .backup-subtab-indicator { position: absolute; z-index: 0; top: .25rem; bottom: .25rem; left: 0; border: 1px solid rgba(129,140,248,.38); border-radius: 9999px; background: rgba(79,70,229,.28); box-shadow: 0 2px 10px rgba(49,46,129,.2); opacity: 0; transition: transform 340ms cubic-bezier(.22,1,.36,1), width 340ms cubic-bezier(.22,1,.36,1), opacity 160ms ease; pointer-events: none; }
         .backup-subtab { position: relative; z-index: 1; display: flex; min-width: 0; min-height: 2.4rem; align-items: center; justify-content: center; border-radius: 9999px; padding: .4rem .5rem; color: #aab7cb; font-size: .68rem; font-weight: 650; transition: color 180ms ease; }
         .backup-subtab[aria-selected="true"] { color: #eef2ff; }
         .backup-subtab:focus-visible { outline: 2px solid #a5b4fc; outline-offset: -4px; }
@@ -117,7 +117,7 @@
         .account-preference-switch[aria-checked="true"] .account-preference-knob { transform: translateX(1rem); }
         .settings-dialog.settings-dialog-enter { animation: settings-dialog-expand 360ms cubic-bezier(.22,1,.36,1) both; }
         @keyframes settings-dialog-expand { from { opacity: 0; transform: scale(.08); } to { opacity: 1; transform: scale(1); } }
-        .settings-main-indicator { position: absolute; z-index: 0; top: .25rem; bottom: .25rem; left: 0; width: 0; border: 0; border-radius: 9999px; background: rgba(79,70,229,.28); box-shadow: 0 2px 10px rgba(49,46,129,.2); transition: transform 340ms cubic-bezier(.22,1,.36,1), width 340ms cubic-bezier(.22,1,.36,1); pointer-events: none; }
+        .settings-main-indicator { position: absolute; z-index: 0; top: .25rem; bottom: .25rem; left: 0; width: 0; border: 0; border-radius: 9999px; background: rgba(79,70,229,.28); box-shadow: 0 2px 10px rgba(49,46,129,.2); opacity: 0; transition: transform 340ms cubic-bezier(.22,1,.36,1), width 340ms cubic-bezier(.22,1,.36,1), opacity 160ms ease; pointer-events: none; }
         .settings-main-tab { position: relative; z-index: 1; display: flex; min-width: 0; min-height: 2.55rem; align-items: center; justify-content: center; border-radius: 9999px; padding: .4rem .15rem; color: #aab7cb; font-size: .64rem; font-weight: 650; line-height: 1.1; text-align: center; transition: color 180ms ease; }
         .settings-main-tab[aria-selected="true"] { color: #eef2ff; }
         .settings-main-tab:focus-visible { outline: 2px solid #a5b4fc; outline-offset: -4px; }
@@ -1245,18 +1245,18 @@
                 </div>
                 </div>
                 <section id="backup-subtab-conflicts" class="backup-subtab-panel hidden space-y-3">
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400">A comparação é entre este dispositivo e a nuvem. Alterações ainda não sincronizadas em outro aparelho só aparecem depois que ele se conectar e enviar os dados.</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Confira os dados deste dispositivo e da nuvem. Se houver diferenças, escolha quais manter.</p>
                     <button id="conflict-cloud-search" type="button" onclick="window.searchFinflowCloudLatest?.()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-brand-300 dark:border-brand-700 text-brand-700 dark:text-brand-300 text-xs font-semibold hover:bg-brand-50 dark:hover:bg-brand-900/20 transition-colors">
                         <i class="ph-bold ph-cloud-arrow-down text-sm"></i>
-                        <span>Buscar última sincronização na nuvem</span>
+                        <span>Verificar dados na nuvem</span>
                     </button>
                     <p id="conflict-cloud-search-result" class="hidden text-[11px] text-slate-500 dark:text-slate-400"></p>
                     <div id="conflict-status" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs text-slate-600 dark:text-slate-300">Verificando diferenças…</div>
                     <div id="conflict-list" class="space-y-2"></div>
                     <div id="conflict-actions" class="hidden grid grid-cols-2 gap-2">
-                        <button onclick="resolveDataConflict('local')" class="py-2.5 rounded-xl bg-brand-600 text-white text-xs font-semibold">Manter dados locais</button>
-                        <button onclick="resolveDataConflict('cloud')" class="py-2.5 rounded-xl bg-slate-700 text-white text-xs font-semibold">Usar dados da nuvem</button>
-                        <button onclick="applySelectedConflicts()" class="col-span-2 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Aplicar seleção por grupo</button>
+                        <button onclick="resolveDataConflict('local')" class="py-2.5 rounded-xl bg-brand-600 text-white text-xs font-semibold">Enviar dados deste dispositivo à nuvem</button>
+                        <button onclick="resolveDataConflict('cloud')" class="py-2.5 rounded-xl bg-slate-700 text-white text-xs font-semibold">Aplicar dados da nuvem neste dispositivo</button>
+                        <button onclick="applySelectedConflicts()" class="col-span-2 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Aplicar seleção</button>
                     </div>
                 </section>
                 </section>
@@ -5902,7 +5902,7 @@
         }
       }, 5000);
     </script>
-    <script type="module" src="firebase-auth.js?v=finflow-192"></script>
+    <script type="module" src="firebase-auth.js?v=finflow-195"></script>
     <script>
       let installPrompt; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt=e; document.getElementById('install-app').classList.remove('hidden'); });
       document.getElementById('install-app').addEventListener('click', async () => { if (!installPrompt) return; installPrompt.prompt(); await installPrompt.userChoice; installPrompt=null; document.getElementById('install-app').classList.add('hidden'); });

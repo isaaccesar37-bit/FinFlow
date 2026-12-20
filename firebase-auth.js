@@ -844,7 +844,7 @@ window.refreshFinflowConflicts = () => {
   const fields = [['Contas e cartões', 'banks'], ['Lançamentos', 'transactions'], ['Orçamento mensal', 'monthlyBudget'], ['Reservas no saldo total', 'includeVaultsInTotal'], ['Categorias', 'categories']];
   const diffs = fields.filter(([, key]) => JSON.stringify(c.localData?.[key] ?? null) !== JSON.stringify(c.remoteData?.[key] ?? null));
   status.textContent = diffs.length ? `Encontramos ${diffs.length} grupos de informações diferentes entre este dispositivo e a nuvem. Escolha qual conjunto manter.` : 'Nenhuma diferença encontrada.';
-  list.innerHTML = diffs.map(([label, key]) => `<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700"><div class="text-xs font-bold">${label}</div><div class="grid grid-cols-2 gap-2 mt-2 text-[10px]"><label class="text-slate-500"><input type="radio" name="conflict-${key}" value="local" checked> Local: ${describe(c.localData?.[key])}</label><label class="text-slate-500"><input type="radio" name="conflict-${key}" value="cloud"> Nuvem: ${describe(c.remoteData?.[key])}</label></div></div>`).join('');
+  list.innerHTML = diffs.map(([label, key]) => `<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700"><div class="text-xs font-bold">${label}</div><div class="grid grid-cols-2 gap-2 mt-2 text-[10px]"><label class="text-slate-500"><input type="radio" name="conflict-${key}" value="local" checked> Neste dispositivo: ${describe(c.localData?.[key])}</label><label class="text-slate-500"><input type="radio" name="conflict-${key}" value="cloud"> Na nuvem: ${describe(c.remoteData?.[key])}</label></div></div>`).join('');
   actions.classList.toggle('hidden', !diffs.length);
 };
 window.searchFinflowCloudLatest = async () => {
@@ -853,11 +853,11 @@ window.searchFinflowCloudLatest = async () => {
   const result = document.getElementById('conflict-cloud-search-result');
   const user = auth?.currentUser;
   if (!user || !firebaseConfigured) {
-    if (result) { result.textContent = 'Entre na sua conta para buscar a sincronização na nuvem.'; result.classList.remove('hidden'); }
+    if (result) { result.textContent = 'Entre na sua conta para verificar os dados na nuvem.'; result.classList.remove('hidden'); }
     return;
   }
 
-  const originalLabel = label?.textContent || 'Buscar última sincronização na nuvem';
+  const originalLabel = label?.textContent || 'Verificar dados na nuvem';
   if (button) button.disabled = true;
   if (label) label.textContent = 'Buscando na nuvem…';
   if (result) { result.textContent = ''; result.classList.add('hidden'); }
@@ -914,7 +914,12 @@ window.resolveFinflowConflict = source => {
   applyData(data); window._finflowConflict = null;
   if (cloudReady && activeUid) window.persistFinflowState(data);
   window.refreshFinflowConflicts?.();
-  window.showToast(source === 'local' ? 'Dados locais enviados à nuvem.' : 'Dados da nuvem aplicados neste dispositivo.');
+  const message = source === 'local'
+    ? 'Dados deste dispositivo enviados à nuvem.'
+    : source === 'cloud'
+      ? 'Dados da nuvem aplicados neste dispositivo.'
+      : 'Seleção aplicada e sincronizada.';
+  window.showToast(message);
 };
 
 window.retryFirebaseSync = () => {
