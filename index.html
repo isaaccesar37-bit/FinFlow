@@ -2348,7 +2348,7 @@
                 });
                 const logos = [...marks.values()].slice(0, 4).map(bank => bankLogoMarkup(bank, 'h-8 w-8 rounded-full border-2 border-white dark:border-slate-900 shadow-sm')).join('');
                 const plural = card.kind === 'income' ? 'receita' : card.kind === 'transfer' ? 'transferência' : 'despesa';
-                const indicators = cardData.map((_, index) => `<button type="button" onclick="goToPendingCard(${index})" aria-label="Mostrar card ${index + 1}" class="h-1.5 w-4 rounded-full transition-colors bg-slate-300 dark:bg-slate-700"></button>`).join('');
+                const indicators = cardData.length > 1 ? cardData.map((_, index) => `<button type="button" onclick="goToPendingCard(${index})" aria-label="Mostrar card ${index + 1}" class="h-1.5 w-4 rounded-full transition-colors bg-slate-300 dark:bg-slate-700"></button>`).join('') : '';
                 return `<article class="pending-slide min-w-full snap-center rounded-2xl border border-slate-200/80 dark:border-slate-700/70 bg-white dark:bg-slate-900 px-4 py-4 text-center" style="--pending-accent:${card.accent}">
                     <div class="pending-slide-content">
                     <div class="mb-2 flex h-9 items-center justify-center ${logos ? '-space-x-1.5' : ''}">${logos || `<span class="flex h-9 w-9 items-center justify-center rounded-full" style="background:color-mix(in srgb, var(--pending-accent) 12%, transparent);color:var(--pending-accent)"><i class="ph-bold ${card.icon} text-lg"></i></span>`}</div>
@@ -2356,7 +2356,7 @@
                     <p class="mt-1 text-lg font-bold tabular-nums" style="color:var(--pending-accent)">${formatCurrency(card.total)}</p>
                     <button type="button" onclick="openPendingModal()" class="mt-3 rounded-full px-5 py-2 text-sm font-semibold" style="background:rgba(148,163,184,.12);color:var(--pending-accent)">Verificar</button>
                     </div>
-                    <div class="pending-slide-indicators mt-4 flex justify-center gap-1.5">${indicators}</div>
+                    ${indicators ? `<div class="pending-slide-indicators mt-4 flex justify-center gap-1.5">${indicators}</div>` : ''}
                 </article>`;
             }).join('');
             const carousel = document.getElementById('pending-carousel');
