@@ -43,9 +43,15 @@
         }
     </script>
     <style>
-        @media (min-width: 640px) and (max-width: 1023px) {
+        @media (min-width: 640px) and (max-width: 767px) {
             header .app-header-inner { flex-direction: column; align-items: stretch; gap: .5rem; padding-top: .65rem; padding-bottom: .65rem; }
             .app-header-inner .header-controls { width: 100%; justify-content: flex-end; }
+            .app-header-inner .header-controls > button { flex-shrink: 0; }
+        }
+        @media (min-width: 768px) and (max-width: 1023px) {
+            header .app-header-inner { flex-direction: row; align-items: center; gap: .75rem; padding: .65rem 1rem; }
+            .app-header-inner > :first-child { flex-shrink: 0; }
+            .app-header-inner .header-controls { width: auto; margin-left: auto; gap: .5rem; }
             .app-header-inner .header-controls > button { flex-shrink: 0; }
         }
         .category-palette { display: flex; flex-wrap: wrap; gap: .55rem; padding: .35rem 0; }
@@ -1387,10 +1393,20 @@
         }
 
         let calculatorExpression = '';
+        let calculatorResult = '0';
+        try {
+            const savedCalculator = JSON.parse(sessionStorage.getItem('finflow_calculator_v1') || '{}');
+            calculatorExpression = typeof savedCalculator.expression === 'string' ? savedCalculator.expression : '';
+            calculatorResult = typeof savedCalculator.result === 'string' ? savedCalculator.result : '0';
+        } catch {}
+        function saveCalculator() {
+            try {
+                sessionStorage.setItem('finflow_calculator_v1', JSON.stringify({ expression: calculatorExpression, result: calculatorResult }));
+            } catch {}
+        }
         function openCalculatorModal() {
-            calculatorExpression = '';
-            document.getElementById('calculator-expression').textContent = '0';
-            document.getElementById('calculator-result').textContent = '0';
+            document.getElementById('calculator-expression').textContent = formatCalculatorExpression(calculatorExpression) || '0';
+            document.getElementById('calculator-result').textContent = calculatorResult;
             const modal = document.getElementById('calculator-modal');
             modal.classList.remove('hidden'); modal.classList.add('flex');
         }
@@ -1409,15 +1425,19 @@
         function appendCalculator(value) {
             calculatorExpression += value;
             document.getElementById('calculator-expression').textContent = formatCalculatorExpression(calculatorExpression) || '0';
+            saveCalculator();
         }
         function clearCalculator() {
             calculatorExpression = '';
+            calculatorResult = '0';
             document.getElementById('calculator-expression').textContent = '0';
             document.getElementById('calculator-result').textContent = '0';
+            saveCalculator();
         }
         function backspaceCalculator() {
             calculatorExpression = calculatorExpression.slice(0, -1);
             document.getElementById('calculator-expression').textContent = formatCalculatorExpression(calculatorExpression) || '0';
+            saveCalculator();
         }
         function evaluateCalculator() {
             const source = calculatorExpression.replace(/,/g, '.').replace(/\s/g, '');
@@ -1435,8 +1455,10 @@
             try {
                 const result = expression();
                 if (pos !== tokens.length || !Number.isFinite(result)) throw Error();
-                document.getElementById('calculator-result').textContent = result.toLocaleString('pt-BR', { maximumFractionDigits: 8 });
-            } catch { document.getElementById('calculator-result').textContent = 'Expressão inválida'; }
+                calculatorResult = result.toLocaleString('pt-BR', { maximumFractionDigits: 8 });
+            } catch { calculatorResult = 'Expressão inválida'; }
+            document.getElementById('calculator-result').textContent = calculatorResult;
+            saveCalculator();
         }
 
         function setMonthCurrency(id, value, animate = isMonthTransition) {
