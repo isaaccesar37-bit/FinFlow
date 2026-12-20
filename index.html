@@ -64,7 +64,9 @@
         @media (min-width: 768px) { #banks-grid { grid-auto-rows: 4px; grid-auto-flow: dense; row-gap: 8px; } }
         @media (max-width: 420px) {
             #banks-grid .bank-card-actions { flex-direction: column; align-items: flex-end; gap: .25rem; }
-            #banks-grid .bank-card-name { max-width: 7.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            #banks-grid .bank-card-identity { gap: .5rem; }
+            #banks-grid .bank-card-logo { width: 2rem; height: 2rem; }
+            #banks-grid .bank-card-action-button { padding: .25rem; }
         }
         @media (max-width: 639px) { #sign-out { display: none !important; } }
         @media (min-width: 640px) { #sign-out-mobile { display: none !important; } }
@@ -205,7 +207,7 @@
                     <i id="theme-icon" class="ph ph-moon text-lg"></i>
                 </button>
                 <!-- Add Transaction Button (Desktop/Tablet) -->
-                <button onclick="openModal()" class="hidden sm:flex items-center gap-2 bg-slate-900 hover:bg-slate-800 dark:bg-brand-600 dark:hover:bg-brand-500 text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-md transition-all active:scale-95 shrink-0">
+                <button onclick="openModal()" class="hidden sm:flex items-center gap-2 border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-md shadow-indigo-950/30 transition-all active:scale-95 shrink-0">
                     <i class="ph-bold ph-plus text-sm"></i>
                     <span>Nova Transação</span>
                 </button>
@@ -490,7 +492,7 @@
 
     <!-- Mobile Fixed Bottom Action Bar -->
     <div class="sm:hidden fixed bottom-5 inset-x-0 z-40 flex justify-center pointer-events-none">
-        <button onclick="openModal()" class="pointer-events-auto flex items-center justify-center gap-2 py-3 px-5 rounded-full text-sm font-semibold bg-brand-600 text-white shadow-xl shadow-brand-600/30 active:scale-95 transition-transform">
+        <button onclick="openModal()" class="pointer-events-auto flex items-center justify-center gap-2 border border-indigo-400/30 py-3 px-5 rounded-full text-sm font-semibold bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-xl shadow-indigo-950/40 active:scale-95 transition-transform">
             <i class="ph-bold ph-plus text-base"></i>
             <span>Nova Transação</span>
         </button>
@@ -2674,8 +2676,8 @@
                     <div class="group bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col" style="align-self:start;grid-row-end:span 1;visibility:hidden">
                         <div>
                             <div class="bank-card-header flex items-start justify-between gap-2">
-                                <div class="flex min-w-0 items-center gap-3">
-                                    ${bankLogoMarkup(bank, 'h-10 w-10 rounded-xl shadow-sm')}
+                                <div class="bank-card-identity flex min-w-0 items-center gap-3">
+                                    ${bankLogoMarkup(bank, 'bank-card-logo h-10 w-10 rounded-xl shadow-sm')}
                                     <div class="min-w-0">
                                     <div class="flex items-center gap-1.5">
                                             <h3 class="bank-card-name text-sm font-bold text-slate-900 dark:text-white">${bank.name}</h3>
@@ -2686,13 +2688,13 @@
                                 <div class="bank-card-actions flex shrink-0 flex-row flex-nowrap items-center gap-1.5 whitespace-nowrap" onclick="event.stopPropagation()">
                                     ${bank.hasCreditCard && bank.cardBrand ? `<span class="inline-flex h-8 w-12 items-center justify-center overflow-hidden rounded-md border border-slate-300 bg-white px-0.5 shadow-sm dark:border-slate-500" aria-label="Bandeira ${bank.cardBrand}" title="${bank.cardBrand}">${cardBrandIconMarkup(bank.cardBrand)}</span>` : ''}
                                     <div class="flex shrink-0 flex-row flex-nowrap items-center gap-0.5 opacity-100">
-                                    <button onclick="openBalanceAdjustmentModal('${bank.id}', 'account')" title="Ajustar saldo da conta" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10">
+                                    <button onclick="openBalanceAdjustmentModal('${bank.id}', 'account')" title="Ajustar saldo da conta" class="bank-card-action-button p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10">
                                         <i class="ph ph-arrows-counter-clockwise text-sm"></i>
                                     </button>
-                                    <button onclick="openBankModal('${bank.id}')" title="Editar banco" class="p-1.5 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-slate-100 dark:hover:bg-slate-800">
+                                    <button onclick="openBankModal('${bank.id}')" title="Editar banco" class="bank-card-action-button p-1.5 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-slate-100 dark:hover:bg-slate-800">
                                         <i class="ph ph-pencil-simple text-sm"></i>
                                     </button>
-                                    <button onclick="deleteBank('${bank.id}')" title="Excluir banco" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10">
+                                    <button onclick="deleteBank('${bank.id}')" title="Excluir banco" class="bank-card-action-button p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10">
                                         <i class="ph ph-trash text-sm"></i>
                                     </button>
                                     </div>
