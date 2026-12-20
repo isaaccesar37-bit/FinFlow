@@ -13,6 +13,9 @@ let unsubscribeCloud = null;
 let unsubscribeHistory = null;
 let historyWriteTimer;
 let historyResetInProgress = false;
+const localProfileOwnerKey = 'finflow_local_profile_owner_v1';
+const localProfileCacheKey = uid => `finflow_local_profile_cache_v1_${uid}`;
+let activeLocalProfileUid = (() => { try { return localStorage.getItem(localProfileOwnerKey) || null; } catch { return null; } })();
 let skipDeviceUnlockUidOnce = null;
 let deviceUnlockAttemptActive = false;
 const pendingCloudStateKey = uid => `finflow_pending_cloud_state_v1_${uid}`;
@@ -439,6 +442,11 @@ async function loadUserData(user) {
       if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid) return;
     }
     cloudReady = true;
+    // Once this profile's cloud state has been fetched and reconciled, its
+    // temporary account-switch cache is redundant. Keep the active local state
+    // in the normal app storage; only remove the per-profile handoff copy.
+    try { localStorage.removeItem(localProfileCacheKey(user.uid)); }
+    catch (error) { console.warn('Não foi possível limpar o cache temporário desta conta.', error); }
     if (localStorage.getItem(pendingHistoryResetKey(user.uid)) === 'true') await window.clearFinflowAccountHistory?.();
     window.renderApp();
     if (displayPreferencesNeedMigration) await window.persistFinflowDisplayPreferences?.(window.getFinflowDisplayPreferences?.() || []);
@@ -679,6 +687,53 @@ function applyData(data) {
   window.renderApp();
 }
 
+function saveLocalProfileCache(uid) {
+  if (!uid) return;
+  const cached = {
+    ...currentLocalData(),
+    bankOrder: window.getFinflowBankOrder?.() || [],
+    displayPreferences: window.getFinflowDisplayPreferences?.() || [],
+    history: readLocalFinflowHistory(),
+    historyDeletedIds: readDeletedHistoryIds()
+  };
+  try { localStorage.setItem(localProfileCacheKey(uid), JSON.stringify(cached)); }
+  catch (error) { console.warn('Não foi possível guardar o cache local desta conta.', error); }
+}
+
+function clearActiveLocalProfile() {
+  const emptyCategories = window.mergeFinflowCategories?.(null) || null;
+  applyData({ banks: [], transactions: [], monthlyBudget: 0, includeVaultsInTotal: false, categories: emptyCategories });
+  window.applyFinflowBankOrder?.([], { persist: false, render: false });
+  window.applyFinflowDisplayPreferences?.(['income', 'reserves'], { persist: false, render: false });
+  writeLocalFinflowHistory([], []);
+}
+
+function prepareLocalProfileForUser(uid) {
+  if (!uid || activeLocalProfileUid === uid) return;
+  if (activeLocalProfileUid) saveLocalProfileCache(activeLocalProfileUid);
+  let cached = null;
+  try { cached = JSON.parse(localStorage.getItem(localProfileCacheKey(uid)) || 'null'); } catch {}
+  if (cached && Array.isArray(cached.banks) && Array.isArray(cached.transactions)) {
+    applyData(cached);
+    window.applyFinflowBankOrder?.(Array.isArray(cached.bankOrder) ? cached.bankOrder : [], { persist: false, render: false });
+    window.applyFinflowDisplayPreferences?.(Array.isArray(cached.displayPreferences) ? cached.displayPreferences : ['income', 'reserves'], { persist: false, render: false });
+    writeLocalFinflowHistory(Array.isArray(cached.history) ? cached.history : [], Array.isArray(cached.historyDeletedIds) ? cached.historyDeletedIds : []);
+  } else {
+    // Unassigned legacy localStorage is not trusted for any account. The matching
+    // account's cloud document remains the source used to rebuild its workspace.
+    clearActiveLocalProfile();
+  }
+  activeLocalProfileUid = uid;
+  try { localStorage.setItem(localProfileOwnerKey, uid); } catch {}
+}
+
+function clearLocalProfileAfterSignOut() {
+  if (activeLocalProfileUid) saveLocalProfileCache(activeLocalProfileUid);
+  clearActiveLocalProfile();
+  activeLocalProfileUid = null;
+  try { localStorage.removeItem(localProfileOwnerKey); } catch {}
+}
+
 window.showFinflowConflicts = (localData, remoteData, message) => {
   localSnapshot = localData; cloudSnapshot = remoteData;
   window._finflowConflict = { localData, remoteData };
@@ -790,6 +845,8 @@ if (!firebaseConfigured) {
   document.getElementById('firebase-setup-notice').classList.remove('hidden');
 }
 else onAuthStateChanged(auth, user => {
+  if (user) prepareLocalProfileForUser(user.uid);
+  else clearLocalProfileAfterSignOut();
   document.querySelectorAll('.sign-out-button').forEach(button => button.classList.toggle('hidden', !user));
   if (user?.email) rememberDeviceAccount(user.email);
   window.updateFinflowPreferredAccountUi(user);
@@ -799,7 +856,8 @@ else onAuthStateChanged(auth, user => {
     loadGeneration++;
     unsubscribeCloud?.(); unsubscribeCloud = null;
     unsubscribeHistory?.(); unsubscribeHistory = null;
-    activeUid = null; cloudReady = false;
+    activeUid = null; cloudReady = false; localSnapshot = null; cloudSnapshot = null;
+    window._finflowConflict = null;
     closeDeviceLock();
     loading.classList.add('hidden');
     screen.classList.remove('hidden'); screen.classList.add('flex');

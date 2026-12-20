@@ -1,0 +1,209 @@
+{
+  "app": "FinFlow",
+  "version": 6,
+  "type": "finflow-demo-merge",
+  "description": "Dados inteiramente fictícios para demonstração do FinFlow. A importação adiciona estas contas e transações aos dados atuais.",
+  "data": {
+    "banks": [
+      {
+        "id": "demo_bank_horizonte",
+        "name": "Banco Horizonte Demo",
+        "type": "Conta Corrente",
+        "initialBalance": 8750.45,
+        "color": "#0ea5e9",
+        "hasCreditCard": false,
+        "creditLimit": 0,
+        "dueDay": 10,
+        "vaults": [
+          {
+            "id": "demo_vault_horizonte_emergencia",
+            "name": "Reserva de Emergência",
+            "balance": 1200,
+            "goal": 3000
+          },
+          {
+            "id": "demo_vault_horizonte_viagem",
+            "name": "Viagem",
+            "balance": 680,
+            "goal": 2500
+          }
+        ]
+      },
+      {
+        "id": "demo_bank_nubank",
+        "name": "Nubank Demo",
+        "type": "Conta Corrente",
+        "initialBalance": 1320.8,
+        "color": "#8b5cf6",
+        "hasCreditCard": true,
+        "cardBrand": "Mastercard",
+        "creditLimit": 9000,
+        "dueDay": 12,
+        "closingDay": 5,
+        "vaults": [
+          {
+            "id": "demo_vault_nubank_emergencia",
+            "name": "Reserva de Emergência",
+            "balance": 3500,
+            "goal": 10000
+          }
+        ]
+      },
+      {
+        "id": "demo_bank_mercado_pago",
+        "name": "Mercado Pago Demo",
+        "type": "Conta de Pagamento",
+        "initialBalance": 560.25,
+        "color": "#06b6d4",
+        "hasCreditCard": true,
+        "cardBrand": "Visa",
+        "creditLimit": 4500,
+        "dueDay": 15,
+        "closingDay": 8,
+        "vaults": []
+      }
+    ],
+    "transactions": [
+      {
+        "id": "demo_tx_salary_dec_2026",
+        "desc": "Salário de dezembro",
+        "amount": 6500,
+        "type": "income",
+        "paymentMethod": "account",
+        "isFixed": true,
+        "status": "completed",
+        "category": "Salário",
+        "bankId": "demo_bank_horizonte",
+        "toBankId": null,
+        "date": "2026-12-05"
+      },
+      {
+        "id": "demo_tx_rent_dec_2026",
+        "desc": "Aluguel",
+        "amount": 1850,
+        "type": "expense",
+        "paymentMethod": "account",
+        "isFixed": true,
+        "status": "completed",
+        "category": "Moradia",
+        "bankId": "demo_bank_horizonte",
+        "toBankId": null,
+        "date": "2026-12-06"
+      },
+      {
+        "id": "demo_tx_grocery_dec_2026",
+        "desc": "Mercado Central",
+        "amount": 420.35,
+        "type": "expense",
+        "paymentMethod": "account",
+        "isFixed": false,
+        "status": "completed",
+        "category": "Alimentação",
+        "subcategory": "Supermercado",
+        "bankId": "demo_bank_horizonte",
+        "toBankId": null,
+        "date": "2026-12-10"
+      },
+      {
+        "id": "demo_tx_fuel_dec_2026",
+        "desc": "Posto Avenida",
+        "amount": 165.4,
+        "type": "expense",
+        "paymentMethod": "account",
+        "isFixed": false,
+        "status": "completed",
+        "category": "Transporte",
+        "subcategory": "Combustível",
+        "bankId": "demo_bank_horizonte",
+        "toBankId": null,
+        "date": "2026-12-12"
+      },
+      {
+        "id": "demo_tx_transfer_dec_2026",
+        "desc": "Transferência para Mercado Pago",
+        "amount": 450,
+        "type": "transfer",
+        "paymentMethod": "account",
+        "status": "completed",
+        "category": "Transferência",
+        "bankId": "demo_bank_horizonte",
+        "toBankId": "demo_bank_mercado_pago",
+        "date": "2026-12-14"
+      },
+      {
+        "id": "demo_tx_online_purchase_dec_2026_1",
+        "desc": "Fone Bluetooth (1/3)",
+        "amount": 189.9,
+        "type": "expense",
+        "paymentMethod": "credit",
+        "isFixed": false,
+        "installmentNumber": 1,
+        "installments": 3,
+        "status": "pending",
+        "category": "Pagamentos E Compras",
+        "subcategory": "Compras",
+        "bankId": "demo_bank_nubank",
+        "toBankId": null,
+        "date": "2026-12-16"
+      },
+      {
+        "id": "demo_tx_streaming_dec_2026",
+        "desc": "Assinatura de streaming",
+        "amount": 39.9,
+        "type": "expense",
+        "paymentMethod": "credit",
+        "isFixed": true,
+        "status": "pending",
+        "category": "Assinaturas",
+        "subcategory": "Streaming",
+        "bankId": "demo_bank_mercado_pago",
+        "toBankId": null,
+        "date": "2026-12-18"
+      },
+      {
+        "id": "demo_tx_cafe_dec_2026",
+        "desc": "Café da Praça",
+        "amount": 32.5,
+        "type": "expense",
+        "paymentMethod": "account",
+        "isFixed": false,
+        "status": "completed",
+        "category": "Alimentação",
+        "subcategory": "Outros",
+        "bankId": "demo_bank_mercado_pago",
+        "toBankId": null,
+        "date": "2026-12-19"
+      },
+      {
+        "id": "demo_tx_vault_yield_horizonte_dec_2026",
+        "desc": "Rendimento da reserva • Reserva de Emergência",
+        "amount": 18.75,
+        "type": "income",
+        "paymentMethod": "account",
+        "status": "completed",
+        "category": "Investimentos",
+        "bankId": "demo_bank_horizonte",
+        "toBankId": null,
+        "date": "2026-12-20",
+        "isVaultYield": true,
+        "vaultYieldSource": "reserve-balance-adjustment",
+        "vaultId": "demo_vault_horizonte_emergencia"
+      },
+      {
+        "id": "demo_tx_vault_yield_nubank_dec_2026",
+        "desc": "Rendimento da reserva • Reserva de Emergência",
+        "amount": 9.2,
+        "type": "income",
+        "paymentMethod": "account",
+        "status": "completed",
+        "category": "Investimentos",
+        "bankId": "demo_bank_nubank",
+        "toBankId": null,
+        "date": "2026-12-20",
+        "isVaultYield": true,
+        "vaultYieldSource": "reserve-balance-adjustment",
+        "vaultId": "demo_vault_nubank_emergencia"
+      }
+    ]
+  }
+}
