@@ -1,5 +1,5 @@
-const CACHE = 'finflow-v196';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './firebase-auth.js?v=finflow-195', './firebase-config.js', './assets/card-brands/american-express.png', './assets/card-brands/hipercard.png', './assets/card-brands/banescard.png', './assets/card-brands/diners-club.png', './assets/card-brands/credtodos.png', './assets/card-brands/elo.png', './assets/card-brands/visa.png', './assets/card-brands/mastercard.png', './assets/card-brands/cabal.png'];
+const CACHE = 'finflow-v198';
+const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './firebase-auth.js?v=finflow-197', './firebase-config.js', './assets/card-brands/american-express.png', './assets/card-brands/hipercard.png', './assets/card-brands/banescard.png', './assets/card-brands/diners-club.png', './assets/card-brands/credtodos.png', './assets/card-brands/elo.png', './assets/card-brands/visa.png', './assets/card-brands/mastercard.png', './assets/card-brands/cabal.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)));
@@ -16,24 +16,33 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== location.origin) return;
-  const refresh = fetch(event.request).then(async response => {
-    if (response.ok) await caches.open(CACHE).then(cache => cache.put(event.request, response.clone()));
+  const request = event.request;
+  const appCode = request.mode === 'navigate' || ['document', 'script', 'style'].includes(request.destination);
+  const refresh = async () => {
+    const latestRequest = appCode ? new Request(request, { cache: 'no-cache' }) : request;
+    const response = await fetch(latestRequest);
+    if (response.ok) await caches.open(CACHE).then(cache => cache.put(request, response.clone()));
     return response;
-  });
-  event.waitUntil(refresh.then(() => undefined).catch(() => undefined));
-  event.respondWith((async () => {
-    const cached = await caches.match(event.request);
-    if (cached) {
-      return cached;
-    }
-    try {
-      return await refresh;
-    } catch (error) {
-      if (event.request.mode === 'navigate') {
-        const appShell = await caches.match('./index.html');
-        if (appShell) return appShell;
+  };
+
+  if (appCode) {
+    event.respondWith((async () => {
+      try {
+        return await refresh();
+      } catch (error) {
+        const cached = await caches.match(request);
+        if (cached) return cached;
+        if (request.mode === 'navigate') {
+          const appShell = await caches.match('./index.html');
+          if (appShell) return appShell;
+        }
+        throw error;
       }
-      throw error;
-    }
-  })());
+    })());
+    return;
+  }
+
+  const update = refresh();
+  event.waitUntil(update.then(() => undefined).catch(() => undefined));
+  event.respondWith((async () => (await caches.match(request)) || update)());
 });

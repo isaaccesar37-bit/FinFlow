@@ -2045,15 +2045,13 @@
         window.beginBankOrderDrag = beginBankOrderDrag;
         function positionSettingsTabIndicator(button, indicator) {
             if (!button || !indicator) return;
-            const nav = button.parentElement;
-            const navBounds = nav?.getBoundingClientRect();
-            const buttonBounds = button.getBoundingClientRect();
-            if (!navBounds?.width || !buttonBounds.width) {
+            const buttonWidth = button.offsetWidth;
+            if (!buttonWidth) {
                 indicator.style.opacity = '0';
                 return;
             }
-            indicator.style.width = `${buttonBounds.width}px`;
-            indicator.style.transform = `translateX(${buttonBounds.left - navBounds.left}px)`;
+            indicator.style.width = `${buttonWidth}px`;
+            indicator.style.transform = `translateX(${button.offsetLeft}px)`;
             indicator.style.opacity = '1';
         }
         function showDisplaySubtab(tab) {
@@ -5908,11 +5906,25 @@
         }
       }, 5000);
     </script>
-    <script type="module" src="firebase-auth.js?v=finflow-195"></script>
+    <script type="module" src="firebase-auth.js?v=finflow-197"></script>
     <script>
       let installPrompt; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt=e; document.getElementById('install-app').classList.remove('hidden'); });
       document.getElementById('install-app').addEventListener('click', async () => { if (!installPrompt) return; installPrompt.prompt(); await installPrompt.userChoice; installPrompt=null; document.getElementById('install-app').classList.add('hidden'); });
-      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(console.error));
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) window.addEventListener('load', async () => {
+        let controllerReady = !!navigator.serviceWorker.controller;
+        let refreshingForUpdate = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (controllerReady && !refreshingForUpdate) {
+            refreshingForUpdate = true;
+            location.reload();
+          }
+          controllerReady = true;
+        });
+        try {
+          const registration = await navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' });
+          await registration.update();
+        } catch (error) { console.error('Não foi possível verificar atualizações do app.', error); }
+      });
     </script>
 </body>
 </html>
