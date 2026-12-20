@@ -172,27 +172,27 @@
         ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.5); }
         #pending-section { container: pending-summary / inline-size; }
-        .pending-carousel { position: relative; scrollbar-width: none; -webkit-overflow-scrolling: touch; border: 1px solid rgba(148,163,184,.24); border-radius: 1rem; background: #fff; }
-        .dark .pending-carousel { background: #0f172a; }
-        .pending-carousel::-webkit-scrollbar { display: none; }
-        .pending-carousel-control { display: none !important; }
+        .pending-carousel-frame { position: relative; min-width: 0; overflow: hidden; border: 1px solid rgba(148,163,184,.24); border-radius: 1rem; background: #fff; padding-bottom: 2.2rem; }
+        .dark .pending-carousel-frame { background: #0f172a; }
+        .pending-carousel { min-width: 0; overflow: hidden; padding-inline: 2.8rem; touch-action: pan-y; }
+        .pending-carousel-control { position: absolute; top: 50%; z-index: 3; display: flex !important; transform: translateY(-50%); }
+        .pending-carousel-control.previous { left: .5rem; }
+        .pending-carousel-control.next { right: .5rem; }
+        #pending-carousel { padding-inline: 2.8rem; }
+        #pending-carousel-dots { position: absolute; bottom: .7rem; left: 50%; transform: translateX(-50%); z-index: 2; }
         #pending-carousel-track .pending-slide { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
-        .pending-slide-content { will-change: transform, opacity; }
-        .pending-slide-enter-forward { animation: pending-slide-forward 380ms cubic-bezier(.2,.75,.25,1) both; }
-        .pending-slide-enter-backward { animation: pending-slide-backward 380ms cubic-bezier(.2,.75,.25,1) both; }
-        @keyframes pending-slide-forward { from { opacity: .15; transform: translateX(72px) scale(.98); } to { opacity: 1; transform: translateX(0) scale(1); } }
-        @keyframes pending-slide-backward { from { opacity: .15; transform: translateX(-72px) scale(.98); } to { opacity: 1; transform: translateX(0) scale(1); } }
+        #pending-carousel-track { position: relative; }
+        #pending-carousel-track .pending-slide { display: none; }
+        #pending-carousel-track .pending-slide.is-active { display: block; position: relative; }
+        #pending-carousel-track .pending-slide.is-exiting { display: block; position: absolute; inset: 0; width: 100%; pointer-events: none; }
+        .pending-slide-content { transform: translate3d(0,0,0); }
         @container pending-summary (min-width: 760px) {
-            #pending-carousel { overflow: visible; border: 0; border-radius: 0; background: transparent; }
+            .pending-carousel-frame { overflow: visible; border: 0; border-radius: 0; background: transparent; padding-bottom: 0; }
+            #pending-carousel { overflow: visible; padding-inline: 0; touch-action: auto; }
             #pending-carousel-track { display: grid; grid-template-columns: repeat(var(--pending-card-count, 1), minmax(0, 1fr)); }
-            #pending-carousel-track .pending-slide { min-width: 0; border: 1px solid rgba(148,163,184,.24) !important; border-radius: 1rem !important; background: #fff !important; box-shadow: none !important; }
+            #pending-carousel-track .pending-slide, #pending-carousel-track .pending-slide.is-active { display: block; min-width: 0; border: 1px solid rgba(148,163,184,.24) !important; border-radius: 1rem !important; background: #fff !important; box-shadow: none !important; }
             .dark #pending-carousel-track .pending-slide { background: #0f172a !important; }
-            .pending-slide-indicators, .pending-carousel-control { display: none !important; }
-        }
-        @media (min-width: 768px) {
-            @container pending-summary (max-width: 759px) {
-                .pending-carousel-control { display: flex !important; }
-            }
+            #pending-carousel-dots, .pending-carousel-control { display: none !important; }
         }
     </style>
 </head>
@@ -436,11 +436,14 @@
         </section>
         <section id="pending-section" class="hidden mb-7">
             <div class="flex items-center gap-2">
-                <button type="button" onclick="scrollPendingCards(-1)" aria-label="Card anterior" class="pending-carousel-control h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-300"><i class="ph-bold ph-caret-left"></i></button>
-                <div id="pending-carousel" class="pending-carousel min-w-0 flex-1 overflow-x-auto snap-x snap-mandatory scroll-smooth">
-                    <div id="pending-carousel-track" class="flex gap-3"></div>
+                <div class="pending-carousel-frame flex-1">
+                    <button type="button" onclick="scrollPendingCards(-1)" aria-label="Card anterior" class="pending-carousel-control previous h-9 w-9 items-center justify-center text-slate-400 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-300"><i class="ph-bold ph-caret-left"></i></button>
+                    <div id="pending-carousel" class="pending-carousel">
+                        <div id="pending-carousel-track" class="flex gap-3"></div>
+                    </div>
+                    <button type="button" onclick="scrollPendingCards(1)" aria-label="Próximo card" class="pending-carousel-control next h-9 w-9 items-center justify-center text-slate-400 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-300"><i class="ph-bold ph-caret-right"></i></button>
+                    <div id="pending-carousel-dots" class="flex items-center justify-center gap-1.5" aria-label="Páginas de pendências"></div>
                 </div>
-                <button type="button" onclick="scrollPendingCards(1)" aria-label="Próximo card" class="pending-carousel-control h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-300"><i class="ph-bold ph-caret-right"></i></button>
             </div>
         </section>
 
@@ -2360,7 +2363,6 @@
                 });
                 const logos = [...marks.values()].slice(0, 4).map(bank => bankLogoMarkup(bank, 'h-8 w-8 rounded-full border-2 border-white dark:border-slate-900 shadow-sm')).join('');
                 const plural = card.kind === 'income' ? 'receita' : card.kind === 'transfer' ? 'transferência' : 'despesa';
-                const indicators = cardData.length > 1 ? cardData.map((_, index) => `<button type="button" onclick="goToPendingCard(${index})" aria-label="Mostrar card ${index + 1}" class="h-1.5 w-4 rounded-full transition-colors bg-slate-300 dark:bg-slate-700"></button>`).join('') : '';
                 return `<article class="pending-slide min-w-full snap-center rounded-2xl border border-slate-200/80 dark:border-slate-700/70 bg-white dark:bg-slate-900 px-4 py-4 text-center" style="--pending-accent:${card.accent}">
                     <div class="pending-slide-content">
                     <div class="mb-2 flex h-9 items-center justify-center ${logos ? '-space-x-1.5' : ''}">${logos || `<span class="flex h-9 w-9 items-center justify-center rounded-full" style="background:color-mix(in srgb, var(--pending-accent) 12%, transparent);color:var(--pending-accent)"><i class="ph-bold ${card.icon} text-lg"></i></span>`}</div>
@@ -2368,13 +2370,13 @@
                     <p class="mt-1 text-lg font-bold tabular-nums" style="color:var(--pending-accent)">${formatCurrency(card.total)}</p>
                     <button type="button" onclick="openPendingModal('${card.kind}')" class="mt-3 rounded-full px-5 py-2 text-sm font-semibold" style="background:rgba(148,163,184,.12);color:var(--pending-accent)">Verificar</button>
                     </div>
-                    ${indicators ? `<div class="pending-slide-indicators mt-4 flex justify-center gap-1.5">${indicators}</div>` : ''}
                 </article>`;
             }).join('');
+            const dots = document.getElementById('pending-carousel-dots');
+            dots.innerHTML = cardData.length > 1 ? cardData.map((_, index) => `<button type="button" onclick="goToPendingCard(${index})" aria-label="Mostrar card ${index + 1}" class="h-1.5 w-4 rounded-full transition-colors bg-slate-300 dark:bg-slate-700"></button>`).join('') : '';
             const carousel = document.getElementById('pending-carousel');
-            carousel.scrollLeft = 0;
             carousel.dataset.activeIndex = '0';
-            carousel.dataset.animatedIndex = '0';
+            track.querySelectorAll('.pending-slide').forEach((slide, index) => slide.classList.toggle('is-active', index === 0));
             updatePendingCarouselDots();
 
             const pendingMonthLabel = document.getElementById('month-filter').selectedOptions[0]?.textContent || month;
@@ -2400,52 +2402,65 @@
         }
 
         function updatePendingCarouselDots() {
-            const carousel = document.getElementById('pending-carousel'), slides = [...document.querySelectorAll('#pending-carousel-track .pending-slide')];
-            if (!carousel || !slides.length) return;
-            const base = slides[0].offsetLeft;
-            const active = slides.reduce((best, slide, index) => Math.abs((slide.offsetLeft - base) - carousel.scrollLeft) < Math.abs((slides[best].offsetLeft - base) - carousel.scrollLeft) ? index : best, 0);
-            document.querySelectorAll('.pending-slide-indicators').forEach(group => {
-                group.querySelectorAll('button').forEach((dot, index) => dot.className = `h-1.5 w-4 rounded-full transition-colors ${index === active ? 'bg-brand-500' : 'bg-slate-300 dark:bg-slate-700'}`);
-            });
-            const prior = Number(carousel.dataset.activeIndex ?? active);
-            if (prior !== active) {
-                carousel.dataset.activeIndex = String(active);
-                clearTimeout(carousel._pendingContentTransitionTimer);
-                carousel._pendingContentTransitionTimer = setTimeout(() => {
-                    const latestSlides = [...document.querySelectorAll('#pending-carousel-track .pending-slide')];
-                    if (!latestSlides.length) return;
-                    const settledIndex = latestSlides.reduce((best, slide, index) => Math.abs((slide.offsetLeft - latestSlides[0].offsetLeft) - carousel.scrollLeft) < Math.abs((latestSlides[best].offsetLeft - latestSlides[0].offsetLeft) - carousel.scrollLeft) ? index : best, 0);
-                    const previousAnimated = Number(carousel.dataset.animatedIndex ?? 0);
-                    if (settledIndex !== previousAnimated) {
-                        const content = latestSlides[settledIndex].querySelector('.pending-slide-content');
-                        const directionClass = settledIndex > previousAnimated ? 'pending-slide-enter-forward' : 'pending-slide-enter-backward';
-                        content?.classList.remove('pending-slide-enter-forward', 'pending-slide-enter-backward');
-                        if (content) {
-                            void content.offsetWidth;
-                            content.classList.add(directionClass);
-                            setTimeout(() => content.classList.remove(directionClass), 400);
-                        }
-                    }
-                    carousel.dataset.animatedIndex = String(settledIndex);
-                    carousel.dataset.activeIndex = String(settledIndex);
-                }, 110);
-            }
+            const carousel = document.getElementById('pending-carousel');
+            if (!carousel) return;
+            const active = Number(carousel.dataset.activeIndex || 0);
+            document.querySelectorAll('#pending-carousel-dots button').forEach((dot, index) => dot.className = `h-1.5 w-4 rounded-full transition-colors ${index === active ? 'bg-brand-500' : 'bg-slate-300 dark:bg-slate-700'}`);
         }
         function scrollPendingCards(direction) {
             const carousel = document.getElementById('pending-carousel'), slides = [...document.querySelectorAll('#pending-carousel-track .pending-slide')];
             if (!carousel || !slides.length) return;
-            const base = slides[0].offsetLeft;
-            const active = slides.reduce((best, slide, index) => Math.abs((slide.offsetLeft - base) - carousel.scrollLeft) < Math.abs((slides[best].offsetLeft - base) - carousel.scrollLeft) ? index : best, 0);
-            goToPendingCard(Math.max(0, Math.min(slides.length - 1, active + direction)));
+            goToPendingCard(Math.max(0, Math.min(slides.length - 1, Number(carousel.dataset.activeIndex || 0) + direction)));
         }
         function goToPendingCard(index) {
             const carousel = document.getElementById('pending-carousel'), slides = [...document.querySelectorAll('#pending-carousel-track .pending-slide')];
-            const slide = slides[index];
-            if (carousel && slide) carousel.scrollTo({ left: slide.offsetLeft - slides[0].offsetLeft, behavior: 'smooth' });
+            if (!carousel || !slides.length || document.getElementById('pending-section').clientWidth >= 760) return;
+            const nextIndex = Math.max(0, Math.min(slides.length - 1, Number(index) || 0));
+            const previousIndex = Number(carousel.dataset.activeIndex || 0);
+            if (nextIndex === previousIndex || !slides[nextIndex]) return;
+            slides.forEach(slide => {
+                slide.querySelector('.pending-slide-content')?.getAnimations().forEach(animation => animation.cancel());
+                slide.classList.remove('is-exiting');
+                slide.classList.toggle('is-active', slide === slides[nextIndex]);
+            });
+            carousel.dataset.activeIndex = String(nextIndex);
+            const previousSlide = slides[previousIndex], nextSlide = slides[nextIndex];
+            const outgoing = previousSlide?.querySelector('.pending-slide-content');
+            const incoming = nextSlide.querySelector('.pending-slide-content');
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (previousSlide && outgoing && incoming && !reduceMotion) {
+                previousSlide.classList.add('is-exiting');
+                const direction = nextIndex > previousIndex ? 1 : -1;
+                const timing = { duration: 260, easing: 'cubic-bezier(.22,.75,.25,1)' };
+                outgoing.animate([
+                    { transform: 'translate3d(0,0,0)', opacity: 1 },
+                    { transform: `translate3d(${-direction * 18}px,0,0)`, opacity: .18 }
+                ], timing).finished.catch(() => {}).finally(() => previousSlide.classList.remove('is-exiting'));
+                incoming.animate([
+                    { transform: `translate3d(${direction * 18}px,0,0)`, opacity: .18 },
+                    { transform: 'translate3d(0,0,0)', opacity: 1 }
+                ], timing);
+            }
+            updatePendingCarouselDots();
         }
         window.scrollPendingCards = scrollPendingCards;
         window.goToPendingCard = goToPendingCard;
-        document.getElementById('pending-carousel')?.addEventListener('scroll', updatePendingCarouselDots, { passive: true });
+        const pendingSwipeArea = document.getElementById('pending-carousel');
+        if (pendingSwipeArea) {
+            let pendingSwipeStart = null;
+            pendingSwipeArea.addEventListener('pointerdown', event => {
+                if (event.target.closest('button') || event.pointerType === 'mouse' && event.button !== 0) return;
+                pendingSwipeStart = { x: event.clientX, y: event.clientY };
+            }, { passive: true });
+            pendingSwipeArea.addEventListener('pointerup', event => {
+                if (!pendingSwipeStart) return;
+                const deltaX = event.clientX - pendingSwipeStart.x;
+                const deltaY = event.clientY - pendingSwipeStart.y;
+                pendingSwipeStart = null;
+                if (Math.abs(deltaX) > 42 && Math.abs(deltaX) > Math.abs(deltaY) * 1.2) goToPendingCard(Number(pendingSwipeArea.dataset.activeIndex || 0) + (deltaX < 0 ? 1 : -1));
+            }, { passive: true });
+            pendingSwipeArea.addEventListener('pointercancel', () => { pendingSwipeStart = null; }, { passive: true });
+        }
 
         // Calculate Credit Card stats for a bank (current invoice vs future installments)
         function getBankCreditStats(bank, referenceMonth = getCardReferenceMonth()) {
