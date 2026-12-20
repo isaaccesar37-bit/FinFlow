@@ -1,4 +1,4 @@
-const CACHE = 'finflow-v123';
+const CACHE = 'finflow-v131';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './firebase-auth.js', './firebase-config.js', './assets/card-brands/american-express.png', './assets/card-brands/hipercard.png', './assets/card-brands/banescard.png', './assets/card-brands/diners-club.png', './assets/card-brands/credtodos.png', './assets/card-brands/elo.png', './assets/card-brands/visa.png', './assets/card-brands/mastercard.png', './assets/card-brands/cabal.png'];
 
 self.addEventListener('install', event => {

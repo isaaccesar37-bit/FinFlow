@@ -79,11 +79,34 @@
         .sign-out-button { min-height: 2.5rem; }
         #banks-grid { grid-auto-rows: auto; grid-auto-flow: row; row-gap: 12px; align-items: start; }
         @media (min-width: 768px) { #banks-grid { grid-auto-rows: 4px; grid-auto-flow: dense; row-gap: 8px; } }
+        .home-tab-navigation { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .2rem; width: 100%; max-width: 34rem; margin-left: auto; margin-right: auto; padding: .25rem; border: 1px solid #27313b; border-radius: 9999px; background: #141a20; }
+        .home-tab-indicator { position: absolute; z-index: 0; top: .25rem; bottom: .25rem; left: 0; border-radius: 9999px; background: #272e35; transition: transform 340ms cubic-bezier(.22,1,.36,1), width 340ms cubic-bezier(.22,1,.36,1); pointer-events: none; }
+        .home-tab-button { position: relative; z-index: 1; display: flex; min-width: 0; height: 3.25rem; flex-direction: column; align-items: center; justify-content: center; gap: .12rem; border-radius: 9999px; color: #cbd5e1; font-size: 1.2rem; line-height: 1; outline: none; transition: color 180ms ease; }
+        .home-tab-label { max-width: 100%; font-size: .56rem; font-weight: 600; line-height: 1.05; text-align: center; }
+        .home-tab-button:hover { color: #fff; }
+        .home-tab-button[aria-selected="true"] { color: #fff; }
+        .home-tab-button:focus-visible { outline: 2px solid #38bdf8; outline-offset: -3px; }
+        .home-tab-panels { display: grid; }
+        .home-tab-panel { grid-area: 1 / 1; min-width: 0; opacity: 1; transform: translateX(0); transition: opacity 250ms ease, transform 300ms cubic-bezier(.22,1,.36,1); }
+        .home-tab-panel.home-tab-enter-left { opacity: 0; transform: translateX(-1.25rem); }
+        .home-tab-panel.home-tab-enter-right { opacity: 0; transform: translateX(1.25rem); }
+        .home-tab-panel.home-tab-exit-left { opacity: 0; transform: translateX(-1.25rem); }
+        .home-tab-panel.home-tab-exit-right { opacity: 0; transform: translateX(1.25rem); }
+        @media (prefers-reduced-motion: reduce) { .home-tab-indicator, .home-tab-panel, .home-tab-button { transition: none; } }
+        @media (min-width: 640px) { .home-tab-button { height: 3.25rem; font-size: 1.2rem; } .home-tab-label { font-size: .62rem; } }
         @media (max-width: 420px) {
-            #banks-grid .bank-card-actions { flex-direction: column; align-items: flex-end; gap: .25rem; }
+            #banks-grid > * { min-width: 0; }
+            #banks-grid .bank-card-header { flex-wrap: wrap; }
+            #banks-grid .bank-card-actions { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .25rem; margin-left: auto; }
             #banks-grid .bank-card-identity { gap: .5rem; }
             #banks-grid .bank-card-logo { width: 2rem; height: 2rem; }
             #banks-grid .bank-card-action-button { padding: .25rem; }
+            #vault-modal > div { min-width: 0; padding-left: 1rem; padding-right: 1rem; overflow: hidden; }
+            #vaults-list-container { min-height: 0; max-height: 36vh; }
+            .vault-balance-row, .vault-movement-row { display: flex; flex-wrap: wrap; }
+            .vault-balance-row input, .vault-balance-row button { flex: 1 1 7rem; min-width: 0; }
+            .vault-movement-row input { flex: 1 1 100%; min-width: 0; }
+            .vault-movement-row button { flex: 1 1 5rem; min-width: 0; white-space: normal; }
         }
         @media (max-width: 639px) { #sign-out { display: none !important; } }
         @media (min-width: 640px) { #sign-out-mobile { display: none !important; } }
@@ -165,7 +188,7 @@
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3 group">
                     <!-- Clean Minimalist Wallet FinFlow Logo -->
-                    <button type="button" onclick="window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })" aria-label="Voltar ao topo" title="Voltar ao topo" class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-teal-500 flex items-center justify-center text-white shadow-sm shrink-0 transition-transform duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500">
+                    <button type="button" onclick="selectHomeTab(0); window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })" aria-label="Voltar à primeira aba" title="Voltar à primeira aba" class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-teal-500 flex items-center justify-center text-white shadow-sm shrink-0 transition-transform duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500">
                         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <!-- Clean Wallet Outline -->
                             <path d="M19 7H5C3.89543 7 3 7.89543 3 9V17C3 18.1046 3.89543 19 5 19H19C20.1046 19 21 18.1046 21 17V9C21 7.89543 20.1046 7 19 7Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -233,12 +256,12 @@
     </header>
 
     <!-- Main App Wrapper -->
-    <div class="min-h-screen flex flex-col max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7">
+    <div id="app-main" class="min-h-screen flex flex-col max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7">
 
         <!-- Hero Bento Summary Grid -->
-        <section class="grid grid-cols-2 md:grid-cols-12 gap-3 sm:gap-5 mb-7">
+        <section id="home-summary-grid" class="grid grid-cols-2 md:grid-cols-12 gap-3 sm:gap-5 mb-7">
             <!-- Saldo Atual (Featured Hero Card) -->
-            <div class="col-span-2 md:col-span-12 lg:col-span-6 rounded-3xl p-5 sm:p-7 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-xl shadow-slate-900/10 dark:shadow-none border border-slate-800/80 relative overflow-hidden flex flex-col justify-between">
+            <div id="home-balance-card" class="col-span-2 md:col-span-12 lg:col-span-6 rounded-3xl p-5 sm:p-7 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-xl shadow-slate-900/10 dark:shadow-none border border-slate-800/80 relative overflow-hidden flex flex-col justify-between">
                 <!-- Subtle Decorative Glow -->
                 <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-brand-500/20 blur-2xl pointer-events-none"></div>
                 <div class="absolute -left-12 -bottom-12 w-40 h-40 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none"></div>
@@ -246,7 +269,7 @@
                 <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 mb-4">
                     <div class="flex items-center gap-2">
                         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                        <span id="balance-card-title" class="text-xs sm:text-sm font-medium text-slate-300">Saldo Livre em Conta</span>
+                        <span id="balance-card-title" class="text-xs sm:text-sm font-medium text-slate-300">Saldo</span>
                     </div>
                     <button onclick="toggleIncludeVaults()" id="toggle-vaults-btn" title="Alternar exibição das reservas no saldo total" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/15 text-white border border-white/15 backdrop-blur-md active:scale-95 transition-all">
                         <i id="toggle-vaults-icon" class="ph-bold ph-eye-slash"></i>
@@ -267,7 +290,7 @@
             </div>
 
             <!-- Receitas -->
-            <div onclick="openIncomeExpenseModal('income')" role="button" tabindex="0" title="Ver receitas do período" class="col-span-1 md:col-span-6 lg:col-span-3 group cursor-pointer bg-emerald-50/60 dark:bg-emerald-950/25 rounded-2xl sm:rounded-3xl p-2.5 sm:p-6 border border-emerald-200/60 dark:border-emerald-500/20 hover:border-emerald-300 dark:hover:border-emerald-400/40 shadow-soft hover:shadow-md active:scale-[0.99] transition-all flex flex-col justify-between min-w-0">
+            <div id="home-income-card" onclick="openIncomeExpenseModal('income')" role="button" tabindex="0" title="Ver receitas do período" class="group cursor-pointer bg-emerald-50/60 dark:bg-emerald-950/25 rounded-2xl sm:rounded-3xl p-2.5 sm:p-6 border border-emerald-200/60 dark:border-emerald-500/20 hover:border-emerald-300 dark:hover:border-emerald-400/40 shadow-soft hover:shadow-md active:scale-[0.99] transition-all flex flex-col justify-between min-w-0">
                 <div class="flex items-center justify-between gap-1 mb-2.5 sm:mb-4">
                     <span class="min-w-0 flex-1 text-[10px] sm:text-xs font-semibold uppercase tracking-normal sm:tracking-wider text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate">Receitas</span>
                     <div class="flex items-center gap-1 shrink-0">
@@ -293,7 +316,7 @@
             </div>
 
             <!-- Despesas -->
-            <div onclick="openIncomeExpenseModal('expense')" role="button" tabindex="0" title="Ver despesas do período" class="col-span-1 md:col-span-6 lg:col-span-3 group cursor-pointer bg-rose-50/60 dark:bg-rose-950/25 rounded-2xl sm:rounded-3xl p-2.5 sm:p-6 border border-rose-200/60 dark:border-rose-500/20 hover:border-rose-300 dark:hover:border-rose-400/40 shadow-soft hover:shadow-md active:scale-[0.99] transition-all flex flex-col justify-between min-w-0">
+            <div id="home-expense-card" onclick="openIncomeExpenseModal('expense')" role="button" tabindex="0" title="Ver despesas do período" class="group cursor-pointer bg-rose-50/60 dark:bg-rose-950/25 rounded-2xl sm:rounded-3xl p-2.5 sm:p-6 border border-rose-200/60 dark:border-rose-500/20 hover:border-rose-300 dark:hover:border-rose-400/40 shadow-soft hover:shadow-md active:scale-[0.99] transition-all flex flex-col justify-between min-w-0">
                 <div class="flex items-center justify-between gap-1.5 mb-2.5 sm:mb-4">
                     <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400 group-hover:text-rose-600 dark:group-hover:text-rose-400 transition-colors truncate">Despesas</span>
                     <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 group-hover:scale-105 transition-transform flex items-center justify-center shrink-0">
@@ -312,9 +335,24 @@
                     </div>
                 </div>
             </div>
+            <div id="home-yield-card" onclick="openIncomeExpenseModal('yield')" role="button" tabindex="0" title="Ver rendimentos das reservas no período" class="group cursor-pointer bg-teal-50/60 dark:bg-teal-950/25 rounded-2xl sm:rounded-3xl p-2.5 sm:p-6 border border-teal-200/60 dark:border-teal-500/20 hover:border-teal-300 dark:hover:border-teal-400/40 shadow-soft hover:shadow-md active:scale-[0.99] transition-all flex flex-col justify-between min-w-0">
+                <div class="flex items-center justify-between gap-1.5 mb-2.5 sm:mb-4">
+                    <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400 group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors truncate">Rendimentos</span>
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-teal-50 dark:bg-teal-500/10 text-teal-600 dark:text-teal-400 group-hover:scale-105 transition-transform flex items-center justify-center shrink-0">
+                        <i class="ph-bold ph-chart-line-up text-base sm:text-lg"></i>
+                    </div>
+                </div>
+                <div class="min-w-0">
+                    <div id="total-yield" class="text-base sm:text-2xl font-bold tracking-tight text-teal-700 dark:text-teal-300 tabular-nums truncate">R$ 0,00</div>
+                    <div class="flex items-center justify-between gap-1 mt-1 sm:mt-1.5">
+                        <p class="text-[10px] sm:text-xs text-teal-600 dark:text-teal-400 font-medium truncate" id="yield-count">0 rendimentos registrados</p>
+                        <span class="hidden sm:flex text-[11px] font-semibold text-teal-600 dark:text-teal-400 items-center gap-0.5 shrink-0">Ver lançamentos <i class="ph-bold ph-arrow-up-right text-xs"></i></span>
+                    </div>
+                </div>
+            </div>
         </section>
 
-        <section id="monthly-forecast" class="mb-4 min-w-0 overflow-hidden rounded-2xl border border-indigo-200/70 dark:border-indigo-400/20 bg-white dark:bg-[#0f1726] px-4 py-3.5 shadow-soft">
+        <section id="monthly-forecast" class="min-w-0 overflow-hidden rounded-2xl border border-indigo-200/70 dark:border-indigo-400/20 bg-white dark:bg-[#0f1726] px-4 py-3.5 shadow-soft">
             <p class="mb-2.5 flex items-center gap-2 text-[10px] uppercase tracking-wide font-semibold text-indigo-600 dark:text-indigo-300"><i class="ph-duotone ph-calendar-check text-sm"></i> Previsão de saldo no fim do mês</p>
             <div class="grid gap-2">
                 <div class="flex min-w-0 items-center gap-2"><span id="forecast-month-label" class="min-w-0 text-xs leading-tight text-slate-500 dark:text-slate-400"></span><span class="h-px min-w-3 flex-1 bg-slate-200 dark:bg-slate-700"></span><strong id="estimated-balance" class="shrink-0 whitespace-nowrap text-right text-xs sm:text-sm font-bold tabular-nums text-slate-900 dark:text-white">R$ 0,00</strong></div>
@@ -330,7 +368,7 @@
         </section>
 
         <!-- Bank Accounts Section -->
-        <section class="mb-7">
+        <section id="home-banks-section" class="mb-7">
             <div class="flex items-center justify-between gap-2 mb-4">
                 <div>
                     <h2 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white">Contas, Cartões & Reservas</h2>
@@ -347,13 +385,13 @@
         </section>
 
         <!-- Main Content Grid: Charts & Budgets + Transactions -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 flex-1">
+        <div id="home-dashboard-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 flex-1">
             
             <!-- Left Column: Analytics & Budget (5 cols) -->
-            <div class="lg:col-span-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-5 sm:gap-6">
+            <div id="home-analytics-column" class="lg:col-span-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-5 sm:gap-6">
                 
                 <!-- Expense Breakdown Chart -->
-                <div class="order-2 bg-white dark:bg-[#0f1726] rounded-3xl p-5 sm:p-6 border border-slate-200/70 dark:border-slate-700/70 shadow-soft dark:shadow-[0_18px_48px_-32px_rgba(56,189,248,.25)]">
+                <div id="home-category-card" class="order-2 bg-white dark:bg-[#0f1726] rounded-3xl p-5 sm:p-6 border border-slate-200/70 dark:border-slate-700/70 shadow-soft dark:shadow-[0_18px_48px_-32px_rgba(56,189,248,.25)]">
                     <div class="flex flex-wrap items-start justify-between gap-2 mb-4">
                         <div class="min-w-0">
                             <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Despesas por Categoria</h2>
@@ -408,7 +446,7 @@
                 </div>
 
                 <!-- Economia Mensal -->
-                <div class="order-1 bg-white dark:bg-[#0f1726] rounded-3xl p-5 sm:p-6 border border-slate-200/70 dark:border-slate-700/70 shadow-soft dark:shadow-[0_18px_48px_-32px_rgba(16,185,129,.2)] flex flex-col justify-between">
+                <div id="home-savings-card" class="order-1 bg-white dark:bg-[#0f1726] rounded-3xl p-5 sm:p-6 border border-slate-200/70 dark:border-slate-700/70 shadow-soft dark:shadow-[0_18px_48px_-32px_rgba(16,185,129,.2)] flex flex-col justify-between">
                     <div class="flex items-center justify-between mb-3">
                         <h2 class="text-base font-bold text-slate-900 dark:text-white">Economia mensal</h2>
                         <button type="button" onclick="openBudgetModal()" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-brand-400 transition-colors">Editar</button>
@@ -502,6 +540,9 @@
 
                     </div>
                 </div>
+                <button id="transactions-inline-add" type="button" onclick="openModal()" class="hidden sm:hidden mb-3 w-full items-center justify-center gap-2 rounded-xl border border-indigo-400/30 bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm">
+                    <i class="ph-bold ph-plus"></i><span>Nova Transação</span>
+                </button>
 
                 <!-- Transaction Items Container -->
                 <div id="transactions-list" class="flex-1 overflow-y-auto max-h-[520px] space-y-2 pr-1">
@@ -515,7 +556,7 @@
 
     <!-- Mobile Fixed Bottom Action Bar -->
     <div class="sm:hidden fixed bottom-5 inset-x-0 z-40 flex justify-center pointer-events-none">
-        <button onclick="openModal()" class="pointer-events-auto flex items-center justify-center gap-2 border border-indigo-400/30 py-3 px-5 rounded-full text-sm font-semibold bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-xl shadow-indigo-950/40 active:scale-95 transition-transform">
+        <button id="mobile-quick-add" onclick="openModal()" class="pointer-events-auto flex items-center justify-center gap-2 border border-indigo-400/30 py-3 px-5 rounded-full text-sm font-semibold bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-xl shadow-indigo-950/40 active:scale-95 transition-transform">
             <i class="ph-bold ph-plus text-base"></i>
             <span>Nova Transação</span>
         </button>
@@ -1909,10 +1950,19 @@
             return bank.vaults.reduce((sum, v) => sum + (parseFloat(v.balance) || 0), 0);
         }
 
+        function getBankVaultYield(bankId, month = document.getElementById('month-filter')?.value || TODAY_STR.slice(0, 7), vaultId = null) {
+            return transactions.reduce((sum, tx) => {
+                if (!tx.isVaultYield || tx.bankId !== bankId || !String(tx.date || '').startsWith(month)) return sum;
+                if (vaultId && tx.vaultId !== vaultId) return sum;
+                return sum + Number(tx.amount || 0);
+            }, 0);
+        }
+
         // Calculate current free checking/account balance (ignores credit card charges & future account entries)
         function getBankCurrentBalance(bank) {
             const bankTxs = transactions.filter(t => (t.bankId === bank.id || t.toBankId === bank.id) && !t.id.startsWith('tx_') && (t.status !== 'pending' || (t.type === 'expense' && (t.paymentMethod || 'account') === 'account' && t.isFixed !== true && t.date <= TODAY_STR)) && (t.date <= TODAY_STR || t.status === 'completed'));
             const delta = bankTxs.reduce((acc, t) => {
+                if (t.isVaultYield) return acc;
                 if (t.type === 'transfer') {
                     if (t.bankId === bank.id) return acc - t.amount;
                     if (t.toBankId === bank.id) return acc + t.amount;
@@ -2060,6 +2110,7 @@
             const endOfMonth = `${month}-${String(lastDay).padStart(2, '0')}`;
             transactions.forEach(tx => {
                 if (!tx.date || tx.date > endOfMonth || tx.status === 'completed' || (tx.date <= TODAY_STR && tx.status !== 'pending')) return;
+                if (tx.isVaultYield) return;
                 if (tx.paymentMethod === 'credit') return;
                 const bank = targetBanks.find(item => item.id === tx.bankId);
                 const toBank = targetBanks.find(item => item.id === tx.toBankId);
@@ -2086,6 +2137,7 @@
             if (month < TODAY_STR.slice(0, 7)) {
                 transactions.forEach(tx => {
                     if (!tx.date || tx.date <= endOfMonth || tx.date > TODAY_STR) return;
+                    if (tx.isVaultYield) return;
                     const wasIncludedInBalance = !tx.id.startsWith('tx_') && (tx.status !== 'pending' || (tx.type === 'expense' && (tx.paymentMethod || 'account') === 'account' && tx.isFixed !== true && tx.date <= TODAY_STR));
                     if (!wasIncludedInBalance) return;
                     if (tx.type === 'transfer') {
@@ -2102,6 +2154,7 @@
             }
             transactions.forEach(tx => {
                 if (!tx.date || tx.date > endOfMonth || tx.status === 'completed' || (tx.date <= TODAY_STR && tx.status !== 'pending')) return;
+                if (tx.isVaultYield) return;
                 if (tx.paymentMethod === 'credit') return;
                 if (tx.type === 'income' && tx.bankId === bank.id) estimate += tx.amount;
                 if (tx.type === 'expense' && tx.bankId === bank.id) estimate -= tx.amount;
@@ -2579,11 +2632,12 @@
         function updateIncomeExpenseModal() {
             if (!activeSummaryType) return;
             const isIncome = activeSummaryType === 'income';
-            const filtered = getFilteredTransactions().filter(tx => tx.type === activeSummaryType);
+            const isYield = activeSummaryType === 'yield';
+            const filtered = getFilteredTransactions().filter(tx => isYield ? tx.isVaultYield === true : tx.type === activeSummaryType);
             const total = filtered.reduce((sum, tx) => sum + tx.amount, 0);
             const periodSelect = document.getElementById('month-filter');
             const periodLabel = periodSelect.selectedOptions[0]?.textContent || periodSelect.value;
-            document.getElementById('summary-modal-title').textContent = isIncome ? 'Receitas' : 'Despesas';
+            document.getElementById('summary-modal-title').textContent = isYield ? 'Rendimentos das reservas' : isIncome ? 'Receitas' : 'Despesas';
             document.getElementById('summary-modal-summary').textContent = `${filtered.length} lançamento${filtered.length !== 1 ? 's' : ''} • ${formatCurrency(total)} • ${periodLabel}`;
             renderTransactionsList(filtered, 'summary-modal-list');
         }
@@ -2678,6 +2732,8 @@
                 const currentBalance = isFutureProjection || isHistoricalMonth ? estimateBankBalanceForMonth(bank, selectedMonth) : getBankCurrentBalance(bank);
                 const vaultsTotal = getBankVaultsTotal(bank);
                 const vaultsCount = (bank.vaults || []).length;
+                const selectedHistoryMonth = document.getElementById('month-filter')?.value || TODAY_STR.slice(0, 7);
+                const vaultYield = getBankVaultYield(bank.id, selectedHistoryMonth);
                 // The bank card always shows the active statement cycle. The period
                 // selector still drives the account balance and income/expense cards.
                 const invoiceMonth = getActiveCardInvoiceMonth(bank);
@@ -2711,6 +2767,7 @@
                                     <button type="button" onclick="toggleReserveVisibility()" aria-label="${hideReserveAmounts ? 'Exibir valores das reservas' : 'Ocultar valores das reservas'}" title="${hideReserveAmounts ? 'Exibir valores' : 'Ocultar valores'}" class="ml-1 rounded-md p-1 text-slate-400 hover:text-emerald-600"><i class="ph ${hideReserveAmounts ? 'ph-eye-slash' : 'ph-eye'} text-sm"></i></button>
                                 </span>
                                 <span class="text-sm font-bold text-emerald-600 dark:text-emerald-400">${reserveAmountText(vaultsTotal)}</span>
+                                <span class="block break-words text-[11px] text-emerald-700 dark:text-emerald-300">Rendimento em ${formatInvoiceMonth(selectedHistoryMonth)}: ${displayAmount('income', vaultYield)}</span>
                             </div>
                             <button onclick="openVaultModal('${bank.id}')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-colors flex items-center gap-1">
                                 <i class="ph-bold ph-piggy-bank"></i> Gerenciar (${vaultsCount})
@@ -2865,6 +2922,8 @@
             const filtered = getFilteredTransactions();
             const income = filtered.filter(t => t.type === 'income').reduce((acc, t) => acc + t.amount, 0);
             const expense = filtered.filter(t => t.type === 'expense').reduce((acc, t) => acc + t.amount, 0);
+            const yields = filtered.filter(t => t.isVaultYield === true);
+            const totalYield = yields.reduce((acc, t) => acc + Number(t.amount || 0), 0);
 
             const targetBanks = banks;
             const totalFreeBalance = targetBanks.reduce((acc, b) => acc + getBankCurrentBalance(b), 0);
@@ -2899,7 +2958,7 @@
                     ? `<span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span> Projeção acumulada até ${document.getElementById('forecast-month-label').textContent} com reservas`
                     : `<span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span> Livre (${displayAmount('balance', totalFreeBalance)}) + Reservas (${displayAmount('reserves', totalSavedInVaults)})`;
             } else {
-                balanceCardTitle.textContent = isFutureProjection ? 'Saldo Livre Previsto' : 'Saldo Livre em Conta';
+                balanceCardTitle.textContent = 'Saldo';
                 toggleBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/15 text-white border border-white/15 backdrop-blur-md active:scale-95 transition-all';
                 toggleIcon.className = 'ph-bold ph-eye-slash';
                 toggleLabel.textContent = 'Sem reservas';
@@ -2921,6 +2980,8 @@
             incomeEye.title = `${hideIncomeAmounts ? 'Exibir' : 'Ocultar'} valores das receitas`;
             document.getElementById('income-eye-icon').className = `ph ${hideIncomeAmounts ? 'ph-eye-slash' : 'ph-eye'} text-base sm:text-lg`;
             setMonthCurrency('total-expense', expense);
+            setMonthCurrency('total-yield', totalYield);
+            document.getElementById('yield-count').textContent = `${yields.length} rendimento${yields.length !== 1 ? 's' : ''} registrado${yields.length !== 1 ? 's' : ''}`;
 
             const incomeCount = filtered.filter(t => t.type === 'income').length;
             const expenseCount = filtered.filter(t => t.type === 'expense').length;
@@ -4441,11 +4502,11 @@
                             </div>
                         ` : ''}
 
-                        <div class="flex items-center gap-2 pt-1">
+                        <div class="vault-balance-row flex items-center gap-2 pt-1">
                             <input type="text" id="vault-edit-${v.id}" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" aria-label="Novo saldo de ${v.name}" placeholder="Novo saldo (R$)" class="money-input flex-1 min-w-0 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
                             <button type="button" onclick="setVaultBalance('${bank.id}', '${v.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white">Atualizar valor</button>
                         </div>
-                        <div class="flex items-center gap-2 pt-1">
+                        <div class="vault-movement-row flex items-center gap-2 pt-1">
                             <input type="text" id="vault-move-${v.id}" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" placeholder="Valor (R$)" class="money-input flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
                             <button type="button" onclick="adjustVaultBalance('${bank.id}', '${v.id}', 'deposit')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors">
                                 + Guardar
@@ -4505,12 +4566,33 @@
                 return;
             }
             const oldBalance = Number(vault.balance) || 0;
-            vault.balance = Number(newBalance.toFixed(2));
-            bank.initialBalance = Number(((Number(bank.initialBalance) || 0) + oldBalance - vault.balance).toFixed(2));
+            const updatedBalance = Number(newBalance.toFixed(2));
+            const difference = Number((updatedBalance - oldBalance).toFixed(2));
+            if (difference > 0) {
+                transactions.push({
+                    id: createTransactionId(),
+                    desc: `Rendimento da reserva • ${vault.name}`,
+                    amount: difference,
+                    type: 'income',
+                    paymentMethod: 'account',
+                    category: 'Investimentos',
+                    bankId: bank.id,
+                    date: TODAY_STR,
+                    status: 'completed',
+                    completedAt: TODAY_STR,
+                    isVaultYield: true,
+                    vaultId: vault.id
+                });
+            } else if (difference < 0) {
+                bank.initialBalance = Number(((Number(bank.initialBalance) || 0) - difference).toFixed(2));
+            }
+            vault.balance = updatedBalance;
             saveState();
             renderApp();
             openVaultModal(bankId);
-            showToast(`Saldo de "${vault.name}" atualizado.`);
+            showToast(difference > 0
+                ? `Rendimento de ${formatCurrency(difference)} registrado em Investimentos • ${bank.name} • ${vault.name}.`
+                : `Saldo de "${vault.name}" atualizado.`);
         }
 
         function adjustVaultBalance(bankId, vaultId, action) {
@@ -5193,9 +5275,138 @@
             }, Math.max(1000, nextMidnight.getTime() - Date.now() + 100));
         }
 
+        let activeHomeTabIndex = 0;
+        let homeTabTransitionTimer = null;
+        function selectHomeTab(index) {
+            const tabs = [...document.querySelectorAll('.home-tab-button')];
+            const panels = [...document.querySelectorAll('.home-tab-panel')];
+            if (!tabs[index] || !panels[index]) return;
+            const previousIndex = activeHomeTabIndex;
+            const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (homeTabTransitionTimer) clearTimeout(homeTabTransitionTimer);
+            panels.forEach((panel, i) => {
+                panel.classList.remove('home-tab-enter-left', 'home-tab-enter-right', 'home-tab-exit-left', 'home-tab-exit-right');
+                if (i !== previousIndex && i !== index) panel.classList.add('hidden');
+            });
+            if (previousIndex !== index && !reducedMotion) {
+                const incoming = panels[index];
+                const outgoing = panels[previousIndex];
+                incoming.classList.remove('hidden');
+                incoming.classList.add(index > previousIndex ? 'home-tab-enter-right' : 'home-tab-enter-left');
+                outgoing.classList.remove('hidden');
+                outgoing.classList.add(index > previousIndex ? 'home-tab-exit-left' : 'home-tab-exit-right');
+                requestAnimationFrame(() => incoming.classList.remove('home-tab-enter-right', 'home-tab-enter-left'));
+                homeTabTransitionTimer = setTimeout(() => {
+                    outgoing.classList.add('hidden');
+                    outgoing.classList.remove('home-tab-exit-left', 'home-tab-exit-right');
+                    homeTabTransitionTimer = null;
+                }, 320);
+            } else {
+                panels.forEach((panel, i) => panel.classList.toggle('hidden', i !== index));
+            }
+            activeHomeTabIndex = index;
+            tabs.forEach((tab, i) => {
+                tab.setAttribute('aria-selected', String(i === index));
+                tab.tabIndex = i === index ? 0 : -1;
+                panels[i].setAttribute('aria-hidden', String(i !== index));
+            });
+            const indicator = document.getElementById('home-tab-indicator');
+            if (indicator) {
+                const navBounds = tabs[index].parentElement.getBoundingClientRect();
+                const tabBounds = tabs[index].getBoundingClientRect();
+                indicator.style.width = `${tabBounds.width}px`;
+                indicator.style.transform = `translateX(${tabBounds.left - navBounds.left}px)`;
+            }
+            const mobileQuickAdd = document.getElementById('mobile-quick-add');
+            mobileQuickAdd?.parentElement.classList.toggle('hidden', index === 3);
+            const inlineAdd = document.getElementById('transactions-inline-add');
+            if (inlineAdd) inlineAdd.style.display = index === 3 && window.matchMedia('(max-width: 639px)').matches ? 'flex' : 'none';
+            const tab = tabs[index];
+            const nav = tab.parentElement;
+            if (nav.scrollWidth > nav.clientWidth) {
+                const left = Math.max(0, tab.offsetLeft - nav.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2);
+                nav.scrollTo({ left, behavior: 'smooth' });
+            }
+            if (index === 2) requestAnimationFrame(() => renderBanks());
+        }
+
+        function initializeHomeNavigation() {
+            const main = document.getElementById('app-main');
+            const summaryGrid = document.getElementById('home-summary-grid');
+            const dashboardGrid = document.getElementById('home-dashboard-grid');
+            if (!main || !summaryGrid || !dashboardGrid) return;
+            const definitions = [
+                ['balance', 'Saldo', 'ph-house'],
+                ['income-expense', 'Receitas e despesas', 'ph-chart-pie-slice'],
+                ['banks', 'Bancos', 'ph-bank'],
+                ['transactions', 'Transações', 'ph-receipt']
+            ];
+            const navigation = document.createElement('nav');
+            navigation.className = 'home-tab-navigation mb-3 border-b border-slate-200 dark:border-slate-800';
+            navigation.setAttribute('aria-label', 'Seções da tela inicial');
+            navigation.setAttribute('role', 'tablist');
+            navigation.innerHTML = definitions.map(([key, label, icon], index) =>
+                `<button id="home-tab-${key}" type="button" role="tab" aria-label="${label}" title="${label}" aria-controls="home-panel-${key}" aria-selected="${index === 0}" tabindex="${index === 0 ? 0 : -1}" class="home-tab-button" onclick="selectHomeTab(${index})"><i class="ph ${icon}" aria-hidden="true"></i><span class="home-tab-label">${label}</span></button>`
+            ).join('');
+            const indicator = document.createElement('span');
+            indicator.id = 'home-tab-indicator';
+            indicator.className = 'home-tab-indicator';
+            indicator.setAttribute('aria-hidden', 'true');
+            navigation.prepend(indicator);
+            navigation.addEventListener('keydown', event => {
+                const current = [...navigation.querySelectorAll('[role="tab"]')].indexOf(event.target);
+                if (current < 0) return;
+                let next = null;
+                if (event.key === 'ArrowRight') next = (current + 1) % definitions.length;
+                if (event.key === 'ArrowLeft') next = (current + definitions.length - 1) % definitions.length;
+                if (event.key === 'Home') next = 0;
+                if (event.key === 'End') next = definitions.length - 1;
+                if (next !== null) { event.preventDefault(); selectHomeTab(next); navigation.querySelectorAll('[role="tab"]')[next].focus(); }
+            });
+            const panels = document.createElement('div');
+            panels.className = 'home-tab-panels mb-7';
+            const panelElements = definitions.map(([key]) => {
+                const panel = document.createElement('section');
+                panel.id = `home-panel-${key}`;
+                panel.className = 'home-tab-panel hidden min-w-0 space-y-4';
+                panel.setAttribute('role', 'tabpanel');
+                panel.setAttribute('aria-labelledby', `home-tab-${key}`);
+                panels.appendChild(panel);
+                return panel;
+            });
+            const [balancePanel, incomeExpensePanel, banksPanel, transactionsPanel] = panelElements;
+            const balanceCard = document.getElementById('home-balance-card');
+            const forecast = document.getElementById('monthly-forecast');
+            const pending = document.getElementById('pending-section');
+            balanceCard?.classList.remove('col-span-2', 'md:col-span-12', 'lg:col-span-6');
+            balancePanel.append(balanceCard, forecast, pending);
+            const incomeExpenseCards = document.createElement('div');
+            incomeExpenseCards.className = 'grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-5';
+            incomeExpenseCards.append(document.getElementById('home-income-card'), document.getElementById('home-expense-card'), document.getElementById('home-yield-card'));
+            incomeExpensePanel.appendChild(incomeExpenseCards);
+            banksPanel.appendChild(document.getElementById('home-banks-section'));
+            const transactionList = document.getElementById('transactions-panel');
+            transactionList.classList.remove('lg:col-span-7');
+            transactionsPanel.appendChild(transactionList);
+            const lowerCards = document.createElement('section');
+            lowerCards.className = 'grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 pb-8';
+            lowerCards.setAttribute('aria-label', 'Resumo financeiro e categorias');
+            lowerCards.append(document.getElementById('home-savings-card'), document.getElementById('home-category-card'));
+            main.insertBefore(navigation, summaryGrid);
+            main.insertBefore(panels, summaryGrid);
+            summaryGrid.remove();
+            dashboardGrid.remove();
+            main.appendChild(lowerCards);
+            selectHomeTab(0);
+        }
+        window.addEventListener('resize', () => {
+            if (document.getElementById('home-tab-indicator')) selectHomeTab(activeHomeTabIndex);
+        });
+
         // --- Initialize App ---
         window.addEventListener('DOMContentLoaded', () => {
             initTheme();
+            initializeHomeNavigation();
             const newCategoryPalette = document.getElementById('new-category-palette');
             if (newCategoryPalette) newCategoryPalette.innerHTML = categoryPaletteMarkup('new-category-color', '#64748b');
             if (!localStorage.getItem('finflow_last_snapshot_v1')) localStorage.setItem('finflow_last_snapshot_v1', JSON.stringify({ banks, transactions, monthlyBudget, includeVaultsInTotal }));
