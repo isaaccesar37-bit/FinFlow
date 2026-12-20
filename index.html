@@ -109,11 +109,11 @@
         .backup-subtab[aria-selected="true"] { color: #eef2ff; }
         .backup-subtab:focus-visible { outline: 2px solid #a5b4fc; outline-offset: -4px; }
         .settings-dialog { height: min(92vh, 52rem); transform-origin: center; }
-        .settings-dialog.settings-dialog-compact { height: auto; max-height: min(92vh, 52rem); }
-        #settings-modal-content.settings-dialog-compact-content { min-height: 0; flex: 0 1 auto; overflow-y: auto; }
-        .settings-dialog-compact .settings-panel-stage { flex: 0 1 auto; }
-        .settings-dialog-compact .settings-backup-panel { min-height: auto; }
-        .settings-dialog-compact #backup-subtab-backup { min-height: auto; }
+        #settings-modal-content.settings-backup-layout { overflow-y: hidden; }
+        .settings-backup-layout .settings-panel-stage { min-height: 0; flex: 1 1 0%; }
+        .settings-backup-layout .settings-backup-panel { min-height: 0; }
+        .settings-backup-layout #backup-subtab-backup { min-height: 0; flex: 1 1 auto; }
+        @media (max-height: 700px) { #settings-modal-content.settings-backup-layout { overflow-y: auto; } .settings-backup-layout .settings-panel-stage { min-height: auto; flex: 0 0 auto; } .settings-backup-layout .settings-backup-panel { min-height: auto; } .settings-backup-layout #backup-subtab-backup { min-height: auto; flex: 0 0 auto; } }
         .backup-transfer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; align-items: stretch; }
         @media (max-width: 420px) { .backup-transfer-grid { grid-template-columns: minmax(0, 1fr); } }
         .account-preference-track { transition: background-color 220ms ease, box-shadow 220ms ease; }
@@ -4948,8 +4948,7 @@
             modal.classList.add('flex');
             const dialog = modal.querySelector('.settings-dialog');
             if (dialog) {
-                dialog.classList.add('settings-dialog-compact');
-                document.getElementById('settings-modal-content')?.classList.add('settings-dialog-compact-content');
+                document.getElementById('settings-modal-content')?.classList.add('settings-backup-layout');
                 dialog.classList.remove('settings-dialog-enter');
                 if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
                     const dialogBounds = dialog.getBoundingClientRect();
@@ -4996,9 +4995,7 @@
             const nextIndex = tabs.findIndex(el => el.dataset.settingsTab === tab);
             const previousIndex = tabs.findIndex(el => el.dataset.settingsTab === activeSettingsTab);
             if (nextIndex < 0) return;
-            const settingsDialog = document.querySelector('#settings-modal .settings-dialog');
-            settingsDialog?.classList.toggle('settings-dialog-compact', tab === 'backup');
-            document.getElementById('settings-modal-content')?.classList.toggle('settings-dialog-compact-content', tab === 'backup');
+            document.getElementById('settings-modal-content')?.classList.toggle('settings-backup-layout', tab === 'backup');
             const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             if (settingsTabTransitionTimer) clearTimeout(settingsTabTransitionTimer);
             panels.forEach(panel => panel.classList.remove('settings-panel-enter-left', 'settings-panel-enter-right', 'settings-panel-exit-left', 'settings-panel-exit-right'));
