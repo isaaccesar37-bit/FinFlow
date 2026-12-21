@@ -2842,21 +2842,24 @@
         }
 
         // --- Filtering & Data Calculation ---
-        function getFilteredTransactions() {
-            const monthVal = document.getElementById('month-filter').value;
-            const searchVal = document.getElementById('search-input').value.toLowerCase().trim();
+        function getMonthlyEntries(month) {
+            return transactions.filter(tx => {
+                if (!tx.isCardInvoiceSummary) return tx.date?.slice(0, 7) === month;
+                // Keep legacy totals only for statements without itemized purchases.
+                const bank = banks.find(b => b.id === tx.bankId);
+                if (!bank) return tx.date?.slice(0, 7) === month;
+                return getCardBillingMonth(tx, bank) === month && !transactions.some(item =>
+                    item.bankId === tx.bankId && item.type === 'expense' &&
+                    item.paymentMethod === 'credit' && !item.isCardInvoiceSummary &&
+                    getCardBillingMonth(item, bank) === month);
+            });
+        }
 
-            return transactions
-                .filter(tx => {
-                    const bank = tx.paymentMethod === 'credit' ? banks.find(item => item.id === tx.bankId) : null;
-                    const matchMonth = bank ? getCardBillingMonth(tx, bank) === monthVal : tx.date.startsWith(monthVal);
-                    const matchSearch = !searchVal || 
-                        tx.desc.toLowerCase().includes(searchVal) || 
-                        tx.category.toLowerCase().includes(searchVal);
-                    if (!matchMonth || !matchSearch) return false;
-                    if (bank && !tx.isCardInvoiceSummary && transactions.some(item => item.isCardInvoiceSummary && item.bankId === bank.id && getCardBillingMonth(item, bank) === monthVal)) return false;
-                    return true;
-                })
+        function getFilteredTransactions() {
+            const month = document.getElementById('month-filter').value;
+            const search = document.getElementById('search-input').value.toLowerCase().trim();
+            return getMonthlyEntries(month)
+                .filter(tx => !search || tx.desc.toLowerCase().includes(search) || tx.category.toLowerCase().includes(search))
                 .sort((a, b) => new Date(b.date) - new Date(a.date));
         }
 
@@ -3482,14 +3485,7 @@
 
         function getCategoryExpenses() {
             const month = document.getElementById('month-filter')?.value || TODAY_STR.slice(0, 7);
-            const inMonth = transactions.filter(tx => {
-                if (tx.type !== 'expense') return false;
-                return String(tx.date || '').slice(0, 7) === month;
-            });
-            return inMonth.filter(tx => {
-                if (!tx.isCardInvoiceSummary) return true;
-                return !inMonth.some(item => !item.isCardInvoiceSummary && item.paymentMethod === 'credit' && item.bankId === tx.bankId);
-            });
+            return getMonthlyEntries(month).filter(tx => tx.type === 'expense');
         }
 
         function renderChart() {
