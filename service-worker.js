@@ -1,5 +1,5 @@
-const CACHE = 'finflow-v203';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './firebase-auth.js?v=finflow-202', './firebase-config.js', './assets/card-brands/american-express.png', './assets/card-brands/hipercard.png', './assets/card-brands/banescard.png', './assets/card-brands/diners-club.png', './assets/card-brands/credtodos.png', './assets/card-brands/elo.png', './assets/card-brands/visa.png', './assets/card-brands/mastercard.png', './assets/card-brands/cabal.png'];
+const CACHE = 'finflow-v204';
+const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './firebase-auth.js?v=finflow-204', './firebase-config.js', './assets/card-brands/american-express.png', './assets/card-brands/hipercard.png', './assets/card-brands/banescard.png', './assets/card-brands/diners-club.png', './assets/card-brands/credtodos.png', './assets/card-brands/elo.png', './assets/card-brands/visa.png', './assets/card-brands/mastercard.png', './assets/card-brands/cabal.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE.map(path => new Request(path, { cache: 'reload' })))));

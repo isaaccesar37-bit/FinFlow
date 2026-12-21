@@ -14,6 +14,7 @@ let unsubscribeHistory = null;
 let historyReadTimer;
 let historySubscription = 0;
 let historyWriteTimer;
+const pendingHistorySync = new Map();
 let historyResetInProgress = false;
 const localProfileOwnerKey = 'finflow_local_profile_owner_v1';
 const localProfileCacheKey = uid => `finflow_local_profile_cache_v1_${uid}`;
@@ -495,11 +496,13 @@ async function loadUserData(user) {
       if (pendingIsNewer) {
         const recoveredLocal = { ...localSnapshot, categories: mergedCategories };
         await withTimeout(setDoc(ref, { ...recoveredLocal, updatedAt: serverTimestamp() }, { merge: true }));
+        if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid) return;
         clearPendingCloudState(user.uid, pendingCloudState.token);
         cloudSnapshot = recoveredLocal;
         applyData(recoveredLocal);
         window.showToast('Compras recentes recuperadas e sincronizadas com a nuvem.');
       } else if (pendingCloudState) {
+        if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid) return;
         clearPendingCloudState(user.uid, pendingCloudState.token);
       }
       if (!pendingIsNewer && window.isFinflowStarterData?.(cloudSnapshot)) {
@@ -520,6 +523,7 @@ async function loadUserData(user) {
       if (pendingCloudState) {
         const recoveredLocal = { ...localSnapshot, categories: localSnapshot.categories || null };
         await withTimeout(setDoc(ref, { ...recoveredLocal, updatedAt: serverTimestamp() }, { merge: true }));
+        if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid) return;
         clearPendingCloudState(user.uid, pendingCloudState.token);
         cloudSnapshot = recoveredLocal;
         applyData(recoveredLocal);
@@ -535,6 +539,7 @@ async function loadUserData(user) {
       }
       if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid) return;
     }
+    if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid) return;
     cloudReady = true;
     // Once this profile's cloud state has been fetched and reconciled, its
     // temporary account-switch cache is redundant. Keep the active local state
@@ -598,6 +603,8 @@ function scheduleFinflowHistorySync() {
   const uid = activeUid, generation = loadGeneration;
   if (!firebaseConfigured || !cloudReady || !historyProfileActive(uid, generation)) return;
   clearTimeout(historyWriteTimer);
+  const revision = Symbol();
+  pendingHistorySync.set(uid, revision);
   historyWriteTimer = setTimeout(async () => {
     if (!historyProfileActive(uid, generation)) return;
     try {
@@ -618,6 +625,7 @@ function scheduleFinflowHistorySync() {
         operations.slice(start, start + 450).forEach(operation => batch.set(operation.ref, operation.value));
         await batch.commit();
       }
+    if (pendingHistorySync.get(uid) === revision) pendingHistorySync.delete(uid);
     } catch (error) {
       console.error('Falha ao sincronizar o histórico com a nuvem.', error);
       window.showToast('Falha ao sincronizar o histórico com a nuvem.', 'error');
@@ -826,6 +834,18 @@ function applyData(data) {
   window.renderApp();
 }
 
+function releaseLocalProfile() {
+  const uid = activeLocalProfileUid;
+  if (!uid || localStorage.getItem(localProfileOwnerKey) !== uid) return;
+  const synced = activeUid === uid && cloudReady && cloudSnapshot &&
+    !pendingCloudWrites && !readPendingCloudState(uid) && !readPendingBankOrder(uid) &&
+    !pendingHistorySync.has(uid) && !window._finflowConflict &&
+    localStorage.getItem(pendingHistoryResetKey(uid)) !== 'true' &&
+    JSON.stringify(currentLocalData()) === JSON.stringify(cloudSnapshot);
+  if (synced) localStorage.removeItem(localProfileCacheKey(uid));
+  else saveLocalProfileCache(uid);
+}
+
 function saveLocalProfileCache(uid) {
   if (!uid) return;
   const cached = {
@@ -849,7 +869,7 @@ function clearActiveLocalProfile() {
 
 function prepareLocalProfileForUser(uid) {
   if (!uid || activeLocalProfileUid === uid) return;
-  if (activeLocalProfileUid) saveLocalProfileCache(activeLocalProfileUid);
+  releaseLocalProfile();
   let cached = null;
   try { cached = JSON.parse(localStorage.getItem(localProfileCacheKey(uid)) || 'null'); } catch {}
   if (cached && Array.isArray(cached.banks) && Array.isArray(cached.transactions)) {
@@ -867,7 +887,13 @@ function prepareLocalProfileForUser(uid) {
 }
 
 function clearLocalProfileAfterSignOut() {
-  if (activeLocalProfileUid) saveLocalProfileCache(activeLocalProfileUid);
+  const owner = localStorage.getItem(localProfileOwnerKey);
+  if (owner && owner !== activeLocalProfileUid) {
+    activeLocalProfileUid = null;
+    location.reload();
+    return;
+  }
+  releaseLocalProfile();
   clearActiveLocalProfile();
   activeLocalProfileUid = null;
   try { localStorage.removeItem(localProfileOwnerKey); } catch {}
@@ -1034,6 +1060,7 @@ else onAuthStateChanged(auth, user => {
 });
 
 window.persistFinflowState = data => {
+  if (firebaseConfigured && !window.canReadFinflowHistory()) return Promise.resolve(false);
   let payload;
   try { payload = JSON.parse(JSON.stringify({ ...currentLocalData(), ...data })); }
   catch (error) { console.error('Falha ao preparar os dados para sincronização.', error); return Promise.resolve(false); }
