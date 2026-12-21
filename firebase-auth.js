@@ -585,7 +585,7 @@ function normalizeHistoryEntries(entries) {
 }
 
 function readLocalFinflowHistory() {
-  try { return normalizeHistoryEntries(JSON.parse(localStorage.getItem('finflow_history_v1') || '[]')); }
+  try { return normalizeHistoryEntries(window.readFinflowHistory()); }
   catch { return []; }
 }
 
@@ -595,7 +595,7 @@ function readDeletedHistoryIds() {
 }
 
 function writeLocalFinflowHistory(entries, deletedIds = readDeletedHistoryIds()) {
-  localStorage.setItem('finflow_history_v1', JSON.stringify(normalizeHistoryEntries(entries).slice(0, 15)));
+  localStorage.setItem('finflow_history_v1', window.encodeFinflowHistory(normalizeHistoryEntries(entries)));
   localStorage.setItem('finflow_history_deleted_v1', JSON.stringify([...new Set(deletedIds)]));
   window.dispatchEvent(new CustomEvent('finflow-history-updated'));
 }
@@ -615,7 +615,7 @@ function scheduleFinflowHistorySync() {
       // A partial local list is never evidence of deletion on another device.
       const remote = new Map(existing.docs.map(item => [item.id, item.data().deleted]));
       const removed = new Set(readDeletedHistoryIds());
-      const entries = readLocalFinflowHistory().slice(0, 15).filter(entry => !remote.has(entry.id) && !removed.has(entry.id));
+      const entries = readLocalFinflowHistory().slice(0, window.finflowHistoryLimit).filter(entry => !remote.has(entry.id) && !removed.has(entry.id));
       const deletedIds = [...removed].filter(id => !remote.get(id));
       const operations = [];
       entries.forEach(entry => operations.push({ type: 'set', ref: doc(db, 'users', uid, 'history', entry.id), value: { ...entry, deleted: false } }));
@@ -700,9 +700,9 @@ function mergeHistorySnapshot(snapshot) {
       if (entry.id && !deletedIds.has(entry.id) && !merged.has(entry.id)) merged.set(entry.id, entry);
     });
     const sorted = [...merged.values()].sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
-    sorted.slice(15).forEach(entry => deletedIds.add(entry.id));
-    const nextEntries = sorted.slice(0, 15);
-    const rawLocalHistory = (() => { try { return JSON.parse(localStorage.getItem('finflow_history_v1') || '[]'); } catch { return []; } })();
+    sorted.slice(window.finflowHistoryLimit).forEach(entry => deletedIds.add(entry.id));
+    const nextEntries = sorted.slice(0, window.finflowHistoryLimit);
+    const rawLocalHistory = (() => { try { return window.readFinflowHistory(); } catch { return []; } })();
     const before = JSON.stringify([rawLocalHistory, readDeletedHistoryIds()]);
     const after = JSON.stringify([nextEntries, [...deletedIds].sort()]);
     if (before !== after) writeLocalFinflowHistory(nextEntries, [...deletedIds]);
@@ -756,7 +756,7 @@ window.clearFinflowAccountHistory = async () => {
 
 window.persistFinflowHistory = entries => {
   const normalized = normalizeHistoryEntries(entries);
-  writeLocalFinflowHistory(normalized.slice(0, 15), readDeletedHistoryIds());
+  writeLocalFinflowHistory(normalized.slice(0, window.finflowHistoryLimit), readDeletedHistoryIds());
   scheduleFinflowHistorySync();
 };
 
@@ -859,7 +859,7 @@ function saveLocalProfileCache(uid) {
     ...currentLocalData(),
     bankOrder: window.getFinflowBankOrder?.() || [],
     displayPreferences: window.getFinflowDisplayPreferences?.() || [],
-    history: readLocalFinflowHistory(),
+    encodedHistory: window.encodeFinflowHistory(readLocalFinflowHistory()),
     historyDeletedIds: readDeletedHistoryIds()
   };
   try { localStorage.setItem(localProfileCacheKey(uid), JSON.stringify(cached)); }
@@ -883,7 +883,7 @@ function prepareLocalProfileForUser(uid) {
     applyData(cached);
     window.applyFinflowBankOrder?.(Array.isArray(cached.bankOrder) ? cached.bankOrder : [], { persist: false, render: false });
     window.applyFinflowDisplayPreferences?.(Array.isArray(cached.displayPreferences) ? cached.displayPreferences : ['income', 'reserves'], { persist: false, render: false });
-    writeLocalFinflowHistory(Array.isArray(cached.history) ? cached.history : [], Array.isArray(cached.historyDeletedIds) ? cached.historyDeletedIds : []);
+    writeLocalFinflowHistory(cached.encodedHistory ? window.readFinflowHistory(cached.encodedHistory) : Array.isArray(cached.history) ? cached.history : [], Array.isArray(cached.historyDeletedIds) ? cached.historyDeletedIds : []);
   } else {
     // Unassigned legacy localStorage is not trusted for any account. The matching
     // account's cloud document remains the source used to rebuild its workspace.
