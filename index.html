@@ -837,6 +837,21 @@
     </div>
 
     <!-- Modal: Pending entries -->
+    <dialog id="posting-dialog" aria-labelledby="posting-title" class="m-auto w-[min(92vw,26rem)] rounded-3xl border border-slate-200 bg-white p-5 text-slate-900 shadow-xl backdrop:bg-slate-950/75 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+        <form method="dialog" class="space-y-3">
+            <h2 id="posting-title" class="text-lg font-bold">Em qual mês registrar?</h2>
+            <p id="posting-detail" class="break-words text-sm font-semibold"></p>
+            <p id="posting-info" class="text-sm text-slate-600 dark:text-slate-300"></p>
+            <button value="today" type="submit" class="block w-full rounded-xl bg-blue-600 p-3 text-left font-bold text-white hover:bg-blue-700">
+                <span id="posting-today"></span><small class="block font-normal">Usar a data de efetivação</small>
+            </button>
+            <button value="scheduled" type="submit" class="block w-full rounded-xl border border-slate-300 p-3 text-left font-bold dark:border-slate-600">
+                <span id="posting-original"></span><small class="block font-normal">Manter a data programada</small>
+            </button>
+            <button value="cancel" type="submit" class="block w-full rounded-xl p-2 text-sm font-semibold">Cancelar</button>
+        </form>
+    </dialog>
+
     <div id="pending-modal" onclick="if(event.target===this) closePendingModal()" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-5">
         <div onclick="event.stopPropagation()" class="w-full max-w-2xl rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-2xl max-h-[88vh] flex flex-col">
             <div class="flex items-start justify-between gap-4 mb-4">
@@ -2337,7 +2352,8 @@
             const endOfMonth = `${month}-${String(lastDay).padStart(2, '0')}`;
             if (month < TODAY_STR.slice(0, 7)) {
                 transactions.forEach(tx => {
-                    if (!tx.date || tx.date <= endOfMonth || tx.date > TODAY_STR) return;
+                    const balanceDate = tx.status === 'completed' && tx.paymentMethod !== 'credit' && tx.completedAt ? tx.completedAt : tx.date;
+                    if (!balanceDate || balanceDate <= endOfMonth || balanceDate > TODAY_STR) return;
                     if (tx.isVaultYield) return;
                     const wasIncludedInBalance = !tx.id.startsWith('tx_') && (tx.status !== 'pending' || (tx.type === 'expense' && (tx.paymentMethod || 'account') === 'account' && tx.isFixed !== true && tx.date <= TODAY_STR));
                     if (!wasIncludedInBalance) return;
@@ -2374,16 +2390,52 @@
             return estimate;
         }
 
-        function completePendingTransaction(id) {
+        function movementDate(tx) {
+            return tx.status === 'completed' && tx.useCompletionDate && tx.completedAt && tx.paymentMethod !== 'credit'
+                ? tx.completedAt : tx.date;
+        }
+
+        function choosePostingDate(tx, today) {
+            const dialog = document.getElementById('posting-dialog');
+            if (dialog.open) return Promise.resolve('cancel');
+            const income = tx.type === 'income';
+            document.getElementById('posting-title').textContent = income ? 'Em qual mês registrar a receita?' : 'Em qual mês registrar a despesa?';
+            document.getElementById('posting-detail').textContent = tx.desc + ' • ' + formatCurrency(tx.amount);
+            document.getElementById('posting-info').textContent = (income ? 'O valor entra na conta hoje.' : 'O valor sai da conta hoje.') + ' Escolha em qual mês a movimentação aparece no histórico e nos relatórios.';
+            document.getElementById('posting-today').textContent = formatInvoiceMonth(today.slice(0, 7)) + ' • ' + formatDate(today);
+            document.getElementById('posting-original').textContent = formatInvoiceMonth(tx.date.slice(0, 7)) + ' • ' + formatDate(tx.date);
+            dialog.returnValue = 'cancel';
+            return new Promise(resolve => {
+                dialog.addEventListener('close', () => resolve(dialog.returnValue), { once: true });
+                dialog.showModal();
+            });
+        }
+
+        async function completePendingTransaction(id) {
             const tx = transactions.find(item => item.id === id);
-            if (!tx) return;
+            if (!tx || tx.status === 'completed') return;
             if (tx.type === 'expense' && tx.paymentMethod === 'credit') {
                 showToast('Compras no crédito são efetivadas automaticamente quando a fatura fecha.', 'error');
                 return;
             }
-            if (tx.type === 'expense' && tx.date > TODAY_STR && !window.confirm('Efetivar agora a despesa "' + tx.desc + '"? O valor será descontado do saldo antes da data ' + formatDate(tx.date) + '.')) return;
-            tx.status = 'completed'; tx.completedAt = TODAY_STR;
-            saveState(); renderApp(); showToast('Lançamento efetivado e saldo atualizado.');
+            const today = localDateKey(new Date());
+            const choose = ['income','expense'].includes(tx.type) && tx.paymentMethod !== 'credit' &&
+                tx.date && tx.date.slice(0, 7) !== today.slice(0, 7);
+            if (choose) {
+                const original = JSON.stringify(tx);
+                const choice = await choosePostingDate(tx, today);
+                if (!['today','scheduled'].includes(choice)) return;
+                if (!transactions.includes(tx) || JSON.stringify(tx) !== original || localDateKey(new Date()) !== today) {
+                    showToast('Os dados mudaram. Confira o lançamento e tente novamente.', 'error');
+                    return;
+                }
+                tx.useCompletionDate = choice === 'today';
+            } else if (tx.type === 'expense' && tx.date > today && !window.confirm('Efetivar agora a despesa "' + tx.desc + '"? O valor será descontado do saldo antes da data ' + formatDate(tx.date) + '.')) return;
+            tx.status = 'completed';
+            tx.completedAt = today;
+            saveState();
+            renderApp();
+            showToast(choose ? 'Movimentação registrada em ' + formatInvoiceMonth(movementDate(tx).slice(0, 7)) + '. Saldo atualizado.' : 'Lançamento efetivado e saldo atualizado.');
         }
 
         function completeCardInvoice(bankId, month) {
@@ -2889,7 +2941,7 @@
         // --- Filtering & Data Calculation ---
         function getMonthlyEntries(month) {
             return transactions.filter(tx => {
-                if (!tx.isCardInvoiceSummary) return tx.date?.slice(0, 7) === month;
+                if (!tx.isCardInvoiceSummary) return movementDate(tx)?.slice(0, 7) === month;
                 // Keep legacy totals only for statements without itemized purchases.
                 const bank = banks.find(b => b.id === tx.bankId);
                 if (!bank) return tx.date?.slice(0, 7) === month;
@@ -2906,7 +2958,7 @@
         }
 
         function compareTransactionDates(a, b) {
-            return String(b.date || '').localeCompare(String(a.date || '')) ||
+            return String(movementDate(b) || '').localeCompare(String(movementDate(a) || '')) ||
                 registrationTime(b) - registrationTime(a);
         }
 
@@ -2916,7 +2968,7 @@
             const date = new Date(time);
             const day = date.toLocaleDateString('pt-BR');
             const clock = date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-            return ' • Lançado ' + (day === formatDate(tx.date) ? '' : 'em ' + day + ' ') + 'às ' + clock;
+            return ' • Lançado ' + (day === formatDate(movementDate(tx)) ? '' : 'em ' + day + ' ') + 'às ' + clock;
         }
 
         function getFilteredTransactions() {
@@ -2934,7 +2986,7 @@
             return transactions.filter(tx => {
                 const bank = banks.find(item => item.id === tx.bankId);
                 const destination = banks.find(item => item.id === tx.toBankId);
-                const referenceMonth = String(tx.date || '').slice(0, 7);
+                const referenceMonth = String(movementDate(tx) || '').slice(0, 7);
                 if (period === 'selected' && referenceMonth !== month) return false;
                 const searchable = [tx.desc, tx.category, bank?.name || tx.bankSnapshot?.name,
                     destination?.name || tx.toBankSnapshot?.name, tx.paymentMethod === 'credit' ? 'cartão crédito' : 'conta banco'];
@@ -2980,7 +3032,7 @@
             if (!activeCategoryFilter) return;
             const filtered = getCategoryExpenses()
                 .filter(tx => (tx.category || 'Outros').split(' · ')[0] === activeCategoryFilter)
-                .sort((a, b) => new Date(b.date) - new Date(a.date));
+                .sort(compareTransactionDates);
             const total = filtered.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
             document.getElementById('summary-modal-title').textContent = `Despesas • ${activeCategoryFilter}`;
             document.getElementById('summary-modal-summary').textContent = `${filtered.length} lançamento${filtered.length === 1 ? '' : 's'} • ${formatCurrency(total)} • ${formatInvoiceMonth(document.getElementById('month-filter').value || TODAY_STR.slice(0, 7))}`;
@@ -3028,10 +3080,10 @@
                 if (tx.paymentMethod === 'credit') {
                     return tx.bankId === bank.id && getCardBillingMonth(tx, bank) === month;
                 }
-                return (tx.bankId === bank.id || tx.toBankId === bank.id) && String(tx.date || '').startsWith(month);
+                return (tx.bankId === bank.id || tx.toBankId === bank.id) && String(movementDate(tx) || '').startsWith(month);
             });
             const visibleTransactions = monthTransactions
-                .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id).localeCompare(String(a.id)));
+                .sort(compareTransactionDates);
             const accountIncome = visibleTransactions.filter(tx => tx.type === 'income' && (tx.paymentMethod || 'account') === 'account' && tx.bankId === bank.id).reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
             const accountExpense = visibleTransactions.filter(tx => tx.type === 'expense' && (tx.paymentMethod || 'account') === 'account' && tx.bankId === bank.id).reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
             const cardExpense = visibleTransactions.filter(tx => tx.type === 'expense' && tx.paymentMethod === 'credit').reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
@@ -3393,7 +3445,7 @@
                 const isIncome = tx.type === 'income';
                 const isTransfer = tx.type === 'transfer';
                 const isCredit = tx.paymentMethod === 'credit';
-                const isFuture = tx.date > TODAY_STR;
+                const isFuture = tx.status !== 'completed' && tx.date > TODAY_STR;
                 const canCompleteHere = containerId === 'summary-modal-list' && !isTransfer && tx.status !== 'completed' && (tx.status === 'pending' || isFuture) && !(tx.type === 'expense' && isCredit);
                 const catList = CATEGORIES[tx.type] || CATEGORIES.expense;
                 const category = tx.category || '';
@@ -3449,7 +3501,8 @@
                                 <div class="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 break-words text-xs text-slate-500 dark:text-slate-400">
                                     ${bankTrailHtml}
                                     <span>•</span>
-                                    <span>${formatDate(tx.date)}${registrationLabel(tx)}</span>
+                                    <span>${formatDate(movementDate(tx))}${registrationLabel(tx)}</span>
+                                    ${tx.status === 'completed' && typeof tx.useCompletionDate === 'boolean' && tx.completedAt !== tx.date ? '<span>• ' + (tx.useCompletionDate ? 'Programada para ' + formatDate(tx.date) : 'Efetivada em ' + formatDate(tx.completedAt)) + '</span>' : ''}
                                 </div>
                             </div>
                         </div>
@@ -4226,13 +4279,14 @@
             const recurring = repeatsMonthly && changes.type !== 'transfer' && changes.isFixed;
             const updatedRecord = (row, month, id, startMonth, endMonth) => {
                 const date = recurringDateForMonth(anchorDay, month);
-                const preserveCompleted = row.status === 'completed' && date <= TODAY_STR;
+                const preserveCompleted = row.status === 'completed' && (date <= TODAY_STR || (row.date === date && row.completedAt && row.paymentMethod !== 'credit' && changes.paymentMethod !== 'credit'));
                 const status = changes.type === 'expense' && changes.paymentMethod === 'credit'
                     ? preserveCompleted ? 'completed' : getCardTransactionStatus(changes.bankId, date)
                     : preserveCompleted ? 'completed' : getAccountTransactionStatus(changes.type, changes.isFixed, date);
                 return {
                     ...row, ...changes, id: row.id, date, status,
                     completedAt: status === 'completed' ? (row.completedAt || TODAY_STR) : undefined,
+                    useCompletionDate: status === 'completed' && row.date === date && changes.paymentMethod !== 'credit' ? row.useCompletionDate : undefined,
                     recurrenceId: id,
                     recurrenceMonth: month,
                     recurrenceStartMonth: startMonth,
@@ -4388,13 +4442,14 @@
                         const recurrenceId = repeatsMonthly ? (previous.recurrenceId || previous.id) : null;
                         if (previous.recurrenceId && !repeatsMonthly) truncateFixedExpenseSeriesFrom(previous.recurrenceId, date.slice(0, 7), previous.id);
                         const samePaidCardCharge = previous.paymentMethod === 'credit' && paymentMethod === 'credit' && previous.bankId === bankId && previous.date === date && Number(previous.amount) === amount;
-                        const preserveEffectiveStatus = previous.status === 'completed' && date <= TODAY_STR;
+                        const preserveEffectiveStatus = previous.status === 'completed' && (date <= TODAY_STR || (previous.date === date && previous.completedAt && previous.paymentMethod !== 'credit' && paymentMethod !== 'credit'));
                         const status = type === 'expense' && paymentMethod === 'credit'
                             ? (activeSelectedBank ? getCardTransactionStatus(bankId, date, samePaidCardCharge) : (preserveEffectiveStatus ? 'completed' : previous.status || 'pending'))
                             : preserveEffectiveStatus ? 'completed' : getAccountTransactionStatus(type, isFixed, date);
                         transactions[idx] = {
                             ...previous, ...changes, status,
                             completedAt: status === 'completed' ? (previous.completedAt || TODAY_STR) : undefined,
+                            useCompletionDate: status === 'completed' && previous.date === date && paymentMethod !== 'credit' ? previous.useCompletionDate : undefined,
                             recurrenceId: recurrenceId || undefined,
                             recurrenceMonth: repeatsMonthly ? date.slice(0, 7) : undefined,
                             recurrenceStartMonth: repeatsMonthly ? (previous.recurrenceStartMonth || date.slice(0, 7)) : undefined,
@@ -4980,7 +5035,7 @@
                 const bankLabel = tx.type === 'transfer' ? `${bankName} -> ${toBankName}` : bankName;
                 const typeLabel = tx.type === 'transfer' ? 'Transferência' : (tx.type === 'income' ? 'Receita' : 'Despesa');
                 return [
-                    formatDate(tx.date),
+                    formatDate(movementDate(tx)),
                     `"${tx.desc.replace(/"/g, '""')}"`,
                     tx.category,
                     `"${bankLabel}"`,
