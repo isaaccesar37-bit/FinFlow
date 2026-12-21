@@ -410,7 +410,7 @@
                     <i id="theme-icon" class="ph ph-moon text-lg"></i>
                 </button>
                 <!-- Add Transaction Button (Desktop/Tablet) -->
-                <button id="header-add-transaction" onclick="openModal()" class="hidden sm:flex items-center gap-2 border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-md shadow-indigo-950/30 transition-all active:scale-95 shrink-0">
+                <button onclick="openModal()" class="hidden sm:flex items-center gap-2 border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-md shadow-indigo-950/30 transition-all active:scale-95 shrink-0">
                     <i class="ph-bold ph-plus text-sm"></i>
                     <span>Nova Transação</span>
                 </button>
@@ -703,7 +703,9 @@
                         </div>
                     </div>
                 </div>
-
+                <button id="transactions-inline-add" type="button" onclick="openModal()" class="hidden sm:hidden mb-3 w-full items-center justify-center gap-2 rounded-xl border border-indigo-400/30 bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm">
+                    <i class="ph-bold ph-plus"></i><span>Nova Transação</span>
+                </button>
 
                 <!-- Transaction Items Container -->
                 <div id="transactions-list" class="flex-1 overflow-y-auto max-h-[520px] space-y-2 pr-1">
@@ -715,7 +717,7 @@
         </div>
     </div>
 
-    <!-- Fixed Bottom Action Bar -->
+    <!-- Mobile Fixed Bottom Action Bar -->
     <div class="sm:hidden fixed bottom-5 inset-x-0 z-40 flex justify-center pointer-events-none">
         <button id="mobile-quick-add" onclick="openModal()" class="pointer-events-auto flex items-center justify-center gap-2 border border-indigo-400/30 py-3 px-5 rounded-full text-sm font-semibold bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-xl shadow-indigo-950/40 active:scale-95 transition-transform">
             <i class="ph-bold ph-plus text-base"></i>
@@ -6139,14 +6141,9 @@
                 indicator.style.transform = `translateX(${tabBounds.left - navBounds.left}px)`;
             }
             const mobileQuickAdd = document.getElementById('mobile-quick-add');
-            if (mobileQuickAdd) {
-                mobileQuickAdd.parentElement.classList.toggle('sm:hidden', index !== 3);
-                mobileQuickAdd.parentElement.classList.remove('hidden');
-            }
-            const headerAdd = document.getElementById('header-add-transaction');
-            headerAdd?.classList.toggle('sm:flex', index !== 3);
-
-
+            mobileQuickAdd?.parentElement.classList.toggle('hidden', index === 3);
+            const inlineAdd = document.getElementById('transactions-inline-add');
+            if (inlineAdd) inlineAdd.style.display = index === 3 && window.matchMedia('(max-width: 639px)').matches ? 'flex' : 'none';
             const tab = tabs[index];
             const nav = tab.parentElement;
             if (nav.scrollWidth > nav.clientWidth) {
