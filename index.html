@@ -159,6 +159,8 @@
         .account-preference-switch[aria-checked="true"] .account-preference-track { background-color: #4f46e5; box-shadow: 0 0 0 2px rgba(99,102,241,.14); }
         .account-preference-switch[aria-checked="true"] .account-preference-knob { transform: translateX(1rem); }
         .settings-dialog.settings-dialog-enter { animation: settings-dialog-expand 360ms cubic-bezier(.22,1,.36,1) both; }
+        .dialog-expand.settings-dialog-enter { animation: settings-dialog-expand 360ms cubic-bezier(.22,1,.36,1) both; }
+        @media (prefers-reduced-motion: reduce) { .dialog-expand.settings-dialog-enter { animation:none; } }
         @keyframes settings-dialog-expand { from { opacity: 0; transform: scale(.08); } to { opacity: 1; transform: scale(1); } }
         .settings-main-indicator { position: absolute; z-index: 0; top: .25rem; bottom: .25rem; left: 0; width: 0; border: 0; border-radius: 9999px; background: rgba(79,70,229,.28); box-shadow: 0 2px 10px rgba(49,46,129,.2); opacity: 0; transition: transform 340ms cubic-bezier(.22,1,.36,1), width 340ms cubic-bezier(.22,1,.36,1), opacity 160ms ease; pointer-events: none; }
         .settings-main-tab { position: relative; z-index: 1; display: flex; min-width: 0; min-height: 2.55rem; align-items: center; justify-content: center; border-radius: 9999px; padding: .4rem .15rem; color: #aab7cb; font-size: .64rem; font-weight: 650; line-height: 1.1; text-align: center; transition: color 180ms ease; }
@@ -400,6 +402,23 @@
         .home-tab-panels { position:relative; overflow:clip; overflow-anchor:none; }
         .home-tab-panel.home-tab-exit-left, .home-tab-panel.home-tab-exit-right { position:absolute; top:0; left:0; width:100%; pointer-events:none; }
         @media (min-width:640px) { #mobile-quick-add-bar { display:none!important; } }
+
+        .pending-carousel-frame[data-single-option="true"] .pending-carousel-control,
+        .pending-carousel-frame[data-single-option="true"] #pending-carousel-dots { display:none!important; }
+        .pending-carousel-frame[data-single-option="true"] { padding-bottom:0; }
+        .pending-carousel-frame[data-single-option="true"] #pending-carousel { padding-inline:0; }
+        #transaction-modal .new-transaction-expand.settings-dialog-enter {
+            animation: new-transaction-expand 560ms cubic-bezier(.22,1,.36,1) both;
+        }
+        @keyframes new-transaction-expand {
+            from { opacity:0; transform:scale(0); }
+            to { opacity:1; transform:scale(1); }
+        }
+        @media (prefers-reduced-motion:reduce) {
+            #transaction-modal .new-transaction-expand.settings-dialog-enter { animation:none; }
+        }
+
+        #transaction-modal .transaction-flight { transform-origin:top left!important; transition:none!important; overflow:hidden!important; will-change:transform; }
     </style>
 </head>
 <body class="bg-[#f6f8fc] text-slate-800 dark:bg-[#090d16] dark:text-slate-100 font-sans antialiased selection:bg-brand-500 selection:text-white overflow-x-hidden pb-24 sm:pb-10">
@@ -502,7 +521,7 @@
                     <i class="ph-bold ph-gear text-base sm:text-lg"></i>
                 </button>
 
-                <button type="button" onclick="openCalculatorModal()" aria-label="Calculadora" title="Calculadora" class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-brand-400 active:scale-95 transition-all shrink-0">
+                <button type="button" onclick="openCalculatorModal(this)" aria-label="Calculadora" title="Calculadora" class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-brand-400 active:scale-95 transition-all shrink-0">
                     <i class="ph-bold ph-calculator text-base sm:text-lg"></i>
                 </button>
 
@@ -645,7 +664,7 @@
         </section>
         <section id="pending-section" class="hidden mb-7">
             <div class="flex items-center gap-2">
-                <div class="pending-carousel-frame flex-1">
+                <div class="pending-carousel-frame flex-1" data-single-option="true">
                     <button type="button" onclick="scrollPendingCards(-1)" aria-label="Card anterior" class="pending-carousel-control previous h-9 w-9 items-center justify-center text-slate-400 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-300"><i class="ph-bold ph-caret-left"></i></button>
                     <div id="pending-carousel" class="pending-carousel">
                         <div id="pending-carousel-track" class="flex gap-3"></div>
@@ -1164,9 +1183,8 @@
     </div>
 
     <!-- Modal: Edit Monthly Budget -->
-    <div id="budget-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-sm p-0 sm:p-4">
-        <div class="bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl w-full max-w-sm p-5 sm:p-6 shadow-2xl">
-            <div class="w-10 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mb-4 sm:hidden"></div>
+    <div id="budget-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-sm p-5 sm:p-6 shadow-2xl">
             <div class="flex items-center justify-between mb-4">
                 <h3 class="text-lg font-bold text-slate-900 dark:text-white">Definir Meta Mensal</h3>
                 <button onclick="closeBudgetModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
@@ -1889,14 +1907,18 @@
                 sessionStorage.setItem('finflow_calculator_v1', JSON.stringify({ expression: calculatorExpression, result: calculatorResult }));
             } catch {}
         }
-        function openCalculatorModal() {
+        function openCalculatorModal(trigger = document.activeElement) {
             document.getElementById('calculator-expression').textContent = formatCalculatorExpression(calculatorExpression) || '0';
             document.getElementById('calculator-result').textContent = calculatorResult;
             const modal = document.getElementById('calculator-modal');
             modal.classList.remove('hidden'); modal.classList.add('flex');
+            animateDialogFromTrigger(modal.firstElementChild, trigger);
         }
         function closeCalculatorModal() {
             const modal = document.getElementById('calculator-modal');
+            const dialog = modal.firstElementChild;
+            dialog.classList.remove('settings-dialog-enter');
+            dialog.style.removeProperty('transform-origin');
             modal.classList.add('hidden'); modal.classList.remove('flex');
         }
         function formatCalculatorExpression(expression) {
@@ -2793,6 +2815,7 @@
             document.getElementById('pending-modal-summary').textContent = `${monthLabel} • ${countText} • ${formatCurrency(total)}`;
             const modal = document.getElementById('pending-modal');
             modal.classList.remove('hidden'); modal.classList.add('flex');
+            animateDialogFromTrigger(modal.firstElementChild);
         }
         function closePendingModal() {
             const modal = document.getElementById('pending-modal');
@@ -2854,6 +2877,7 @@
             const dots = document.getElementById('pending-carousel-dots');
             dots.innerHTML = cardData.length > 1 ? cardData.map((_, index) => `<button type="button" onclick="goToPendingCard(${index})" aria-label="Mostrar card ${index + 1}" class="h-1.5 w-4 rounded-full transition-colors bg-slate-300 dark:bg-slate-700"></button>`).join('') : '';
             const carousel = document.getElementById('pending-carousel');
+            carousel.closest('.pending-carousel-frame').dataset.singleOption = String(cardData.length <= 1);
             carousel.dataset.activeIndex = '0';
             track.querySelectorAll('.pending-slide').forEach((slide, index) => slide.classList.toggle('is-active', index === 0));
             updatePendingCarouselDots();
@@ -3350,6 +3374,7 @@
             const modal = document.getElementById('summary-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+            animateDialogFromTrigger(modal.firstElementChild);
         }
 
         function updateIncomeExpenseModal() {
@@ -3460,6 +3485,7 @@
                 if (action) action[2]();
             }, {once:true});
             dialog.showModal();
+            animateDialogFromTrigger(dialog);
         }
 
         function showBankActions(id) {
@@ -3867,6 +3893,7 @@
                 else openCardInvoiceModal(bankId, month);
             }, {once:true});
             menu.showModal();
+            animateDialogFromTrigger(menu);
         }
 
         function showTransactionActions(id) {
@@ -3889,6 +3916,7 @@
                 if (menu.returnValue === 'delete' && (isRecurringFixedExpense(tx) || window.confirm('Excluir “' + tx.desc + '” de ' + formatCurrency(tx.amount) + '?'))) deleteTransaction(id);
             }, {once:true});
             menu.showModal();
+            animateDialogFromTrigger(menu);
         }
 
         function renderTransactionsList(filtered, containerId = 'transactions-list') {
@@ -4572,6 +4600,32 @@
             }
         }
 
+        function animateNewTransactionFromButton(dialog, source) {
+            if (!dialog || !source || !source.width || !source.height || !dialog.animate ||
+                window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const target = dialog.getBoundingClientRect();
+            if (!target.width || !target.height) return;
+            const dx = source.left - target.left, dy = source.top - target.top;
+            const sx = source.width / target.width, sy = source.height / target.height;
+            const radius = getComputedStyle(dialog).borderTopLeftRadius;
+            dialog.classList.add('transaction-flight');
+            const movement = dialog.animate([
+                { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + sx + ',' + sy + ')', borderRadius: '999px' },
+                { transform: 'translate(0,0) scale(1,1)', borderRadius: radius }
+            ], { duration: 760, easing: 'cubic-bezier(.25,.65,.25,1)' });
+            const contents = [...dialog.children].map(child => child.animate(
+                [{ opacity:0 }, { opacity:0, offset:.32 }, { opacity:1 }],
+                { duration:760, easing:'ease-out' }
+            ));
+            const cleanup = () => {
+                dialog.classList.remove('transaction-flight');
+                contents.forEach(animation => animation.cancel());
+            };
+            movement.addEventListener('finish', cleanup, { once:true });
+            movement.addEventListener('cancel', cleanup, { once:true });
+            dialog.finflowFlight = movement;
+        }
+
         function openModal(txId = null) {
             if (!banks.length) {
                 showToast('Cadastre um banco antes de adicionar uma transação.', 'error');
@@ -4622,10 +4676,15 @@
 
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+            modal.firstElementChild.classList.remove('new-transaction-expand');
+            if (!txId) animateNewTransactionFromButton(modal.firstElementChild, recentDialogClick);
+            else animateDialogFromTrigger(modal.firstElementChild);
         }
 
         function closeModal() {
             const modal = document.getElementById('transaction-modal');
+            modal.firstElementChild.finflowFlight?.cancel();
+            modal.firstElementChild.finflowFlight = null;
             modal.classList.add('hidden');
             modal.classList.remove('flex');
             hideTransactionSuggestions();
@@ -5025,6 +5084,7 @@
             const modal = document.getElementById('budget-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+            animateDialogFromTrigger(modal.firstElementChild);
         }
 
         function closeBudgetModal() {
@@ -5524,6 +5584,33 @@
         }
 
         // --- Settings Modal & Full JSON Backup / Restore ---
+        let recentDialogClick = null;
+        document.addEventListener('click', event => {
+            const button = event.target.closest?.('button, [role="button"]');
+            recentDialogClick = button ? button.getBoundingClientRect() : null;
+            const current = recentDialogClick;
+            setTimeout(() => { if (recentDialogClick === current) recentDialogClick = null; }, 0);
+        }, true);
+
+        function animateDialogFromTrigger(dialog, trigger = recentDialogClick) {
+            if (!dialog) return;
+            dialog.classList.remove('settings-dialog-enter');
+            dialog.classList.add('dialog-expand');
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const bounds = dialog.getBoundingClientRect();
+            const source = trigger?.getBoundingClientRect?.() || (trigger && typeof trigger.left === "number" ? trigger : null);
+            const x = source ? source.left + source.width / 2 - bounds.left : bounds.width / 2;
+            const y = source ? source.top + source.height / 2 - bounds.top : bounds.height / 2;
+            dialog.style.transformOrigin = x + 'px ' + y + 'px';
+            void dialog.offsetWidth;
+            dialog.classList.add('settings-dialog-enter');
+            dialog.onanimationend = () => {
+                dialog.classList.remove('settings-dialog-enter');
+                dialog.style.removeProperty('transform-origin');
+                dialog.onanimationend = null;
+            };
+        }
+
         function openSettingsModal() {
             const trigger = document.activeElement;
             window.updateFinflowDeviceUnlockUi?.();
@@ -6049,7 +6136,7 @@
                 });
                 dialog.querySelector('[data-cancel]').addEventListener('click', () => dialog.close());
                 dialog.addEventListener('close', () => { dialog.remove(); resolve(result); }, {once:true});
-                document.body.append(dialog); dialog.showModal(); input.focus(); input.select();
+                document.body.append(dialog); dialog.showModal(); animateDialogFromTrigger(dialog); input.focus(); input.select();
             });
         }
         async function renameCategory(type, index) {
