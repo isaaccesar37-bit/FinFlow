@@ -6903,5 +6903,87 @@
         } catch (error) { console.error('Não foi possível verificar atualizações do app.', error); }
       });
     </script>
+<script>
+// Keep a browser-history entry while the app has an open panel.
+(() => {
+    const closers = {
+        'calculator-modal': () => closeCalculatorModal(),
+        'transaction-modal': () => closeModal(),
+        'fixed-expense-delete-modal': () => closeFixedExpenseDeleteModal(),
+        'fixed-expense-edit-modal': () => closeFixedExpenseEditModal(),
+        'pending-modal': () => closePendingModal(),
+        'balance-adjustment-modal': () => closeBalanceAdjustmentModal(),
+        'summary-modal': () => closeSummaryModal(),
+        'bank-activity-modal': () => closeBankActivityModal(),
+        'card-months-modal': () => closeCardMonthsModal(),
+        'card-invoice-modal': () => closeCardInvoiceModal(),
+        'card-invoice-delete-modal': () => closeCardInvoiceDeleteModal(),
+        'budget-modal': () => closeBudgetModal(),
+        'bank-modal': () => closeBankModal(),
+        'vault-modal': () => closeVaultModal(),
+        'settings-modal': () => closeSettingsModal(),
+        'delete-all-confirm-screen': () => {
+            if (!document.getElementById('delete-all-cancel-button')?.disabled) cancelDeleteAllConfirmation();
+        }
+    };
+    const nativeOrder = new WeakMap();
+    let sequence = 0;
+    const marker = 'finflowPanelBack';
+    let guard = history.state?.[marker] === true;
+    function visiblePanels() {
+        const panels = [];
+        for (const id of Object.keys(closers)) {
+            const el = document.getElementById(id);
+            if (!el || el.classList.contains('hidden') || !el.getClientRects().length) continue;
+            panels.push({ el, close: closers[id], z: Number.parseInt(getComputedStyle(el).zIndex, 10) || 0 });
+        }
+        return panels.sort((a,b) => b.z - a.z || (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? 1 : -1));
+    }
+    function topPanel() {
+        const dialogs = [...document.querySelectorAll('dialog[open]')];
+        if (dialogs.length) {
+            const dialog = dialogs.sort((a,b) => (nativeOrder.get(b) || 0) - (nativeOrder.get(a) || 0))[0];
+            return () => { dialog.returnValue = 'cancel'; dialog.close(); };
+        }
+        return visiblePanels()[0]?.close;
+    }
+    function arm() {
+        if (!guard && topPanel()) {
+            try {
+                history.pushState({ ...(history.state || {}), [marker]: true }, '');
+                guard = true;
+            } catch { /* Navigation may be unavailable in a restricted context. */ }
+        }
+    }
+    const observer = new MutationObserver(records => {
+        let relevant = false;
+        for (const record of records) {
+            if (record.type === 'attributes') {
+                if (record.target.tagName === 'DIALOG' && record.attributeName === 'open') {
+                    if (record.target.open) nativeOrder.set(record.target, ++sequence);
+                    relevant = true;
+                } else if (Object.hasOwn(closers, record.target.id)) relevant = true;
+            } else if ([...record.addedNodes, ...record.removedNodes].some(n => n.nodeType === 1 && (n.tagName === 'DIALOG' || n.querySelector?.('dialog')))) relevant = true;
+        }
+        if (relevant) arm();
+    });
+    observer.observe(document.body, { subtree:true, childList:true, attributes:true, attributeFilter:['class','open'] });
+    window.addEventListener('popstate', event => {
+        const wasGuard = guard;
+        guard = event.state?.[marker] === true;
+        if (!wasGuard || guard) return;
+        const close = topPanel();
+        if (close) {
+            close();
+            arm();
+        } else {
+            // The panel was closed with its own button. Continue normal Back navigation.
+            history.back();
+        }
+    });
+    arm();
+})();
+
+</script>
 </body>
 </html>
