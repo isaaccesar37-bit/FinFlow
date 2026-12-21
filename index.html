@@ -476,6 +476,14 @@
             .header-controls > div:has(#month-display) > button { width:20px; flex-basis:20px; }
             #month-display { font-size:11px; }
         }
+
+        @media (min-width:768px) and (max-width:850px) {
+            header .app-header-inner { flex-direction:column; align-items:stretch; gap:.5rem; }
+            header .app-header-inner .header-controls { width:100%; margin-left:0; justify-content:flex-start; }
+            .header-controls > div:has(#month-display) { flex:1 1 0%; min-width:0; }
+            .header-controls > div:has(#month-display) > div { min-width:0; }
+            .header-controls > button[onclick="openModal()"] { margin-left:auto; }
+        }
     </style>
 </head>
 <body class="bg-[#f6f8fc] text-slate-800 dark:bg-[#090d16] dark:text-slate-100 font-sans antialiased selection:bg-brand-500 selection:text-white overflow-x-hidden pb-24 sm:pb-10">
