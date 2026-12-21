@@ -52,6 +52,7 @@
         }
     </script>
     <style>
+        .category-icon-palette { max-height:15rem; overflow-y:auto; padding:3px; }
         .category-dialog-kind { display:block; font-size:.7rem; font-weight:600; color:#64748b; margin-bottom:.15rem; }
         .dark .category-dialog-kind { color:#94a3b8; }
         .category-sub-row > .category-pencil { width:2.5rem; height:2.5rem; justify-self:end; }
@@ -319,6 +320,45 @@
         .category-icon-choice span{display:grid;place-items:center;width:36px;height:36px;border:1px solid #94a3b850;border-radius:10px;font-size:19px}
         .category-icon-choice input:checked+span{border-color:#818cf8;background:#6366f126;color:#818cf8}
         .category-icon-choice input:focus-visible+span{outline:2px solid #818cf8;outline-offset:2px}
+        /* Shared icon controls */
+        .category-pencil,.ff-more { width:44px; height:44px; min-width:44px; min-height:44px; border-radius:12px; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; background:#f1f5f9; color:#475569; font-size:20px; }
+        .dark .category-pencil,.dark .ff-more { background:#1e293b; color:#cbd5e1; }
+        .category-pencil:hover,.ff-more:hover { box-shadow:inset 0 0 0 1px #64748b; }
+        .category-pencil:focus-visible,.ff-more:focus-visible { outline:2px solid #60a5fa; outline-offset:2px; }
+        .category-sub-row { grid-template-columns:minmax(0,1fr) 44px 44px!important; }
+        .category-sub-row > .category-pencil { width:44px; height:44px; }
+        .ff-pending-row .ff-more::before { inset:2px; border-radius:12px; }
+        .category-pencil i,.ff-more i { font-size:20px!important; line-height:1; }
+        #banks-grid .bank-card-action-button { padding:0; }
+        #banks-grid .bank-card-header { flex-wrap:nowrap; align-items:center; gap:.6rem; }
+        #banks-grid .bank-card-identity { flex:1; min-width:0; align-items:center; gap:.65rem; }
+        #banks-grid .bank-card-name { overflow-wrap:anywhere; }
+        #banks-grid .bank-card-subtitle { display:flex; align-items:center; flex-wrap:wrap; gap:.35rem; margin-top:.15rem; }
+        #banks-grid .bank-card-actions { margin-left:0; flex-shrink:0; }
+        #banks-grid .bank-card-logo { flex-shrink:0; }
+        #banks-grid .bank-card-header { display:grid; grid-template-columns:minmax(0,1fr) 44px; align-items:center; column-gap:10px; }
+        #banks-grid .bank-card-identity { display:flex; align-items:center; gap:10px; }
+        #banks-grid .bank-card-identity > .min-w-0 { display:grid; gap:3px; }
+        #banks-grid .bank-card-name { margin:0; line-height:1.25; }
+        #banks-grid .bank-card-subtitle { display:flex; align-items:center; gap:6px; margin:0; min-height:20px; line-height:20px; }
+        #banks-grid .bank-card-subtitle > span[aria-label] { display:inline-flex; width:36px; height:20px; padding:2px; border-radius:5px; align-items:center; justify-content:center; flex-shrink:0; }
+        #banks-grid .bank-card-subtitle > span[aria-label] svg { width:30px; height:14px; display:block; }
+        #banks-grid .bank-card-actions { justify-self:end; align-self:center; }
+        #banks-grid .bank-card-header { grid-template-columns:minmax(0,1fr) auto; }
+        #banks-grid .bank-card-actions { display:flex; align-items:center; gap:6px; }
+        #banks-grid .bank-card-actions > span[aria-label] { display:inline-flex; align-items:center; justify-content:center; width:30px; height:18px; padding:1px; border-radius:4px; flex-shrink:0; }
+        #banks-grid .bank-card-actions > span[aria-label] svg { width:26px; height:13px; display:block; }
+        #banks-grid .bank-card-header { container-type:inline-size; }
+        @container (min-width:320px) {
+          #banks-grid .bank-card-actions > span[aria-label] { width:40px; height:24px; padding:2px; border-radius:5px; }
+          #banks-grid .bank-card-actions > span[aria-label] svg { width:34px; height:16px; }
+        }
+        #banks-grid .bank-card-actions > span[aria-label] { width:48px; height:28px; padding:2px; border-radius:5px; }
+        #banks-grid .bank-card-actions > span[aria-label] svg { width:36px; height:17px; }
+        @container (max-width:260px) {
+          #banks-grid .bank-card-actions > span[aria-label] { width:34px; height:20px; }
+          #banks-grid .bank-card-actions > span[aria-label] svg { width:29px; height:14px; }
+        }
     </style>
 </head>
 <body class="bg-[#f6f8fc] text-slate-800 dark:bg-[#090d16] dark:text-slate-100 font-sans antialiased selection:bg-brand-500 selection:text-white overflow-x-hidden pb-24 sm:pb-10">
@@ -561,6 +601,11 @@
             <div class="grid gap-2">
                 <div class="flex min-w-0 items-center gap-2"><span id="forecast-month-label" class="min-w-0 text-xs leading-tight text-slate-500 dark:text-slate-400"></span><span class="h-px min-w-3 flex-1 bg-slate-200 dark:bg-slate-700"></span><strong id="estimated-balance" class="shrink-0 whitespace-nowrap text-right text-xs sm:text-sm font-bold tabular-nums text-slate-900 dark:text-white">R$ 0,00</strong></div>
                 <div class="flex min-w-0 items-center gap-2"><span id="forecast-next-month-label" class="min-w-0 text-xs leading-tight text-slate-500 dark:text-slate-400"></span><span class="h-px min-w-3 flex-1 bg-slate-200 dark:bg-slate-700"></span><strong id="estimated-next-balance" class="shrink-0 whitespace-nowrap text-right text-xs sm:text-sm font-bold tabular-nums text-emerald-600 dark:text-emerald-400">R$ 0,00</strong></div>
+                <div class="flex min-w-0 items-center justify-between gap-2 pt-1">
+                    <span class="text-xs text-slate-500 dark:text-slate-400">Variação prevista</span>
+                    <span aria-hidden="true" class="h-px min-w-3 flex-1 bg-slate-200 dark:bg-slate-700"></span>
+                    <strong id="forecast-difference" class="text-right text-xs sm:text-sm font-bold tabular-nums" aria-live="polite"></strong>
+                </div>
             </div>
         </section>
         <section id="pending-section" class="hidden mb-7">
@@ -1562,6 +1607,58 @@
             ['Banco','ph-bank'], ['Celular','ph-device-mobile'], ['Internet','ph-wifi-high'],
             ['Presente','ph-gift'], ['Viagem','ph-airplane'], ['Dinheiro','ph-money'],
             ['Pets','ph-paw-print'], ['Reserva','ph-piggy-bank'], ['Música','ph-music-note'],
+            ['Mercado','ph-shopping-cart'],
+            ['Cesta','ph-basket'],
+            ['Café','ph-coffee'],
+            ['Restaurante','ph-bowl-food'],
+            ['Pizza','ph-pizza'],
+            ['Bebidas','ph-beer-bottle'],
+            ['Combustível','ph-gas-pump'],
+            ['Moto','ph-motorcycle'],
+            ['Ônibus','ph-bus'],
+            ['Metrô','ph-train'],
+            ['Bicicleta','ph-bicycle'],
+            ['Estacionamento','ph-parking'],
+            ['Energia','ph-lightning'],
+            ['Água','ph-drop'],
+            ['Moradia','ph-buildings'],
+            ['Reforma','ph-hammer'],
+            ['Ferramentas','ph-wrench'],
+            ['Móveis','ph-armchair'],
+            ['Farmácia','ph-pill'],
+            ['Hospital','ph-first-aid'],
+            ['Exercício','ph-barbell'],
+            ['Bem-estar','ph-flower'],
+            ['Segurança','ph-shield-check'],
+            ['Livro','ph-book-open'],
+            ['Estudos','ph-pencil-line'],
+            ['Computador','ph-desktop'],
+            ['Tecnologia','ph-cpu'],
+            ['Nuvem','ph-cloud'],
+            ['Telefone','ph-phone'],
+            ['Cinema','ph-film-strip'],
+            ['Fotografia','ph-camera'],
+            ['Jogos','ph-joystick'],
+            ['Teatro','ph-ticket'],
+            ['Esporte','ph-soccer-ball'],
+            ['Salário','ph-wallet'],
+            ['Economia','ph-vault'],
+            ['Gráfico','ph-chart-line-up'],
+            ['Moedas','ph-coins'],
+            ['Impostos','ph-file-text'],
+            ['Seguros','ph-umbrella'],
+            ['Família','ph-users'],
+            ['Crianças','ph-baby'],
+            ['Animais','ph-dog'],
+            ['Roupas','ph-t-shirt'],
+            ['Viagem de carro','ph-steering-wheel'],
+            ['Bagagem','ph-suitcase'],
+            ['Calendário','ph-calendar'],
+            ['Relógio','ph-clock'],
+            ['Localização','ph-map-pin'],
+            ['Doação','ph-hand-heart'],
+            ['Plantas','ph-plant'],
+            ['Estética','ph-sparkle'],
             ['Outros','ph-dots-three-circle']
         ];
         function validCategoryIcon(value) {
@@ -2672,11 +2769,17 @@
             const items = getPendingItems(month, targetBanks);
             const section = document.getElementById('pending-section');
             section.classList.toggle('hidden', !items.length);
-            setMonthCurrency('estimated-balance', estimateBalanceForMonth(month, targetBanks));
+            const currentForecast = estimateBalanceForMonth(month, targetBanks);
+            setMonthCurrency('estimated-balance', currentForecast);
             document.getElementById('forecast-month-label').textContent = document.getElementById('month-filter').selectedOptions[0]?.textContent || month;
             const nextMonth = addMonthsToKey(month, 1);
-            document.getElementById('forecast-next-month-label').textContent = `Próximo mês • ${formatInvoiceMonth(nextMonth)}`;
-            setMonthCurrency('estimated-next-balance', estimateBalanceForMonth(nextMonth, targetBanks));
+            document.getElementById('forecast-next-month-label').textContent = formatInvoiceMonth(nextMonth);
+            const nextForecast = estimateBalanceForMonth(nextMonth, targetBanks);
+            setMonthCurrency('estimated-next-balance', nextForecast);
+            const difference = Math.round((nextForecast - currentForecast) * 100) / 100;
+            const differenceEl = document.getElementById('forecast-difference');
+            differenceEl.textContent = hideBalanceAmounts ? '••••••' : (difference > 0 ? '+ ' : difference < 0 ? '− ' : '') + formatCurrency(Math.abs(difference));
+            differenceEl.className = 'text-right text-xs sm:text-sm font-bold tabular-nums ' + (hideBalanceAmounts || difference === 0 ? 'text-slate-500 dark:text-slate-400' : difference > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400');
 
             const expenseItems = items.filter(item => item.kind === 'card' || item.tx.type === 'expense');
             const incomeItems = items.filter(item => item.kind === 'transaction' && item.tx.type === 'income');
@@ -3019,7 +3122,7 @@
                 const credit = tx.type === 'income' || tx.isCardRefund || Number(tx.amount) < 0;
                 const amount = credit ? -Math.abs(Number(tx.amount)) : Number(tx.amount);
                 const encodedId = encodeURIComponent(String(tx.id));
-                return `<div class="flex items-start justify-between gap-3 py-3"><div class="min-w-0 flex-1"><p class="break-words text-sm font-semibold ${credit ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'}">${tx.desc}${tx.isCardRefund ? ' • Estorno' : ''}</p><p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">${credit ? 'Crédito em ' : 'Compra em '}${formatDate(tx.date)}${tx.category ? ` • ${tx.category}` : ''}</p></div><strong class="shrink-0 whitespace-nowrap text-sm tabular-nums ${credit ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-200'}">${formatCurrency(amount)}</strong><button type="button" onclick="editCardInvoiceTransaction(decodeURIComponent('${encodedId}'))" aria-label="Editar ${tx.desc}" title="Editar lançamento" class="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-600 dark:hover:bg-slate-800 dark:hover:text-brand-300"><i class="ph ph-pencil-simple text-base"></i></button><button type="button" onclick="requestDeleteCardInvoiceTransaction(decodeURIComponent('${encodedId}'))" aria-label="Excluir ${tx.desc}" title="Excluir compra" class="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"><i class="ph ph-trash text-base"></i></button></div>`;
+                return `<div class="flex items-start justify-between gap-3 py-3"><div class="min-w-0 flex-1"><p class="break-words text-sm font-semibold ${credit ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'}">${tx.desc}${tx.isCardRefund ? ' • Estorno' : ''}</p><p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">${credit ? 'Crédito em ' : 'Compra em '}${formatDate(tx.date)}${tx.category ? ` • ${tx.category}` : ''}</p></div><strong class="shrink-0 whitespace-nowrap text-sm tabular-nums ${credit ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-200'}">${formatCurrency(amount)}</strong><button type="button" onclick="editCardInvoiceTransaction(decodeURIComponent('${encodedId}'))" aria-label="Editar ${tx.desc}" title="Editar lançamento" class="ff-more"><i class="ph ph-pencil-simple text-base"></i></button><button type="button" onclick="requestDeleteCardInvoiceTransaction(decodeURIComponent('${encodedId}'))" aria-label="Excluir ${tx.desc}" title="Excluir compra" class="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"><i class="ph ph-trash text-base"></i></button></div>`;
             });
             if (adjustment) rows.push(`<div class="flex items-center justify-between gap-3 py-3 text-xs text-slate-500 dark:text-slate-400"><span>Ajuste manual da fatura</span><strong class="tabular-nums">${formatCurrency(adjustment)}</strong></div>`);
             document.getElementById('card-invoice-list').innerHTML = rows.length ? rows.join('') : `<p class="py-10 text-center text-sm text-slate-500">${cardInvoiceViewMode === 'future' ? 'Nenhum lançamento futuro neste mês.' : 'Nenhuma compra lançada nesta fatura.'}</p>`;
@@ -3483,12 +3586,11 @@
                                     <div class="flex items-center gap-1.5">
                                             <h3 class="bank-card-name text-sm font-bold text-slate-900 dark:text-white">${bank.name}</h3>
                                         </div>
-                                        <p class="text-xs text-slate-500 dark:text-slate-400">${bank.type}</p>
+                                        <div class="bank-card-subtitle"><span class="text-xs text-slate-500 dark:text-slate-400">${bank.type}</span></div>
                                     </div>
                                 </div>
-                                <div class="bank-card-actions flex shrink-0 flex-row flex-nowrap items-center gap-1.5 whitespace-nowrap" onclick="event.stopPropagation()">
-                                    ${bank.hasCreditCard && bank.cardBrand ? `<span class="inline-flex h-8 w-12 items-center justify-center overflow-hidden rounded-md border border-slate-300 bg-white px-0.5 shadow-sm dark:border-slate-500" aria-label="Bandeira ${bank.cardBrand}" title="${bank.cardBrand}">${cardBrandIconMarkup(bank.cardBrand)}</span>` : ''}
-                                    <div class="flex shrink-0 flex-row flex-nowrap items-center gap-0.5 opacity-100">
+                                <div class="bank-card-actions flex shrink-0 flex-row flex-nowrap items-center gap-1.5 whitespace-nowrap" onclick="event.stopPropagation()">${bank.hasCreditCard && bank.cardBrand ? `<span class="inline-flex h-6 w-10 items-center justify-center overflow-hidden rounded-md border border-slate-300 bg-white px-0.5 shadow-sm dark:border-slate-500" aria-label="Bandeira ${bank.cardBrand}" title="${bank.cardBrand}">${cardBrandIconMarkup(bank.cardBrand)}</span>` : ''}
+                                                                        <div class="flex shrink-0 flex-row flex-nowrap items-center gap-0.5 opacity-100">
                                     <button type="button" data-id="${escapeHistoryText(bank.id)}" onclick="showBankActions(this.dataset.id)" title="Opções do banco" aria-haspopup="dialog" aria-label="Opções de ${escapeHistoryText(bank.name)}" class="ff-more bank-card-action-button"><i aria-hidden="true" class="ph ph-pencil-simple text-lg"></i></button>
                                     </div>
                                 </div>
