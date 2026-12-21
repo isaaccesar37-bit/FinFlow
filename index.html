@@ -205,6 +205,69 @@
             .dark #pending-carousel-track .pending-slide { background: #0f172a !important; }
             #pending-carousel-dots, .pending-carousel-control { display: none !important; }
         }
+
+        #pending-list{display:flex;flex-direction:column;gap:4px}
+        #pending-list>.ff-row{flex:none}
+        #pending-list>.hidden{display:none!important}
+        .ff-confirm {line-height:1.25;text-align:center}
+        .ff-confirm svg {width:17px;height:17px;flex:none;display:block}
+        .ff-row {container-type:inline-size}
+        .ff-controls {display:flex;align-items:center;gap:8px;justify-content:flex-end}
+        .ff-confirm,.ff-more {display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;border-radius:12px;font-size:13px;font-weight:600;gap:6px}
+        .ff-confirm {background:#047857;color:white;padding:0 13px}
+        .ff-confirm:hover {background:#065f46}
+        .dark .ff-confirm {background:#064e3b;color:#a7f3d0;box-shadow:inset 0 0 0 1px #047857}
+        .dark .ff-confirm:hover{background:#065f46}
+        .ff-more{color:#475569;background:#f1f5f9;font-size:22px}
+        .dark .ff-more{background:#1e293b;color:#cbd5e1}
+        .ff-more:hover{box-shadow:inset 0 0 0 1px #64748b}
+        .ff-controls button:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
+        #summary-modal-list > .ff-row + .ff-row {margin-top:4px}
+        .ff-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center}
+        .ff-row>div:first-child{grid-column:1}
+        .ff-more svg{display:block;width:20px;height:20px}
+        .ff-pending-row{row-gap:4px;column-gap:8px}
+        .ff-pending-row .ff-confirm,.ff-pending-row .ff-more{
+            position:relative;isolation:isolate;background:transparent;box-shadow:none;
+        }
+        .ff-pending-row .ff-confirm{font-size:12px;gap:5px;padding:0 10px;color:#046044}
+        .ff-pending-row .ff-confirm svg{width:15px;height:15px}
+        .ff-pending-row .ff-confirm::before,.ff-pending-row .ff-more::before{
+            content:"";position:absolute;inset:5px 0;border-radius:10px;background:#ecfdf5;
+            z-index:-1;box-shadow:inset 0 0 0 1px #a7f3d0
+        }
+        .ff-pending-row .ff-more::before{inset:5px;background:#f1f5f9;box-shadow:none}
+        .dark .ff-pending-row .ff-confirm{color:#6ee7b7}
+        .dark .ff-pending-row .ff-confirm::before{background:#10332f;box-shadow:inset 0 0 0 1px #186353}
+        .dark .ff-pending-row .ff-more::before{background:#1e293b}
+        .ff-pending-row .ff-confirm:hover::before{background:#d1fae5}
+        .dark .ff-pending-row .ff-confirm:hover::before{background:#064e3b}
+        .ff-pending-row .ff-more:hover::before{box-shadow:inset 0 0 0 1px #64748b}
+        @container (min-width:500px) and (max-width:760px){
+          .ff-pending-row>div:first-child{grid-column:1;grid-row:1}
+          .ff-pending-row>.ff-controls{display:contents}
+          .ff-pending-row>.ff-controls>span{grid-column:1;grid-row:2;padding-left:52px;line-height:20px}
+          .ff-pending-row .ff-confirm{grid-column:2;grid-row:1 / span 2;align-self:center}
+          .ff-pending-row .ff-more{grid-column:3;grid-row:1 / span 2;align-self:center}
+        }
+        @container (min-width:421px) and (max-width:499.99px){
+          .ff-pending-row>div:first-child,.ff-pending-row>.ff-controls{grid-column:1/-1}
+          .ff-pending-row>.ff-controls{flex-wrap:wrap;padding-left:52px}
+          .ff-pending-row>.ff-controls>span{margin-right:auto}
+        }
+        @container (max-width:420px){
+          .ff-row>div:first-child{grid-column:1;grid-row:1}
+          .ff-row>.ff-controls{display:contents}
+          .ff-controls>.ff-more{grid-column:2;grid-row:1 / span 2;align-self:center;justify-self:end}
+          .ff-controls>span{grid-column:1;grid-row:2;padding-left:52px;overflow-wrap:anywhere;white-space:normal}
+          .ff-controls>.ff-confirm{grid-column:1/-1;grid-row:3;justify-self:start;margin-left:52px;max-width:calc(100% - 52px)}
+        }
+        @container (max-width:365px){
+          .ff-controls .ff-confirm{margin-left:0;max-width:100%;width:100%}
+        }
+        .pending-slide .ff-pending-bank{width:32px;height:32px;box-shadow:inset 0 0 0 1px #94a3b840}
+        .pending-slide .ff-pending-bank:has(img){background-color:#fff!important}
+        .pending-slide .ff-pending-bank img{position:static;width:26px;height:26px;object-fit:contain;object-position:center}
     </style>
 </head>
 <body class="bg-[#f6f8fc] text-slate-800 dark:bg-[#090d16] dark:text-slate-100 font-sans antialiased selection:bg-brand-500 selection:text-white overflow-x-hidden pb-24 sm:pb-10">
@@ -837,6 +900,16 @@
     </div>
 
     <!-- Modal: Pending entries -->
+    <dialog id="ff-actions" aria-labelledby="ff-name" class="m-auto w-[min(90vw,21rem)] rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-xl backdrop:bg-slate-950/70 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+        <form method="dialog" class="grid gap-2">
+            <h2 id="ff-name" class="break-words px-2 py-2 text-sm font-bold"></h2>
+            <button hidden value="adjust" class="min-h-12 rounded-xl bg-slate-100 px-4 text-left font-semibold dark:bg-slate-800"><i class="ph ph-sliders-horizontal mr-2"></i>Ajustar fatura do cartão</button>
+            <button hidden value="details" class="min-h-12 rounded-xl bg-slate-100 px-4 text-left font-semibold dark:bg-slate-800"><i class="ph ph-list mr-2"></i>Editar ou excluir compras</button>
+            <button value="edit" class="min-h-12 rounded-xl bg-slate-100 px-4 text-left font-semibold dark:bg-slate-800"><i class="ph ph-pencil-simple mr-2"></i>Editar</button>
+            <button value="delete" class="min-h-12 rounded-xl bg-rose-50 px-4 text-left font-semibold text-rose-700 dark:bg-slate-800 dark:text-rose-300"><i class="ph ph-trash mr-2"></i>Excluir</button>
+            <button value="cancel" class="min-h-12 text-sm font-semibold">Cancelar</button>
+        </form>
+    </dialog>
     <dialog id="posting-dialog" aria-labelledby="posting-title" class="m-auto w-[min(92vw,26rem)] rounded-3xl border border-slate-200 bg-white p-5 text-slate-900 shadow-xl backdrop:bg-slate-950/75 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
         <form method="dialog" class="space-y-3">
             <h2 id="posting-title" class="text-lg font-bold">Em qual mês registrar?</h2>
@@ -858,7 +931,7 @@
                 <div><h3 id="pending-modal-title" class="text-lg font-bold text-slate-900 dark:text-white">Pendências do período</h3><p id="pending-modal-summary" class="mt-1 text-sm text-slate-500 dark:text-slate-400"></p></div>
                 <button type="button" onclick="closePendingModal()" aria-label="Fechar" class="shrink-0 p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x text-lg"></i></button>
             </div>
-            <div id="pending-list" class="overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60 pr-1"></div>
+            <div id="pending-list" class="overflow-y-auto pr-1"></div>
         </div>
     </div>
 
@@ -891,7 +964,7 @@
                 </div>
                 <button type="button" onclick="closeSummaryModal()" aria-label="Fechar" class="shrink-0 p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x text-lg"></i></button>
             </div>
-            <div id="summary-modal-list" class="overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60 pr-1"></div>
+            <div id="summary-modal-list" class="overflow-y-auto pr-1"></div>
         </div>
     </div>
 
@@ -1880,7 +1953,7 @@
             if (!document.getElementById('bank-directory').classList.contains('hidden')) renderBankDirectory();
         }
 
-        const showToast = (message, type = 'success') => {
+        const showToast = (message, type = 'success', undo = null) => {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
             const bgColor = type === 'success' ? 'bg-slate-900 dark:bg-slate-800 text-white border-emerald-500/40' : 'bg-rose-600 text-white border-rose-400';
@@ -1889,6 +1962,13 @@
             toast.className = `flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0 ${bgColor}`;
             toast.innerHTML = `<i class="ph-fill ${icon} text-lg"></i><span>${message}</span>`;
             
+            if (undo) {
+                const button = document.createElement('button');
+                button.textContent = 'Desfazer';
+                button.className = 'pointer-events-auto min-h-11 px-2 text-emerald-300 underline';
+                button.onclick = () => { toast.remove(); undo(); };
+                toast.appendChild(button);
+            }
             container.appendChild(toast);
             requestAnimationFrame(() => {
                 toast.classList.remove('translate-y-2', 'opacity-0');
@@ -1897,7 +1977,7 @@
             setTimeout(() => {
                 toast.classList.add('opacity-0', 'translate-y-2');
                 setTimeout(() => toast.remove(), 300);
-            }, 3000);
+            }, undo ? 9000 : 3000);
         };
 
         // Compact only the local copy. Backups and Firestore use complete snapshots.
@@ -2454,6 +2534,7 @@
         }
 
         function openPendingModal(kind = 'all') {
+            document.getElementById('pending-modal').dataset.kind = kind;
             const labels = { expense: 'Despesas pendentes', income: 'Receitas pendentes', transfer: 'Transferências programadas', all: 'Pendências do período' };
             const rows = [...document.querySelectorAll('#pending-list [data-pending-kind]')];
             const selected = rows.filter(row => kind === 'all' || row.dataset.pendingKind === kind);
@@ -2509,11 +2590,11 @@
                         if (to) marks.set(to.id, to);
                     }
                 });
-                const logos = [...marks.values()].slice(0, 4).map(bank => bankLogoMarkup(bank, 'h-8 w-8 rounded-full border-2 border-white dark:border-slate-900 shadow-sm')).join('');
+                const logos = [...marks.values()].slice(0, 4).map(bank => bankLogoMarkup(bank, 'ff-pending-bank h-8 w-8 rounded-full shadow-sm')).join('');
                 const plural = card.kind === 'income' ? 'receita' : card.kind === 'transfer' ? 'transferência' : 'despesa';
                 return `<article class="pending-slide min-w-full snap-center rounded-2xl border border-slate-200/80 dark:border-slate-700/70 bg-white dark:bg-slate-900 px-4 py-4 text-center" style="--pending-accent:${card.accent}">
                     <div class="pending-slide-content">
-                    <div class="mb-2 flex h-9 items-center justify-center ${logos ? '-space-x-1.5' : ''}">${logos || `<span class="flex h-9 w-9 items-center justify-center rounded-full" style="background:color-mix(in srgb, var(--pending-accent) 12%, transparent);color:var(--pending-accent)"><i class="ph-bold ${card.icon} text-lg"></i></span>`}</div>
+                    <div class="mb-2 flex h-9 items-center justify-center gap-2">${logos || `<span class="flex h-9 w-9 items-center justify-center rounded-full" style="background:color-mix(in srgb, var(--pending-accent) 12%, transparent);color:var(--pending-accent)"><i class="ph-bold ${card.icon} text-lg"></i></span>`}</div>
                     <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">${card.count} ${plural}${card.count === 1 ? '' : 's'} ${card.count ? 'pendente' + (card.count === 1 ? '' : 's') : 'pendentes'}</p>
                     <p class="mt-1 text-lg font-bold tabular-nums" style="color:var(--pending-accent)">${formatCurrency(card.total)}</p>
                     <button type="button" onclick="openPendingModal('${card.kind}')" class="mt-3 rounded-full px-5 py-2 text-sm font-semibold" style="background:rgba(148,163,184,.12);color:var(--pending-accent)">Verificar</button>
@@ -2533,20 +2614,36 @@
             if (incomeItems.length) pendingParts.push(`${incomeItems.length} receita${incomeItems.length === 1 ? '' : 's'} • ${formatCurrency(incomeTotal)}`);
             if (transferItems.length) pendingParts.push(`${transferItems.length} transferência${transferItems.length === 1 ? '' : 's'} • ${formatCurrency(transferTotal)}`);
             document.getElementById('pending-modal-summary').textContent = `${pendingMonthLabel} • ${pendingParts.join(' • ')}`;
-            document.getElementById('pending-list').innerHTML = items.length ? items.map(item => {
-                if (item.kind === 'card') {
-                    const dueDay = Number(item.bank.dueDay) || 10, lastDay = new Date(Number(item.month.slice(0, 4)), Number(item.month.slice(5, 7)), 0).getDate();
-                    const dueDate = `${item.month}-${String(Math.min(dueDay, lastDay)).padStart(2, '0')}`;
-                    return `<div data-pending-kind="expense" data-pending-amount="${item.amount}" class="flex items-center gap-3 py-3"><button type="button" onclick="completeCardInvoice('${item.bank.id}', '${item.month}')" aria-label="Confirmar pagamento da fatura ${item.bank.name}" title="Confirmar pagamento" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-rose-600"><i class="ph ph-clock text-3xl"></i></button><div class="min-w-0 flex-1"><p class="break-words text-sm font-semibold text-slate-900 dark:text-white">${item.overdue ? 'Fatura em atraso' : 'Fatura do cartão'} • ${item.bank.name}</p><p class="text-xs text-slate-500 dark:text-slate-400">${item.overdue ? 'Em atraso desde ' : 'Vencimento em '}${formatDate(dueDate)} • ${formatCurrency(item.amount)}</p></div><div class="flex shrink-0 items-center gap-1"><button type="button" onclick="openBalanceAdjustmentModal('${item.bank.id}', 'card', '${item.month}')" aria-label="Ajustar valor da fatura ${item.bank.name}" title="Ajustar valor da fatura" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-600 dark:hover:bg-slate-800 dark:hover:text-brand-300"><i class="ph ph-pencil-simple text-base"></i></button><span class="text-right text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400">${formatCurrency(item.amount)}</span></div></div>`;
-                }
-                const tx = item.tx, bank = banks.find(entry => entry.id === tx.bankId), destination = tx.type === 'transfer' ? banks.find(entry => entry.id === tx.toBankId) : null;
-                const income = tx.type === 'income', transfer = tx.type === 'transfer';
-                const isOverdue = !income && !transfer && tx.date.slice(0, 7) < month;
-                const location = transfer ? `${bank?.name || 'Origem'} → ${destination?.name || 'Destino'}` : bank?.name || 'Conta';
-                const kindLabel = transfer ? 'Transferência programada' : income ? 'Receita' : 'Despesa';
-                const amountColor = transfer ? 'text-sky-600 dark:text-sky-400' : income ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
-                return `<div data-pending-kind="${tx.type}" data-pending-amount="${tx.amount}" class="flex items-center gap-3 py-3"><button type="button" onclick="completePendingTransaction('${tx.id}')" aria-label="Confirmar ${transfer ? 'transferência' : income ? 'recebimento' : 'pagamento'} de ${tx.desc}" title="Confirmar lançamento" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-brand-600"><i class="ph ph-clock text-3xl"></i></button><div class="min-w-0 flex-1"><p class="break-words text-sm font-semibold text-slate-900 dark:text-white">${tx.desc}</p><p class="mt-0.5 break-words text-xs text-slate-500 dark:text-slate-400">${location} • ${isOverdue ? 'Em atraso desde ' : ''}${formatDate(tx.date)} • ${kindLabel}</p></div><div class="flex shrink-0 items-center gap-1"><button type="button" onclick="closePendingModal(); openModal('${tx.id}')" aria-label="Editar lançamento ${tx.desc}" title="Editar valor ou dados" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-600 dark:hover:bg-slate-800 dark:hover:text-brand-300"><i class="ph ph-pencil-simple text-base"></i></button><span class="text-right text-sm font-bold tabular-nums ${amountColor}">${formatCurrency(tx.amount)}</span></div></div>`;
-            }).join('') : '<p class="py-8 text-center text-sm text-slate-500">Nenhuma pendência neste mês.</p>';
+            renderTransactionsList(items, 'pending-list');
+            const pendingModal = document.getElementById('pending-modal');
+            if (!pendingModal.classList.contains('hidden')) {
+                const kind = pendingModal.dataset.kind || 'all';
+                if (items.some(item => kind === 'all' || (item.kind === 'card' ? 'expense' : item.tx.type) === kind)) openPendingModal(kind);
+                else closePendingModal();
+            }
+        }
+
+        function confirmationMark() {
+            return '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.7"><path d="M4 12.5 9 17.5 20 6.5"/></svg>';
+        }
+
+        function pendingInvoiceRow(item) {
+            const bank = item.bank, month = item.month;
+            const last = new Date(Number(month.slice(0,4)), Number(month.slice(5)), 0).getDate();
+            const due = month + '-' + String(Math.min(Number(bank.dueDay)||10,last)).padStart(2,'0');
+            const attrs = 'data-bank="' + escapeHistoryText(bank.id) + '" data-month="' + escapeHistoryText(month) + '"';
+            return `<div class="ff-row ff-pending-row gap-x-3 gap-y-2 rounded-2xl border border-slate-200/70 bg-white/80 p-3 dark:border-slate-700/70 dark:bg-slate-900/45" data-pending-kind="expense" data-pending-amount="${Number(item.amount)}">
+                <div class="flex min-w-0 items-center gap-3">
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-indigo-600 text-white"><i class="ph-fill ph-credit-card text-lg"></i></div>
+                    <div class="min-w-0 break-words"><p class="text-sm font-semibold text-slate-900 dark:text-white">Fatura do cartão • ${escapeHistoryText(bank.name)}</p>
+                    <p class="mt-1 text-xs ${item.overdue?'text-rose-500':'text-slate-500 dark:text-slate-400'}">${item.overdue?'Em atraso desde ':'Vencimento em '}${formatDate(due)}</p></div>
+                </div>
+                <div class="ff-controls">
+                    <span class="text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400">− ${formatCurrency(item.amount)}</span>
+                    <button type="button" class="ff-confirm" ${attrs} onclick="completeCardInvoice(this.dataset.bank,this.dataset.month)">${confirmationMark()}<span>Marcar como paga</span></button>
+                    <button type="button" class="ff-more" ${attrs} title="Opções da fatura" aria-haspopup="dialog" aria-label="Opções da fatura de ${escapeHistoryText(bank.name)}" onclick="showInvoiceActions(this.dataset.bank,this.dataset.month)"><i class="ph ph-pencil-simple text-lg"></i></button>
+                </div>
+            </div>`;
         }
 
         function updatePendingCarouselDots() {
@@ -3428,6 +3525,52 @@
         }
 
         // --- Render Transactions List ---
+        function setActionChoices(menu, invoice, card) {
+            for (const button of menu.querySelectorAll('button[value]')) {
+                button.hidden = button.value === 'adjust' ? !card :
+                    button.value === 'details' ? !invoice :
+                    invoice && ['edit','delete'].includes(button.value);
+            }
+            menu.returnValue = 'cancel';
+        }
+
+        function showInvoiceActions(bankId, month) {
+            const bank = banks.find(b => b.id === bankId);
+            const menu = document.getElementById('ff-actions');
+            if (!bank || menu.open) return;
+            setActionChoices(menu, true, true);
+            document.getElementById('ff-name').textContent = 'Fatura • ' + bank.name + ' • ' + formatInvoiceMonth(month);
+            menu.addEventListener('close', () => {
+                if (!banks.includes(bank) || !['adjust','details'].includes(menu.returnValue)) return;
+                closePendingModal();
+                if (menu.returnValue === 'adjust') openBalanceAdjustmentModal(bankId, 'card', month);
+                else openCardInvoiceModal(bankId, month);
+            }, {once:true});
+            menu.showModal();
+        }
+
+        function showTransactionActions(id) {
+            const tx = transactions.find(t => t.id === id);
+            const menu = document.getElementById('ff-actions');
+            if (!tx || menu.open) return;
+            document.getElementById('ff-name').textContent = tx.desc + ' • ' + formatCurrency(tx.amount);
+            const card = tx.paymentMethod === 'credit' && banks.find(bank => bank.id === tx.bankId && bank.hasCreditCard);
+            setActionChoices(menu, false, !!card);
+            menu.addEventListener('close', () => {
+                if (!transactions.includes(tx)) return;
+                if (menu.returnValue === 'adjust' && card) {
+                    closePendingModal();
+                    closeSummaryModal();
+                    openBalanceAdjustmentModal(card.id, 'card', getCardBillingMonth(tx, card));
+                    return;
+                }
+                if (menu.returnValue === 'edit') { closePendingModal(); openModal(id); }
+                if (menu.returnValue === 'delete' && isRecurringFixedExpense(tx)) closePendingModal();
+                if (menu.returnValue === 'delete' && (isRecurringFixedExpense(tx) || window.confirm('Excluir “' + tx.desc + '” de ' + formatCurrency(tx.amount) + '?'))) deleteTransaction(id);
+            }, {once:true});
+            menu.showModal();
+        }
+
         function renderTransactionsList(filtered, containerId = 'transactions-list') {
             const container = document.getElementById(containerId);
             if (!filtered.length) {
@@ -3441,12 +3584,16 @@
                 return;
             }
 
-            container.innerHTML = filtered.map(tx => {
+            const pendingList = containerId === 'pending-list';
+            container.innerHTML = filtered.map(item => {
+                if (pendingList && item.kind === 'card') return pendingInvoiceRow(item);
+                const tx = pendingList ? item.tx : item;
+                const overdue = pendingList && tx.type === 'expense' && tx.date.slice(0, 7) < document.getElementById('month-filter').value;
                 const isIncome = tx.type === 'income';
                 const isTransfer = tx.type === 'transfer';
                 const isCredit = tx.paymentMethod === 'credit';
                 const isFuture = tx.status !== 'completed' && tx.date > TODAY_STR;
-                const canCompleteHere = containerId === 'summary-modal-list' && !isTransfer && tx.status !== 'completed' && (tx.status === 'pending' || isFuture) && !(tx.type === 'expense' && isCredit);
+                const canCompleteHere = pendingList || !isCredit && !isTransfer && !tx.isCardInvoiceSummary && tx.status !== 'completed' && (tx.status === 'pending' || isFuture);
                 const catList = CATEGORIES[tx.type] || CATEGORIES.expense;
                 const category = tx.category || '';
                 const catObj = catList.find(c => c.id === category.split(' · ')[0]) || { icon: 'ph-tag', color: '#64748b' };
@@ -3482,10 +3629,10 @@
                 const amountPrefix = isTransfer ? '⇄ ' : (isIncome ? '+ ' : '- ');
 
                 return `
-                    <div class="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-2xl border border-slate-200/70 bg-white/80 px-3 py-3 group transition-colors hover:border-slate-300 hover:bg-slate-50 sm:flex sm:items-center sm:justify-between dark:border-slate-700/70 dark:bg-slate-900/45 dark:hover:border-slate-600 dark:hover:bg-slate-800/60">
+                    <div ${pendingList ? `data-pending-kind="${tx.type}" data-pending-amount="${Number(tx.amount)}"` : ''} class="ff-row ${canCompleteHere ? 'ff-pending-row' : ''} grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-2xl border border-slate-200/70 bg-white/80 px-3 py-3 group transition-colors hover:border-slate-300 hover:bg-slate-50 sm:flex sm:items-center sm:justify-between dark:border-slate-700/70 dark:bg-slate-900/45 dark:hover:border-slate-600 dark:hover:bg-slate-800/60">
                         <div class="col-span-2 flex min-w-0 items-center gap-3 sm:col-span-1">
                             <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-white shrink-0 shadow-sm" style="background-color: ${catObj.color}">
-                                <i class="ph-fill ${catObj.icon} text-lg"></i>
+                                <i class="ph-fill ${catObj.id === "Outros" && catObj.icon === "ph-plus-circle" ? "ph-tag" : catObj.icon} text-lg"></i>
                             </div>
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-center gap-1.5 flex-wrap">
@@ -3501,25 +3648,16 @@
                                 <div class="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 break-words text-xs text-slate-500 dark:text-slate-400">
                                     ${bankTrailHtml}
                                     <span>•</span>
-                                    <span>${formatDate(movementDate(tx))}${registrationLabel(tx)}</span>
+                                    <span>${overdue ? 'Em atraso desde ' : ''}${formatDate(movementDate(tx))}${registrationLabel(tx)}</span>
                                     ${tx.status === 'completed' && typeof tx.useCompletionDate === 'boolean' && tx.completedAt !== tx.date ? '<span>• ' + (tx.useCompletionDate ? 'Programada para ' + formatDate(tx.date) : 'Efetivada em ' + formatDate(tx.completedAt)) + '</span>' : ''}
                                 </div>
                             </div>
                         </div>
 
-                        <div class="col-start-2 flex w-full min-w-0 items-center justify-end gap-2 border-t border-slate-100 pt-2 dark:border-slate-800/80 sm:col-auto sm:w-auto sm:shrink-0 sm:border-0 sm:pt-0">
-                            <span class="shrink-0 whitespace-nowrap text-sm font-bold tabular-nums ${amountClass}">
-                                ${amountPrefix}${formatCurrency(tx.amount)}
-                            </span>
-                            <div class="flex items-center gap-0.5 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
-                                ${canCompleteHere ? `<button type="button" onclick="completePendingTransaction('${tx.id}')" aria-label="Efetivar ${tx.type === 'income' ? 'receita' : 'despesa'} ${tx.desc}" title="Efetivar agora" class="p-1.5 rounded-lg text-emerald-500 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-500/10"><i class="ph ph-check-circle text-base"></i></button>` : ''}
-                                <button onclick="openModal('${tx.id}')" title="Editar" class="p-1.5 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-slate-100 dark:hover:bg-slate-800">
-                                    <i class="ph ph-pencil-simple text-sm"></i>
-                                </button>
-                                <button onclick="deleteTransaction('${tx.id}')" title="Excluir" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10">
-                                    <i class="ph ph-trash text-sm"></i>
-                                </button>
-                            </div>
+                        <div class="ff-controls">
+                            <span class="whitespace-nowrap text-sm font-bold tabular-nums ${amountClass}">${amountPrefix}${formatCurrency(tx.amount)}</span>
+                            ${canCompleteHere ? `<button type="button" class="ff-confirm" data-id="${escapeHistoryText(tx.id)}" onclick="completePendingTransaction(this.dataset.id)">${confirmationMark()}<span>${isTransfer ? 'Confirmar transferência' : isIncome ? 'Marcar como recebida' : 'Marcar como paga'}</span></button>` : ''}
+                            <button type="button" class="ff-more" data-id="${escapeHistoryText(tx.id)}" onclick="showTransactionActions(this.dataset.id)" aria-haspopup="dialog" aria-label="Mais opções de ${escapeHistoryText(tx.desc)}" title="Opções do lançamento"><i class="ph ph-pencil-simple text-lg" aria-hidden="true"></i></button>
                         </div>
                     </div>
                 `;
@@ -4548,7 +4686,14 @@
             transactions = transactions.filter(t => t.id !== id);
             saveState();
             renderApp();
-            showToast('Transação removida.');
+            const owner = localStorage.getItem('finflow_local_profile_owner_v1');
+            showToast('Transação removida.', 'success', () => {
+                if (!tx || !owner || owner !== localStorage.getItem('finflow_local_profile_owner_v1') || transactions.some(item => item.id === id)) return;
+                transactions.push(tx);
+                saveState();
+                renderApp();
+                showToast('Lançamento restaurado.');
+            });
         }
 
         // --- Budget Modal ---
