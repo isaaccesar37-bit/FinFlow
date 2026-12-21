@@ -393,8 +393,12 @@
           .transaction-row > .ff-controls > .ff-confirm { margin:0; width:auto; max-width:100%; }
         }
 
-        #mobile-quick-add-bar { bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)); left:0; right:0; transform:none; }
-        .home-tab-panels { overflow-anchor:none; }
+        #mobile-quick-add-bar { position:fixed; bottom:max(1.25rem, env(safe-area-inset-bottom, 0px)); left:50%; right:auto; width:max-content; transform:translate3d(-50%,0,0); will-change:transform; }
+        #mobile-quick-add { transform:scale(1); transition:transform 150ms ease, background-color 150ms ease, box-shadow 150ms ease; }
+        #mobile-quick-add:active { transform:scale(.95); }
+        @media (prefers-reduced-motion:reduce) { #mobile-quick-add { transition:none; } #mobile-quick-add:active { transform:none; } }
+        .home-tab-panels { position:relative; overflow:clip; overflow-anchor:none; }
+        .home-tab-panel.home-tab-exit-left, .home-tab-panel.home-tab-exit-right { position:absolute; top:0; left:0; width:100%; pointer-events:none; }
         @media (min-width:640px) { #mobile-quick-add-bar { display:none!important; } }
     </style>
 </head>
