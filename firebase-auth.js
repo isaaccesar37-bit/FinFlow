@@ -794,7 +794,19 @@ function subscribeToCloudChanges(user, generation) {
       if (!pendingIsNewer && pendingBankOrder) clearPendingBankOrder(user.uid, pendingBankOrder.token);
     }
     const remote = normalizeCloudData(profileData);
-    const local = currentLocalData();
+    let local = currentLocalData();
+    // Category appearance can be synchronized independently of financial records.
+    // Only accept the remote copy when the local categories still match the last
+    // acknowledged cloud state and there are no pending writes.
+    if (cloudSnapshot && remote.categories && !pendingCloudWrites &&
+        !readPendingCloudState(user.uid) &&
+        JSON.stringify(local.categories) === JSON.stringify(cloudSnapshot.categories) &&
+        JSON.stringify(local.categories) !== JSON.stringify(remote.categories)) {
+      window.setFinflowCategories?.(remote.categories);
+      cloudSnapshot = { ...cloudSnapshot, categories: remote.categories };
+      local = currentLocalData();
+      window.renderApp();
+    }
     const remoteJson = JSON.stringify(remote);
     const localJson = JSON.stringify(local);
     if (remoteJson === localJson) {
