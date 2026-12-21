@@ -15,6 +15,7 @@ let historyReadTimer;
 let historySubscription = 0;
 let historyWriteTimer;
 const pendingHistorySync = new Map();
+let confirmedHistory = null;
 let historyResetInProgress = false;
 const localProfileOwnerKey = 'finflow_local_profile_owner_v1';
 const localProfileCacheKey = uid => `finflow_local_profile_cache_v1_${uid}`;
@@ -673,6 +674,8 @@ function subscribeToFinflowHistory(user, generation) {
     if (!current() || snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
     clearTimeout(historyReadTimer);
     try {
+      confirmedHistory = { uid: user.uid, active: new Set(), deleted: new Set() };
+      snapshot.docs.forEach(item => (item.data().deleted ? confirmedHistory.deleted : confirmedHistory.active).add(item.id));
       mergeHistorySnapshot(snapshot);
       historyStatus('');
     } catch (error) {
@@ -837,7 +840,11 @@ function applyData(data) {
 function releaseLocalProfile() {
   const uid = activeLocalProfileUid;
   if (!uid || localStorage.getItem(localProfileOwnerKey) !== uid) return;
-  const synced = activeUid === uid && cloudReady && cloudSnapshot &&
+  const confirmed = confirmedHistory?.uid === uid ? confirmedHistory : null;
+  const historySafe = readLocalFinflowHistory().every(entry => confirmed?.active.has(entry.id)) &&
+    readDeletedHistoryIds().every(id => confirmed?.deleted.has(id));
+  confirmedHistory = null;
+  const synced = historySafe && activeUid === uid && cloudReady && cloudSnapshot &&
     !pendingCloudWrites && !readPendingCloudState(uid) && !readPendingBankOrder(uid) &&
     !pendingHistorySync.has(uid) && !window._finflowConflict &&
     localStorage.getItem(pendingHistoryResetKey(uid)) !== 'true' &&
