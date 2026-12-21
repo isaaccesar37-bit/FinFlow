@@ -392,6 +392,10 @@
           .transaction-row > .ff-controls > .ff-more { margin-left:auto; }
           .transaction-row > .ff-controls > .ff-confirm { margin:0; width:auto; max-width:100%; }
         }
+
+        #mobile-quick-add-bar { bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)); left:0; right:0; transform:none; }
+        .home-tab-panels { overflow-anchor:none; }
+        @media (min-width:640px) { #mobile-quick-add-bar { display:none!important; } }
     </style>
 </head>
 <body class="bg-[#f6f8fc] text-slate-800 dark:bg-[#090d16] dark:text-slate-100 font-sans antialiased selection:bg-brand-500 selection:text-white overflow-x-hidden pb-24 sm:pb-10">
@@ -828,7 +832,7 @@
     </div>
 
     <!-- Mobile Fixed Bottom Action Bar -->
-    <div class="sm:hidden fixed bottom-5 inset-x-0 z-40 flex justify-center pointer-events-none">
+    <div id="mobile-quick-add-bar" class="sm:hidden fixed inset-x-0 z-40 flex justify-center pointer-events-none">
         <button id="mobile-quick-add" onclick="openModal()" class="pointer-events-auto flex items-center justify-center gap-2 border border-indigo-400/30 py-3 px-5 rounded-full text-sm font-semibold bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-xl shadow-indigo-950/40 active:scale-95 transition-transform">
             <i class="ph-bold ph-plus text-base"></i>
             <span>Nova Transação</span>
