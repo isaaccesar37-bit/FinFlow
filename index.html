@@ -365,6 +365,7 @@
         .sync-cloud { background:#2563eb; } .sync-cloud:hover { background:#1d4ed8; }
         .sync-local { background:#475569; } .sync-local:hover { background:#334155; }
         .sync-choice:focus-visible { outline:2px solid #60a5fa; outline-offset:2px; }
+        .sync-choice-icon { width:20px; height:20px; flex-shrink:0; }
     </style>
 </head>
 <body class="bg-[#f6f8fc] text-slate-800 dark:bg-[#090d16] dark:text-slate-100 font-sans antialiased selection:bg-brand-500 selection:text-white overflow-x-hidden pb-24 sm:pb-10">
@@ -1444,7 +1445,7 @@
                     <div id="conflict-list" class="space-y-2"></div>
                     <div id="conflict-actions" class="hidden grid grid-cols-2 gap-2">
                         <button type="button" onclick="resolveDataConflict('cloud')" class="sync-choice sync-cloud"><i class="ph ph-cloud" aria-hidden="true"></i><span>Aplicar dados da nuvem neste dispositivo</span></button>
-                                    <button type="button" onclick="resolveDataConflict('local')" class="sync-choice sync-local"><i class="ph ph-device-desktop" aria-hidden="true"></i><span>Enviar dados deste dispositivo à nuvem</span></button>
+                                    <button type="button" onclick="resolveDataConflict('local')" class="sync-choice sync-local"><svg class="sync-choice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Enviar dados deste dispositivo à nuvem</span></button>
                         <button onclick="applySelectedConflicts()" class="col-span-2 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Aplicar seleção</button>
                     </div>
                 </section>
