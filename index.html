@@ -369,6 +369,23 @@
         .sync-choice { display:grid; grid-template-columns:20px minmax(0,1fr); align-items:center; gap:8px; }
         .sync-choice > span { text-align:center; }
         .sync-choice > i { width:20px; text-align:center; }
+        .sync-choice { position:relative; display:flex; align-items:center; justify-content:center; padding:8px 30px; gap:0; }
+        .sync-choice > span { width:100%; text-align:center; }
+        .sync-choice > i,.sync-choice > svg { position:absolute; left:8px; top:50%; transform:translateY(-50%); width:20px; height:20px; }
+        #transactions-list,#bank-activity-list,#summary-modal-list,#pending-list { container-type:inline-size; }
+        .transaction-row { container-type:normal!important; }
+        @container (max-width:420px) {
+          .transaction-row { display:flex!important; flex-direction:column; align-items:stretch; gap:8px; }
+          .transaction-row > div:first-child { display:grid!important; grid-template-columns:40px minmax(0,1fr); gap:8px 10px; align-items:center; width:100%; }
+          .transaction-row > div:first-child > div:first-child { grid-column:1; grid-row:1; }
+          .transaction-row > div:first-child > div:nth-child(2) { display:contents!important; }
+          .transaction-row > div:first-child > div:nth-child(2) > div:first-child { grid-column:2; grid-row:1; min-width:0; }
+          .transaction-row > div:first-child > div:nth-child(2) > div:nth-child(2) { grid-column:1/-1; grid-row:2; margin:0; min-width:0; }
+          .transaction-row > .ff-controls { display:flex!important; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px; padding:0; }
+          .transaction-row > .ff-controls > span { padding:0; white-space:normal; }
+          .transaction-row > .ff-controls > .ff-more { margin-left:auto; }
+          .transaction-row > .ff-controls > .ff-confirm { margin:0; width:auto; max-width:100%; }
+        }
     </style>
 </head>
 <body class="bg-[#f6f8fc] text-slate-800 dark:bg-[#090d16] dark:text-slate-100 font-sans antialiased selection:bg-brand-500 selection:text-white overflow-x-hidden pb-24 sm:pb-10">
@@ -3920,7 +3937,7 @@
                 const amountPrefix = isTransfer ? '⇄ ' : (isIncome ? '+ ' : '- ');
 
                 return `
-                    <div ${pendingList ? `data-pending-kind="${tx.type}" data-pending-amount="${Number(tx.amount)}"` : ''} class="ff-row ${canCompleteHere ? 'ff-pending-row' : ''} grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-2xl border border-slate-200/70 bg-white/80 px-3 py-3 group transition-colors hover:border-slate-300 hover:bg-slate-50 sm:flex sm:items-center sm:justify-between dark:border-slate-700/70 dark:bg-slate-900/45 dark:hover:border-slate-600 dark:hover:bg-slate-800/60">
+                    <div ${pendingList ? `data-pending-kind="${tx.type}" data-pending-amount="${Number(tx.amount)}"` : ''} class="ff-row transaction-row ${canCompleteHere ? 'ff-pending-row' : ''} grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-2xl border border-slate-200/70 bg-white/80 px-3 py-3 group transition-colors hover:border-slate-300 hover:bg-slate-50 sm:flex sm:items-center sm:justify-between dark:border-slate-700/70 dark:bg-slate-900/45 dark:hover:border-slate-600 dark:hover:bg-slate-800/60">
                         <div class="col-span-2 flex min-w-0 items-center gap-3 sm:col-span-1">
                             <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-white shrink-0 shadow-sm" style="background-color: ${catObj.color}">
                                 <i class="ph-fill ${catObj.id === "Outros" && catObj.icon === "ph-plus-circle" ? "ph-tag" : catObj.icon} text-lg"></i>
