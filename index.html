@@ -12,6 +12,7 @@
                 const savedTheme = localStorage.getItem('finflow_theme');
                 const isDark = savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches);
                 document.documentElement.classList.toggle('dark', isDark);
+                document.querySelector('meta[name="theme-color"]').content = isDark ? '#090d16' : '#f6f8fc';
             } catch (_) {}
         })();
     </script>
@@ -359,7 +360,12 @@
           #banks-grid .bank-card-actions > span[aria-label] { width:34px; height:20px; }
           #banks-grid .bank-card-actions > span[aria-label] svg { width:29px; height:14px; }
         }
-        #app-loading { background:rgba(15,23,42,.88); color:#f8fafc; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+        html { background:#f6f8fc; color-scheme:light; }
+        html.dark { background:#090d16; color-scheme:dark; }
+        #app-loading { background:rgba(246,248,252,.92); color:#1e293b; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+        html.dark #app-loading { background:rgba(15,23,42,.88); color:#f8fafc; }
+        html:not(.dark) #app-loading-message { color:#334155; }
+        html.dark #app-loading-message { color:#f8fafc; }
         .sync-choice { display:flex; align-items:center; justify-content:center; gap:.5rem; min-height:44px; padding:.6rem .7rem; border-radius:.75rem; color:white; font-size:.75rem; font-weight:600; line-height:1.3; }
         .sync-choice i { font-size:1.2rem; flex-shrink:0; }
         .sync-cloud { background:#2563eb; } .sync-cloud:hover { background:#1d4ed8; }
