@@ -2855,12 +2855,31 @@
             });
         }
 
+        function registrationTime(tx) {
+            const match = /^(?:user_tx_|adjust_)(\d{13})(?:_|$)/.exec(String(tx.id));
+            return match ? Number(match[1]) : 0;
+        }
+
+        function compareTransactionDates(a, b) {
+            return String(b.date || '').localeCompare(String(a.date || '')) ||
+                registrationTime(b) - registrationTime(a);
+        }
+
+        function registrationLabel(tx) {
+            const time = registrationTime(tx);
+            if (!time) return '';
+            const date = new Date(time);
+            const day = date.toLocaleDateString('pt-BR');
+            const clock = date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            return ' • Lançado ' + (day === formatDate(tx.date) ? '' : 'em ' + day + ' ') + 'às ' + clock;
+        }
+
         function getFilteredTransactions() {
             const month = document.getElementById('month-filter').value;
             const search = document.getElementById('search-input').value.toLowerCase().trim();
             return getMonthlyEntries(month)
                 .filter(tx => !search || tx.desc.toLowerCase().includes(search) || tx.category.toLowerCase().includes(search))
-                .sort((a, b) => new Date(b.date) - new Date(a.date));
+                .sort(compareTransactionDates);
         }
 
         function getHistoryTransactions() {
@@ -2875,7 +2894,7 @@
                 const searchable = [tx.desc, tx.category, bank?.name || tx.bankSnapshot?.name,
                     destination?.name || tx.toBankSnapshot?.name, tx.paymentMethod === 'credit' ? 'cartão crédito' : 'conta banco'];
                 return !query || searchable.some(value => String(value || '').toLocaleLowerCase('pt-BR').includes(query));
-            }).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+            }).sort(compareTransactionDates);
         }
 
         let activeSummaryType = null;
@@ -3385,7 +3404,7 @@
                                 <div class="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 break-words text-xs text-slate-500 dark:text-slate-400">
                                     ${bankTrailHtml}
                                     <span>•</span>
-                                    <span>${formatDate(tx.date)}</span>
+                                    <span>${formatDate(tx.date)}${registrationLabel(tx)}</span>
                                 </div>
                             </div>
                         </div>
