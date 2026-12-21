@@ -52,6 +52,41 @@
         }
     </script>
     <style>
+        .category-dialog-kind { display:block; font-size:.7rem; font-weight:600; color:#64748b; margin-bottom:.15rem; }
+        .dark .category-dialog-kind { color:#94a3b8; }
+        .category-sub-row > .category-pencil { width:2.5rem; height:2.5rem; justify-self:end; }
+        .category-sub-row > span:first-child { min-width:0; }
+        .category-card-header { cursor:default; }
+        .category-picker-buttons .category-action { flex:1 1 5.5rem; }
+        @media (max-width:640px) { .category-picker-buttons .category-submit { flex:2 1 9rem; } }
+        .category-detail-dialog { margin:auto; width:min(92vw,32rem); max-height:85vh; overflow:auto; border:1px solid #94a3b855; border-radius:1.25rem; padding:1rem; color:#0f172a; background:#fff; }
+        .dark .category-detail-dialog { background:#0f1726; color:#e2e8f0; }
+        .category-detail-dialog::backdrop { background:rgba(2,6,23,.65); }
+        .category-dialog-header { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-bottom:1rem; }
+        .category-dialog-header h2 { font-weight:700; font-size:1.1rem; }
+        .category-dialog-header p { font-size:.8rem; color:#94a3b8; }
+        .category-dialog-content { display:grid; gap:.7rem; margin-bottom:1rem; }
+        .category-submit { flex:1 1 9rem; margin-left:0; min-height:2.75rem; padding:.5rem .9rem; border-radius:.75rem; background:#4f46e5; color:white; font-size:.75rem; font-weight:600; }
+        .category-submit:hover { background:#4338ca; }
+        .category-submit:focus-visible { outline:2px solid #818cf8; outline-offset:2px; }
+        .category-picker-buttons { display:flex; gap:.5rem; flex-wrap:wrap; }
+        .category-picker-preview,.category-picker-swatch { display:inline-flex; align-items:center; justify-content:center; width:1.4rem; height:1.4rem; border-radius:50%; flex-shrink:0; }
+        .category-picker-preview { background:#64748b; color:white; }
+        .category-picker-swatch { background:#64748b; border:1px solid #94a3b8; }
+        .category-picker-panel:not([hidden]) { margin-top:.65rem; padding:.7rem; border:1px solid #94a3b844; border-radius:.75rem; }
+        .category-picker-buttons .category-action { min-height:2.75rem; }
+        .category-menu-title { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
+        .category-card-header { display:flex; align-items:center; gap:.65rem; padding:.8rem; cursor:pointer; list-style:none; }
+        .category-card-header::-webkit-details-marker { display:none; }
+        .category-card-icon { display:inline-flex; align-items:center; justify-content:center; width:2.25rem; height:2.25rem; flex-shrink:0; border-radius:.7rem; color:white; font-size:1.15rem; }
+        .category-card[open] > summary .category-card-chevron { transform:rotate(180deg); }
+        .category-card-body { display:grid; gap:.75rem; padding:.75rem; border-top:1px solid #94a3b833; }
+        .category-sub-row { display:grid; grid-template-columns:minmax(0,1fr) 2.5rem 2.5rem; align-items:center; gap:.5rem; padding:.15rem .25rem .15rem .65rem; border-bottom:1px solid #94a3b833; font-size:.875rem; }
+        .category-pencil,.category-action { display:inline-flex; align-items:center; justify-content:center; gap:.4rem; min-height:2.5rem; border-radius:.65rem; background:#e2e8f0; color:#334155; font-weight:600; font-size:.8rem; }
+        .category-pencil { min-width:2.5rem; font-size:1rem; flex-shrink:0; }
+        .category-action { padding:0 .75rem; justify-self:start; }
+        .dark .category-pencil,.dark .category-action { background:#1e293b; color:#e2e8f0; }
+        .category-pencil:focus-visible,.category-action:focus-visible,.category-card-header:focus-visible { outline:2px solid #818cf8; outline-offset:2px; }
         @media (min-width: 640px) and (max-width: 767px) {
             header .app-header-inner { flex-direction: column; align-items: stretch; gap: .5rem; padding-top: .65rem; padding-bottom: .65rem; }
             .app-header-inner .header-controls { width: 100%; justify-content: flex-end; }
@@ -278,6 +313,12 @@
         :is(#banks-grid,.pending-slide) .ff-pending-bank.ff-caixa:has(img){background-color:#005ca9!important;box-shadow:none}
         :is(#banks-grid,.pending-slide) .ff-pending-bank.ff-caixa img{width:100%;height:100%;object-fit:cover}
         :is(#banks-grid,.pending-slide) .ff-pending-bank.ff-wide-logo img{width:88%;height:88%}
+        .category-icon-palette{display:flex;flex-wrap:wrap;gap:6px}
+        .category-icon-choice{position:relative;display:inline-flex;cursor:pointer}
+        .category-icon-choice input{position:absolute;opacity:0;width:1px;height:1px}
+        .category-icon-choice span{display:grid;place-items:center;width:36px;height:36px;border:1px solid #94a3b850;border-radius:10px;font-size:19px}
+        .category-icon-choice input:checked+span{border-color:#818cf8;background:#6366f126;color:#818cf8}
+        .category-icon-choice input:focus-visible+span{outline:2px solid #818cf8;outline-offset:2px}
     </style>
 </head>
 <body class="bg-[#f6f8fc] text-slate-800 dark:bg-[#090d16] dark:text-slate-100 font-sans antialiased selection:bg-brand-500 selection:text-white overflow-x-hidden pb-24 sm:pb-10">
@@ -703,9 +744,6 @@
                         </div>
                     </div>
                 </div>
-                <button id="transactions-inline-add" type="button" onclick="openModal()" class="hidden sm:hidden mb-3 w-full items-center justify-center gap-2 rounded-xl border border-indigo-400/30 bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm">
-                    <i class="ph-bold ph-plus"></i><span>Nova Transação</span>
-                </button>
 
                 <!-- Transaction Items Container -->
                 <div id="transactions-list" class="flex-1 overflow-y-auto max-h-[520px] space-y-2 pr-1">
@@ -1419,13 +1457,19 @@
                       </div>
                     </div>
                     <div id="display-subtab-categories" class="display-subtab-panel hidden space-y-3">
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Crie categorias e subcategorias para receitas e despesas. Exemplo: Transporte → Combustível, Manutenção e Aplicativos.</p>
                         <div class="grid grid-cols-2 gap-2">
-                            <select id="category-type" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2 text-xs"><option value="expense">Despesa</option><option value="income">Receita</option></select>
+                            <select id="category-type" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2 text-xs"><option value="expense">Despesa</option><option value="income">Receita</option><option value="transfer">Transferência</option></select>
                             <input id="category-name" placeholder="Nova categoria" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2 text-xs">
                         </div>
-                        <div><p class="text-xs font-semibold">Cor da nova categoria</p><div id="new-category-palette" class="category-palette" role="radiogroup" aria-label="Cor da nova categoria"></div></div>
-                        <button onclick="addCategory()" class="w-full py-2 rounded-xl bg-brand-600 text-white text-xs font-semibold">Adicionar categoria</button>
+                        <div class="category-picker">
+                            <div class="category-picker-buttons">
+                                <button type="button" class="category-action" id="new-icon-toggle" aria-expanded="false" aria-controls="new-icon-panel" onclick="toggleNewCategoryPicker('icon')"><span id="new-icon-preview" class="category-picker-preview"><i class="ph ph-tag"></i></span> Ícone <i class="ph ph-caret-down" aria-hidden="true"></i></button>
+                                <button type="button" class="category-action" id="new-color-toggle" aria-expanded="false" aria-controls="new-color-panel" onclick="toggleNewCategoryPicker('color')"><span id="new-color-preview" class="category-picker-swatch"></span> Cor <i class="ph ph-caret-down" aria-hidden="true"></i></button>
+                                <button type="button" onclick="addCategory()" class="category-submit">Adicionar categoria</button>
+                            </div>
+                            <div id="new-icon-panel" class="category-picker-panel" hidden><div id="new-category-icons" class="category-icon-palette" role="radiogroup" aria-label="Ícone da nova categoria"></div></div>
+                            <div id="new-color-panel" class="category-picker-panel" hidden><div id="new-category-palette" class="category-palette" role="radiogroup" aria-label="Cor da nova categoria"></div></div>
+                        </div>
                         <div id="category-manager" class="space-y-3"></div>
                     </div>
                     <div id="display-subtab-bank-order" class="display-subtab-panel hidden space-y-3">
@@ -1484,8 +1528,52 @@
             ['Azul-céu', '#0ea5e9'], ['Ciano', '#06b6d4'], ['Turquesa', '#14b8a6'],
             ['Verde', '#10b981'], ['Verde-lima', '#84cc16'], ['Amarelo', '#eab308'],
             ['Âmbar', '#f59e0b'], ['Laranja', '#f97316'], ['Marrom', '#a16207'],
-            ['Cinza', '#64748b']
+            ['Cinza', '#64748b'],
+            ['Vinho', '#9f1239'],
+            ['Bordô', '#881337'],
+            ['Coral', '#fb7185'],
+            ['Salmão', '#fda4af'],
+            ['Pêssego', '#fdba74'],
+            ['Terracota', '#c2410c'],
+            ['Dourado', '#ca8a04'],
+            ['Oliva', '#708238'],
+            ['Menta', '#6ee7b7'],
+            ['Esmeralda', '#059669'],
+            ['Verde-escuro', '#166534'],
+            ['Petróleo', '#0f766e'],
+            ['Água-marinha', '#5eead4'],
+            ['Azul-marinho', '#1e3a8a'],
+            ['Azul-claro', '#93c5fd'],
+            ['Lavanda', '#c4b5fd'],
+            ['Violeta', '#7e22ce'],
+            ['Lilás', '#c084fc'],
+            ['Magenta', '#be185d'],
+            ['Rosa-claro', '#f9a8d4'],
+            ['Chocolate', '#78350f'],
+            ['Bege', '#d6b999'],
+            ['Grafite', '#475569'],
+            ['Prata', '#cbd5e1']
         ];
+        const CATEGORY_ICONS = [
+            ['Etiqueta','ph-tag'], ['Casa','ph-house-line'], ['Trabalho','ph-briefcase'],
+            ['Alimentação','ph-fork-knife'], ['Transporte','ph-car'], ['Saúde','ph-heartbeat'],
+            ['Educação','ph-graduation-cap'], ['Lazer','ph-game-controller'], ['Compras','ph-bag'],
+            ['Contas','ph-receipt'], ['Cartão','ph-credit-card'], ['Investimentos','ph-trend-up'],
+            ['Banco','ph-bank'], ['Celular','ph-device-mobile'], ['Internet','ph-wifi-high'],
+            ['Presente','ph-gift'], ['Viagem','ph-airplane'], ['Dinheiro','ph-money'],
+            ['Pets','ph-paw-print'], ['Reserva','ph-piggy-bank'], ['Música','ph-music-note'],
+            ['Outros','ph-dots-three-circle']
+        ];
+        function validCategoryIcon(value) {
+            return typeof value === 'string' && /^ph-[a-z0-9-]+$/.test(value) ? value : null;
+        }
+        function categoryIconMarkup(name, selected, handler = '') {
+            const current = validCategoryIcon(selected) || 'ph-tag';
+            const choices = CATEGORY_ICONS.some(([,icon]) => icon === current) ? CATEGORY_ICONS : [...CATEGORY_ICONS, ['Atual', current]];
+            return choices.map(([label,icon]) => `<label class="category-icon-choice" title="${label}">
+                <input type="radio" name="${name}" value="${icon}" aria-label="${label}" ${icon === current ? 'checked' : ''} ${handler ? `onchange="${handler}"` : ''}>
+                <span><i class="ph ${icon}"></i></span></label>`).join('');
+        }
         function categoryPaletteMarkup(name, selected, changeHandler = '') {
             const color = validCategoryColor(selected) || '#64748b';
             const choices = CATEGORY_PALETTE.some(([, hex]) => hex === color)
@@ -1496,21 +1584,14 @@
         }
         function mergeFinflowCategories(saved) {
             const merged = {};
-            ['expense', 'income', 'transfer'].forEach(type => {
-                const existing = Array.isArray(saved?.[type]) ? saved[type] : [];
-                const defaults = CATEGORY_DEFAULTS[type] || [];
-                merged[type] = defaults.map(def => {
-                    const match = existing.find(item => String(item.id).trim().toLocaleLowerCase('pt-BR') === def.id.toLocaleLowerCase('pt-BR'));
-                    const subcategories = [...new Map([...(def.subcategories || []), ...(match?.subcategories || [])].map(name => [String(name).trim().toLocaleLowerCase('pt-BR'), String(name).trim()])).values()];
-                    const key = def.id.trim().toLocaleLowerCase('pt-BR');
-                    return { ...def, ...(match || {}), color: validCategoryColor(match?.color) || CATEGORY_COLOR_OVERRIDES[key] || def.color, subcategories };
+            for (const type of ['expense','income','transfer']) {
+                const source = Array.isArray(saved?.[type]) ? saved[type] : (CATEGORY_DEFAULTS[type] || []);
+                merged[type] = source.filter(item => item && typeof item.id === 'string' && item.id.trim()).map(item => {
+                    const key = item.id.trim().toLocaleLowerCase('pt-BR');
+                    return { ...item, color: validCategoryColor(item.color) || CATEGORY_COLOR_OVERRIDES[key] || '#64748b',
+                        subcategories: Array.isArray(item.subcategories) ? [...new Set(item.subcategories.map(String))] : [] };
                 });
-                existing.filter(item => !defaults.some(def => def.id.toLocaleLowerCase('pt-BR') === String(item.id).trim().toLocaleLowerCase('pt-BR')))
-                    .forEach(item => {
-                        const key = String(item.id || '').trim().toLocaleLowerCase('pt-BR');
-                        merged[type].push({ ...item, color: validCategoryColor(item.color) || CATEGORY_COLOR_OVERRIDES[key] || '#64748b', subcategories: Array.isArray(item.subcategories) ? item.subcategories : [] });
-                    });
-            });
+            }
             return merged;
         }
         let CATEGORIES = mergeFinflowCategories(JSON.parse(localStorage.getItem('finflow_categories_v1') || 'null'));
@@ -1901,14 +1982,22 @@
                 : icon;
         }
 
+        // Compact, self-contained card marks. No network or asset files required.
         function cardBrandIconMarkup(brand) {
-            const files = {
-                'American Express': 'american-express', 'Hipercard': 'hipercard', 'Banescard': 'banescard',
-                'Diners Club': 'diners-club', 'CredTODOS': 'credtodos', 'Elo': 'elo', 'Visa': 'visa',
-                'Mastercard': 'mastercard', 'Cabal': 'cabal'
+            const word = (label, color, size = 15, extra = '') => '<text x="24" y="16" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="' + size + '" fill="' + color + '" ' + extra + '>' + label + '</text>';
+            const marks = {
+                'Visa': word('VISA','#1434cb',17,'font-style="italic"'),
+                'Mastercard': '<circle cx="18" cy="10" r="8" fill="#eb001b"/><circle cx="30" cy="10" r="8" fill="#f79e1b" fill-opacity=".9"/>',
+                'Elo': '<rect x="8" y="1" width="32" height="18" rx="3" fill="#111827"/>' + word('elo','#fff',15) + '<circle cx="36" cy="5" r="2" fill="#ffca00"/>',
+                'American Express': '<rect x="2" y="1" width="44" height="18" rx="3" fill="#006fcf"/><text x="24" y="9" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="8" fill="white">AMERICAN</text><text x="24" y="16" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="8" fill="white">EXPRESS</text>',
+                'Hipercard': word('Hipercard','#b5122b',10,'font-style="italic"'),
+                'Banescard': word('Banescard','#005ca9',9,'font-style="italic"'),
+                'Diners Club': '<circle cx="24" cy="10" r="9" fill="#0079be"/><path d="M23 4a6 6 0 0 0 0 12zM25 4a6 6 0 0 1 0 12z" fill="white"/>',
+                'CredTODOS': word('CredTODOS','#005eae',8),
+                'Cabal': word('Cabal','#00539b',13,'font-style="italic"')
             };
-            if (files[brand]) return `<img src="./assets/card-brands/${files[brand]}.png" alt="" aria-hidden="true" loading="lazy" class="h-5 w-9 shrink-0 object-contain ${brand === 'Elo' ? 'rounded-sm bg-slate-900' : ''}">`;
-            if (brand === 'Outras') return `<i class="ph ph-credit-card text-[15px] text-slate-500" aria-hidden="true"></i>`;
+            if (marks[brand]) return '<svg viewBox="0 0 48 20" width="40" height="20" class="h-5 w-10 shrink-0" aria-hidden="true" focusable="false">' + marks[brand] + '</svg>';
+            if (brand === 'Outras') return '<i class="ph ph-credit-card text-[15px] text-slate-500" aria-hidden="true"></i>';
             return '';
         }
 
@@ -3690,7 +3779,9 @@
                 const canCompleteHere = pendingList || !isCredit && !isTransfer && !tx.isCardInvoiceSummary && tx.status !== 'completed' && (tx.status === 'pending' || isFuture);
                 const catList = CATEGORIES[tx.type] || CATEGORIES.expense;
                 const category = tx.category || '';
-                const catObj = catList.find(c => c.id === category.split(' · ')[0]) || { icon: 'ph-tag', color: '#64748b' };
+                const parentCat = catList.find(c => c.id === category.split(' · ')[0]) || { icon: 'ph-tag', color: '#64748b' };
+                const subName = category.startsWith(parentCat.id + ' · ') ? category.slice(parentCat.id.length + 3) : '';
+                const catObj = categorySubVisual(parentCat, subName);
                 const activeTransactionBank = banks.find(b => b.id === tx.bankId);
                 const transactionBank = activeTransactionBank || tx.bankSnapshot;
                 const bankObj = transactionBank || { name: 'Conta removida', color: '#64748b' };
@@ -4051,7 +4142,7 @@
                 stabilityGroup.classList.add('hidden');
                 paymentGroup.classList.add('hidden');
                 installmentsGroup.classList.add('hidden');
-                catGroup.classList.add('hidden');
+                catGroup.classList.remove('hidden');
                 toBankGroup.classList.remove('hidden');
                 bankLabel.textContent = 'Conta de Origem';
                 descInput.required = false;
@@ -4622,8 +4713,8 @@
             const descInputVal = document.getElementById('tx-desc').value.trim();
             const amount = parseMoneyInput(document.getElementById('tx-amount').value);
             const date = document.getElementById('tx-date').value;
-            const mainCategory = type === 'transfer' ? 'Transferência' : document.getElementById('tx-category').value;
-            const selectedSubcategory = type === 'transfer' ? '' : document.getElementById('tx-subcategory').value;
+            const mainCategory = document.getElementById('tx-category').value || (type === 'transfer' ? 'Transferência' : 'Outros');
+            const selectedSubcategory = document.getElementById('tx-subcategory').value || '';
             const category = selectedSubcategory ? `${mainCategory} · ${selectedSubcategory}` : mainCategory;
             const bankId = document.getElementById('tx-bank').value;
             const toBankId = type === 'transfer' ? document.getElementById('tx-to-bank').value : null;
@@ -5723,12 +5814,46 @@
             updateDeleteAllConfirmation();
         }
         async function clearAppCache() { try { if('caches' in window) await Promise.all((await caches.keys()).filter(key=>key.startsWith('finflow-')).map(key=>caches.delete(key))); showToast('Cache do app limpo. Recarregando…'); setTimeout(()=>location.reload(),700); } catch(error) { showToast('Não foi possível limpar o cache.','error'); } }
+        function toggleNewCategoryPicker(which) {
+            for (const key of ['icon','color']) {
+                const panel = document.getElementById('new-' + key + '-panel');
+                const button = document.getElementById('new-' + key + '-toggle');
+                const open = key === which && panel.hidden;
+                panel.hidden = !open;
+                button.setAttribute('aria-expanded', String(open));
+            }
+        }
+        function updateNewCategoryPreview(event) {
+            const input = event.target;
+            if (!(input instanceof HTMLInputElement) || !['new-category-icon','new-category-color'].includes(input.name)) return;
+            const isIcon = input.name === 'new-category-icon';
+            const key = isIcon ? 'icon' : 'color';
+            const icon = validCategoryIcon(document.querySelector('input[name="new-category-icon"]:checked')?.value) || 'ph-tag';
+            const color = validCategoryColor(document.querySelector('input[name="new-category-color"]:checked')?.value) || '#64748b';
+            const preview = document.getElementById('new-icon-preview');
+            preview.firstElementChild.className = 'ph ' + icon;
+            preview.style.backgroundColor = color;
+            document.getElementById('new-color-preview').style.backgroundColor = color;
+            document.getElementById('new-' + key + '-panel').hidden = true;
+            const button = document.getElementById('new-' + key + '-toggle');
+            button.setAttribute('aria-expanded', 'false');
+            button.focus({preventScroll:true});
+        }
         function addCategory() {
             const type = document.getElementById('category-type').value, input = document.getElementById('category-name'), name = input.value.trim();
             if (!name) return showToast('Informe o nome da categoria.', 'error');
             if (CATEGORIES[type].some(c => c.id.toLowerCase() === name.toLowerCase())) return showToast('Essa categoria já existe.', 'error');
             const color = validCategoryColor(document.querySelector('input[name="new-category-color"]:checked')?.value) || '#64748b';
-            CATEGORIES[type].push({ id: name, icon: 'ph-tag', color, subcategories: [] }); input.value = ''; saveCategories();
+            const icon = validCategoryIcon(document.querySelector('input[name="new-category-icon"]:checked')?.value) || 'ph-tag';
+            CATEGORIES[type].push({ id: name, icon, color, subcategories: [] }); input.value = ''; saveCategories();
+        }
+        function setCategoryIcon(type, index, value) {
+            const category = CATEGORIES[type]?.[index], icon = validCategoryIcon(value);
+            if (!category || !icon) return;
+            category.icon = icon;
+            const preview = document.getElementById('category-preview-icon-' + type + '-' + index);
+            if (preview) preview.className = 'ph ' + icon;
+            saveCategories(false);
         }
         function setCategoryColor(type, index, value) {
             const category = CATEGORIES[type]?.[index];
@@ -5740,7 +5865,8 @@
             saveCategories(false);
         }
         function addSubcategory(type, categoryId) {
-            const input = document.getElementById(`subcategory-${encodeURIComponent(categoryId)}`), name = input.value.trim(); if (!name) return;
+            const index = CATEGORIES[type].findIndex(c => c.id === categoryId);
+            const input = document.getElementById('subcategory-' + type + '-' + index), name = input?.value.trim(); if (!name) return;
             const cat = CATEGORIES[type].find(c => c.id === categoryId); cat.subcategories ||= [];
             if (!cat.subcategories.some(x => x.toLowerCase() === name.toLowerCase())) cat.subcategories.push(name);
             input.value = ''; saveCategories();
@@ -5753,26 +5879,181 @@
             if (refreshManager) renderCategoryManager();
             populateCategoryOptions(document.querySelector('input[name="tx-type"]:checked')?.value || 'expense', document.getElementById('tx-category')?.value); renderApp();
         }
+        function categorySubVisual(category, sub) {
+            const styles = category?.subcategoryStyles;
+            const style = sub && styles && Object.prototype.hasOwnProperty.call(styles, sub) ? styles[sub] : null;
+            return { ...category, icon: validCategoryIcon(style?.icon) || validCategoryIcon(category?.icon) || 'ph-tag',
+                color: validCategoryColor(style?.color) || validCategoryColor(category?.color) || '#64748b' };
+        }
+        function setSubcategoryVisual(type, index, sub, field, value) {
+            const cat = CATEGORIES[type]?.[index];
+            const valid = field === 'icon' ? validCategoryIcon(value) : field === 'color' ? validCategoryColor(value) : null;
+            if (!cat || !cat.subcategories?.includes(sub) || !valid) return;
+            const current = categorySubVisual(cat, sub);
+            cat.subcategoryStyles = { ...cat.subcategoryStyles, [sub]: { icon:current.icon, color:current.color, [field]:valid } };
+            saveCategories(false);
+        }
+        function categoryText(value) {
+            return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        }
+        function openNameEditor(title, current) {
+            return new Promise(resolve => {
+                const dialog = document.createElement('dialog');
+                dialog.className = 'category-detail-dialog';
+                dialog.setAttribute('aria-label', title);
+                dialog.innerHTML = '<form><h2 class="text-lg font-bold"></h2><label class="mt-3 block text-sm font-semibold">Nome<input name="newName" required maxlength="120" class="mt-2 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"></label><div class="mt-4 flex justify-end gap-2"><button type="button" class="category-action" data-cancel>Cancelar</button><button type="submit" class="category-submit">Salvar</button></div></form>';
+                dialog.querySelector('h2').textContent = title;
+                const input = dialog.querySelector('input'); input.value = current;
+                let result = null;
+                dialog.querySelector('form').addEventListener('submit', event => {
+                    event.preventDefault(); const value = input.value.trim();
+                    if (!value) { input.focus(); return; }
+                    result = value; dialog.close();
+                });
+                dialog.querySelector('[data-cancel]').addEventListener('click', () => dialog.close());
+                dialog.addEventListener('close', () => { dialog.remove(); resolve(result); }, {once:true});
+                document.body.append(dialog); dialog.showModal(); input.focus(); input.select();
+            });
+        }
+        async function renameCategory(type, index) {
+            const cat = CATEGORIES[type]?.[index]; if (!cat) return;
+            const next = await openNameEditor('Editar categoria', cat.id);
+            if (!next || next === cat.id) return;
+            if (CATEGORIES[type].some(c => c !== cat && c.id.toLocaleLowerCase('pt-BR') === next.toLocaleLowerCase('pt-BR'))) return showToast('Essa categoria já existe.', 'error');
+            const previous = cat.id;
+            for (const tx of transactions) {
+                if (tx.type !== type || typeof tx.category !== 'string') continue;
+                if (tx.category === previous || tx.category.startsWith(previous + ' · ')) tx.category = next + tx.category.slice(previous.length);
+            }
+            cat.id = next;
+            saveCategories();
+            window.persistFinflowState?.({ categories: CATEGORIES, transactions });
+        }
+        function categoryDialog() {
+            let dialog = document.getElementById('category-detail-dialog');
+            if (dialog) return dialog;
+            dialog = document.createElement('dialog');
+            dialog.id = 'category-detail-dialog';
+            dialog.className = 'category-detail-dialog';
+            dialog.setAttribute('aria-labelledby','category-detail-title');
+            document.body.append(dialog);
+            return dialog;
+        }
+        function renderCategoryDialog(type, index, panel) {
+            const cat = CATEGORIES[type]?.[index]; if (!cat) return;
+            const dialog = categoryDialog();
+            const content = panel === 'appearance' ? `
+                <p class="text-sm font-semibold">Ícone</p>
+                <div class="category-icon-palette">${categoryIconMarkup('dialog-category-icon', cat.icon, "setCategoryIcon('" + type + "', " + index + ", this.value)")}</div>
+                <p class="text-sm font-semibold">Cor</p>
+                <div class="category-palette" role="radiogroup" aria-label="Cor da categoria">${categoryPaletteMarkup('dialog-category-color', cat.color, `setCategoryColor('${type}', ${index}, this.value)`)}</div>` : `
+                <div class="category-dialog-list">${(cat.subcategories || []).map((sub,i) => `<div class="category-sub-row"><span class="flex min-w-0 items-center gap-2"><span class="category-card-icon" style="background:${categorySubVisual(cat, sub).color}"><i class="ph ${categorySubVisual(cat, sub).icon}" aria-hidden="true"></i></span><span class="break-words">${categoryText(sub)}</span></span><button type="button" class="category-pencil" aria-label="Editar nome de ${categoryText(sub)}" onclick="renameSubcategory('${type}', ${index}, ${i})"><i class="ph ph-pencil-simple" aria-hidden="true"></i></button><button type="button" class="category-pencil" aria-label="Opções de ${categoryText(sub)}" onclick="openCategorySubOptions('${type}', ${index}, ${i})"><i class="ph ph-dots-three" aria-hidden="true"></i></button></div>`).join('') || '<p class="text-xs text-slate-500">Nenhuma subcategoria.</p>'}</div>
+                <form class="flex flex-wrap gap-2" onsubmit="event.preventDefault(); addDialogSubcategory('${type}', ${index}, this)">
+                    <input name="subcategory" required aria-label="Nova subcategoria" placeholder="Nova subcategoria" class="min-w-0 flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm">
+                    <button class="category-action" type="submit"><i class="ph ph-plus" aria-hidden="true"></i> Adicionar</button>
+                </form>`;
+            dialog.innerHTML = `<div class="category-dialog-header"><div><span class="category-dialog-kind">Categoria</span><h2 id="category-detail-title">${panel === 'appearance' ? 'Ícone e cor' : 'Subcategorias'}</h2><p>${categoryText(cat.id)}</p></div>
+                <button type="button" class="category-pencil" aria-label="Fechar" onclick="this.closest('dialog').close()"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+                <div class="category-dialog-content">${content}</div>
+                <button type="button" class="category-action" onclick="this.closest('dialog').close()">Concluir</button>`;
+        }
+        function showCategoryPanel(type, index, panel) {
+            const dialog = categoryDialog();
+            dialog.onchange = null; dialog.onclose = null;
+            renderCategoryDialog(type, index, panel);
+            if (!dialog.open) dialog.showModal();
+        }
+        function addDialogSubcategory(type, index, form) {
+            const cat = CATEGORIES[type]?.[index], name = form.elements.subcategory.value.trim();
+            if (!cat || !name) return;
+            cat.subcategories ||= [];
+            if (cat.subcategories.some(x => x.toLocaleLowerCase('pt-BR') === name.toLocaleLowerCase('pt-BR'))) return showToast('Essa subcategoria já existe.', 'error');
+            cat.subcategories.push(name); saveCategories();
+            renderCategoryDialog(type, index, 'subcategories');
+            categoryDialog().querySelector('input[name="subcategory"]')?.focus();
+        }
+        function showSubcategoryVisual(type, index, subIndex) {
+            const cat = CATEGORIES[type]?.[index], sub = cat?.subcategories?.[subIndex]; if (sub == null) return;
+            const style = categorySubVisual(cat, sub), dialog = categoryDialog();
+            dialog.innerHTML = `<div class="category-dialog-header"><div><span class="category-dialog-kind">Subcategoria</span><h2 id="category-detail-title">Ícone e cor</h2><p>${categoryText(sub)} · ${categoryText(cat.id)}</p></div>
+                <button type="button" class="category-pencil" aria-label="Fechar" onclick="this.closest('dialog').close()"><i class="ph ph-x"></i></button></div>
+                <div class="category-dialog-content">
+                    <p class="text-sm font-semibold">Ícone</p>
+                    <div class="category-icon-palette">${categoryIconMarkup('subcategory-icon', style.icon)}</div>
+                    <p class="text-sm font-semibold">Cor</p>
+                    <div class="category-palette" role="radiogroup" aria-label="Cor da subcategoria">${categoryPaletteMarkup('subcategory-color', style.color)}</div>
+                </div><button type="button" class="category-action" onclick="showCategoryPanel('${type}', ${index}, 'subcategories')">Voltar às subcategorias</button>`;
+            dialog.onchange = event => {
+                if (event.target.name === 'subcategory-icon') setSubcategoryVisual(type, index, sub, 'icon', event.target.value);
+                if (event.target.name === 'subcategory-color') setSubcategoryVisual(type, index, sub, 'color', event.target.value);
+            };
+            dialog.onclose = () => { dialog.onchange = null; dialog.onclose = null; };
+        }
+        function openCategorySubOptions(type, index, subIndex) {
+            showSubcategoryOptions(type, index, subIndex);
+            document.getElementById('bank-options').addEventListener('close', () => { if (categoryDialog().onchange == null) renderCategoryDialog(type, index, 'subcategories'); }, {once:true});
+        }
+        function showCategoryOptions(type, index) {
+            const cat = CATEGORIES[type]?.[index]; if (!cat) return;
+            showBankOptions(cat.id, [
+                ['Ícone e cor','palette',() => showCategoryPanel(type, index, 'appearance')],
+                ['Subcategorias','list-bullets',() => showCategoryPanel(type, index, 'subcategories')],
+                ['Excluir categoria','trash',() => {
+                    if (confirm('Excluir a categoria “' + cat.id + '”? Os lançamentos existentes serão mantidos.')) {
+                        CATEGORIES[type] = CATEGORIES[type].filter(c => c !== cat); saveCategories();
+                    }
+                }]
+            ]);
+        }
+        async function renameSubcategory(type, index, subIndex) {
+            const cat = CATEGORIES[type]?.[index], sub = cat?.subcategories?.[subIndex]; if (sub == null) return;
+
+                    const next = await openNameEditor('Editar subcategoria', sub);
+                    if (!next || next === sub) return;
+                    if (cat.subcategories.some(x => x !== sub && x.toLowerCase() === next.toLowerCase())) return showToast('Essa subcategoria já existe.', 'error');
+                    const oldCategory = cat.id + ' · ' + sub, newCategory = cat.id + ' · ' + next;
+                    for (const tx of transactions) if (tx.type === type && tx.category === oldCategory) tx.category = newCategory;
+                    if (cat.subcategoryStyles && Object.prototype.hasOwnProperty.call(cat.subcategoryStyles, sub)) {
+                        const style = cat.subcategoryStyles[sub];
+                        delete cat.subcategoryStyles[sub];
+                        cat.subcategoryStyles = { ...cat.subcategoryStyles, [next]: style };
+                    }
+                    cat.subcategories[subIndex] = next;
+                    saveCategories();
+                    window.persistFinflowState?.({ categories: CATEGORIES, transactions });
+                
+            if (categoryDialog().open) renderCategoryDialog(type, index, 'subcategories');
+        }
+        function showSubcategoryOptions(type, index, subIndex) {
+            const cat = CATEGORIES[type]?.[index], sub = cat?.subcategories?.[subIndex]; if (sub == null) return;
+            showBankOptions(sub, [
+                ['Ícone e cor','palette',() => showSubcategoryVisual(type, index, subIndex)],
+                ['Excluir subcategoria','trash',() => {
+                    if (confirm('Excluir a subcategoria “' + sub + '”? Os lançamentos existentes serão mantidos.')) {
+                        cat.subcategories = cat.subcategories.filter(x => x !== sub);
+                        if (cat.subcategoryStyles) delete cat.subcategoryStyles[sub];
+                        saveCategories();
+                    }
+                }]
+            ]);
+        }
         function renderCategoryManager() {
-            const host = document.getElementById('category-manager');
-            if (!host) return;
-            const openPalettes = new Set([...host.querySelectorAll('details[open][data-category-palette]')].map(el => el.dataset.categoryPalette));
-            host.innerHTML = ['expense', 'income'].map(type => `<div class="space-y-2">
-                <h4 class="text-xs font-bold">${type === 'expense' ? 'Despesas' : 'Receitas'}</h4>
-                ${(CATEGORIES[type] || []).map((cat, index) => `<div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
-                    <div class="flex justify-between items-center gap-2">
-                        <span class="flex items-center gap-2 text-xs font-semibold"><span id="category-color-${type}-${index}" class="h-4 w-4 rounded-full" style="background:${validCategoryColor(cat.color) || '#64748b'}"></span>${cat.id}</span>
-                        <button onclick="removeCategory('${type}', '${encodeURIComponent(cat.id)}')" class="text-rose-500 text-xs">Excluir</button>
-                    </div>
-                    <details data-category-palette="${type}-${index}" ${openPalettes.has(type + '-' + index) ? 'open' : ''}>
-                        <summary class="cursor-pointer text-xs text-slate-500 dark:text-slate-300">Editar cor</summary>
-                        <div class="category-palette" role="radiogroup" aria-label="Cor da categoria">
-                            ${categoryPaletteMarkup('category-color-choice-' + type + '-' + index, cat.color, `setCategoryColor('${type}', ${index}, this.value)`)}
+            const host = document.getElementById('category-manager'); if (!host) return;
+            const openCards = new Set([...host.querySelectorAll('details.category-card[open]')].map(el => el.dataset.key));
+            const openSubPanels = new Set([...host.querySelectorAll('[data-category-subs]:not([hidden])')].map(el => el.dataset.categorySubs));
+            const openPalettes = new Set([...host.querySelectorAll('[data-category-palette]:not([hidden])')].map(el => el.dataset.categoryPalette));
+            host.innerHTML = ['expense','income','transfer'].map(type => `<div class="space-y-2">
+                <h4 class="text-sm font-bold">${type === 'expense' ? 'Despesas' : type === 'income' ? 'Receitas' : 'Transferências'}</h4>
+                ${(CATEGORIES[type] || []).map((cat,index) => {
+                    const key = type + '-' + index, subs = cat.subcategories || [];
+                    return `<div class="category-card rounded-xl border border-slate-200 dark:border-slate-700" data-key="${key}">
+                        <div class="category-card-header">
+                            <span id="category-color-${key}" class="category-card-icon" style="background:${validCategoryColor(cat.color) || '#64748b'}"><i id="category-preview-icon-${key}" class="ph ${validCategoryIcon(cat.icon) || 'ph-tag'}"></i></span>
+                            <span class="min-w-0 flex-1"><strong class="block break-words text-sm">${categoryText(cat.id)}</strong><small class="text-slate-500 dark:text-slate-400">${subs.length} subcategoria${subs.length === 1 ? '' : 's'}</small></span>
+                            <button type="button" class="category-pencil" onclick="renameCategory('${type}', ${index})" aria-label="Editar nome de ${categoryText(cat.id)}"><i class="ph ph-pencil-simple" aria-hidden="true"></i></button><button type="button" class="category-pencil" onclick="showCategoryOptions('${type}', ${index})" aria-label="Opções de ${categoryText(cat.id)}"><i class="ph ph-dots-three" aria-hidden="true"></i></button>
                         </div>
-                    </details>
-                    <div class="flex flex-wrap gap-1">${(cat.subcategories || []).map(sub => `<span class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[10px]">${sub} <button onclick="removeSubcategory('${type}', '${encodeURIComponent(cat.id)}', '${encodeURIComponent(sub)}')" class="text-rose-500">×</button></span>`).join('')}</div>
-                    <div class="flex gap-2"><input id="subcategory-${encodeURIComponent(cat.id)}" placeholder="Nova subcategoria" class="min-w-0 flex-1 rounded-lg border bg-white dark:bg-slate-800 px-2 py-1.5 text-[11px]"><button onclick="addSubcategory('${type}', decodeURIComponent('${encodeURIComponent(cat.id)}'))" class="px-2 rounded-lg bg-slate-200 dark:bg-slate-700 text-xs">Adicionar</button></div>
-                </div>`).join('')}
+                    </div>`;
+                }).join('')}
             </div>`).join('');
         }
         function resolveDataConflict(source) { if (window.resolveFinflowConflict) window.resolveFinflowConflict(source); }
@@ -6140,10 +6421,6 @@
                 indicator.style.width = `${tabBounds.width}px`;
                 indicator.style.transform = `translateX(${tabBounds.left - navBounds.left}px)`;
             }
-            const mobileQuickAdd = document.getElementById('mobile-quick-add');
-            mobileQuickAdd?.parentElement.classList.toggle('hidden', index === 3);
-            const inlineAdd = document.getElementById('transactions-inline-add');
-            if (inlineAdd) inlineAdd.style.display = index === 3 && window.matchMedia('(max-width: 639px)').matches ? 'flex' : 'none';
             const tab = tabs[index];
             const nav = tab.parentElement;
             if (nav.scrollWidth > nav.clientWidth) {
@@ -6228,14 +6505,67 @@
             if (document.getElementById('home-tab-indicator')) selectHomeTab(activeHomeTabIndex);
         });
 
+        // Restore only interface navigation in this browser tab.
+        function readViewPosition() {
+            try { return JSON.parse(sessionStorage.getItem('finflow_view_position_v1') || 'null'); } catch { return null; }
+        }
+        function saveViewPosition() {
+            try {
+                const modal = document.getElementById('settings-modal');
+                const settingsOpen = modal && !modal.classList.contains('hidden');
+                const displayTab = document.querySelector('.display-subtab[aria-selected="true"]')?.dataset.displaySubtab;
+                sessionStorage.setItem('finflow_view_position_v1', JSON.stringify({
+                    tab: activeHomeTabIndex, month: document.getElementById('month-filter')?.value,
+                    y: window.scrollY, settings: settingsOpen ? activeSettingsTab : null,
+                    display: settingsOpen && activeSettingsTab === 'display' ? displayTab : null,
+                    settingsY: settingsOpen ? document.getElementById('settings-modal-content')?.scrollTop : 0
+                }));
+            } catch {}
+        }
+        function restoreViewPosition() {
+            const view = readViewPosition(); if (!view) return;
+            const blocked = ['app-loading','auth-screen','device-lock-screen'].some(id => {
+                const el = document.getElementById(id); return el && !el.classList.contains('hidden');
+            });
+            if (blocked) {
+                const observer = new MutationObserver(() => {
+                    if (['app-loading','auth-screen','device-lock-screen'].some(id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); })) return;
+                    observer.disconnect(); applyViewPosition(view);
+                });
+                for (const id of ['app-loading','auth-screen','device-lock-screen']) { const el = document.getElementById(id); if (el) observer.observe(el, {attributes:true,attributeFilter:['class']}); }
+                return;
+            }
+            applyViewPosition(view);
+        }
+        function applyViewPosition(view) {
+            if (Number.isInteger(view.tab) && view.tab >= 0 && view.tab < 4) selectHomeTab(view.tab);
+            const month = document.getElementById('month-filter');
+            if (month && [...month.options].some(option => option.value === view.month)) { month.value = view.month; renderApp(); }
+            if (['backup','history','user','display'].includes(view.settings)) {
+                openSettingsModal();
+                requestAnimationFrame(() => {
+                    showSettingsTab(view.settings);
+                    if (view.settings === 'display' && ['privacy','categories','bank-order'].includes(view.display)) showDisplaySubtab(view.display);
+                    setTimeout(() => { const content = document.getElementById('settings-modal-content'); if (content) content.scrollTop = Number(view.settingsY) || 0; }, 350);
+                });
+            }
+            requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo({top:Number(view.y) || 0, behavior:'instant'})));
+        }
+        window.addEventListener('pagehide', saveViewPosition);
+        window.addEventListener('beforeunload', saveViewPosition);
+
         // --- Initialize App ---
         window.addEventListener('DOMContentLoaded', () => {
             initTheme();
             initializeHomeNavigation();
+            const newCategoryIcons = document.getElementById('new-category-icons');
+            if (newCategoryIcons) newCategoryIcons.innerHTML = categoryIconMarkup('new-category-icon', 'ph-tag');
             const newCategoryPalette = document.getElementById('new-category-palette');
             if (newCategoryPalette) newCategoryPalette.innerHTML = categoryPaletteMarkup('new-category-color', '#64748b');
+            document.querySelector('.category-picker')?.addEventListener('change', updateNewCategoryPreview);
             if (!localStorage.getItem('finflow_last_snapshot_v1')) localStorage.setItem('finflow_last_snapshot_v1', JSON.stringify({ banks, transactions, monthlyBudget, includeVaultsInTotal }));
             renderApp();
+            window.addEventListener('load', restoreViewPosition, {once:true});
             scheduleLocalMidnightRefresh();
             setInterval(refreshLocalDay, 60000);
             document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshLocalDay(); });
