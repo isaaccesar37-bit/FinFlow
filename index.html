@@ -365,7 +365,7 @@
 
     <section id="auth-screen" class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-950 p-4">
       <div class="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl">
-        <div class="mb-6 flex items-center gap-3"><div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500 to-teal-500 text-white text-xl">◈</div><div><h1 class="text-xl font-bold text-slate-900">FinFlow</h1><p class="text-sm text-slate-500">Suas finanças, em todos os dispositivos</p></div></div>
+        <div class="mb-6 flex items-center gap-3"><img src="icon.svg" alt="" width="44" height="44" class="h-11 w-11 rounded-2xl"><div><h1 class="text-xl font-bold text-slate-900">FinFlow</h1><p class="text-sm text-slate-500">Suas finanças, em todos os dispositivos</p></div></div>
         <div id="firebase-setup-notice" class="mb-4 hidden rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Configure o projeto Firebase em <b>firebase-config.js</b> para ativar sua conta.</div>
         <div id="auth-mode-tabs" class="mb-5 grid grid-cols-2 rounded-xl bg-slate-100 p-1"><button id="login-tab" class="rounded-lg bg-white py-2 text-sm font-semibold text-slate-800" type="button" onclick="setAuthMode('login')">Entrar</button><button id="register-tab" class="rounded-lg py-2 text-sm font-semibold text-slate-500" type="button" onclick="setAuthMode('register')">Criar conta</button></div>
         <form id="auth-form" class="space-y-4">
@@ -432,15 +432,9 @@
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3 group">
                     <!-- Clean Minimalist Wallet FinFlow Logo -->
-                    <button type="button" onclick="selectHomeTab(0); window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })" aria-label="Voltar à primeira aba" title="Voltar à primeira aba" class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-teal-500 flex items-center justify-center text-white shadow-sm shrink-0 transition-transform duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500">
-                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <!-- Clean Wallet Outline -->
-                            <path d="M19 7H5C3.89543 7 3 7.89543 3 9V17C3 18.1046 3.89543 19 5 19H19C20.1046 19 21 18.1046 21 17V9C21 7.89543 20.1046 7 19 7Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                            <!-- Subtle Top Card Line -->
-                            <path d="M6 7V5.5C6 4.67157 6.67157 4 7.5 4H17.5C18.3284 4 19 4.67157 19 5.5V7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-opacity="0.75"/>
-                            <!-- Clasp Dot -->
-                            <circle cx="17" cy="13" r="1.5" fill="currentColor"/>
-                        </svg>
+                    <button type="button" onclick="selectHomeTab(0); window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })" aria-label="Voltar à primeira aba" title="Voltar à primeira aba" class="w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center shadow-sm shrink-0 transition-transform duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500">
+                        <img src="icon.svg" alt="" width="40" height="40" class="block h-10 w-10 rounded-xl">
+
                     </button>
                     <div>
                         <div class="flex items-center gap-2">
