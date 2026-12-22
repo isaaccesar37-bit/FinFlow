@@ -7020,10 +7020,19 @@ const FinflowStatement = (() => {
     function build(bank, month, transactions, banks, today, currentBalance, movementDate, cardBillingMonth, cardOutstanding=0) {
         const all = [], cardRows = [];
         for (const tx of transactions) {
-            if (!['income','expense','transfer'].includes(tx.type) || tx.isVaultYield || tx.isCardInvoiceSummary) continue;
+            if (!['income','expense','transfer'].includes(tx.type) || tx.isCardInvoiceSummary) continue;
             if (tx.bankId !== bank.id && !(tx.type === 'transfer' && tx.toBankId === bank.id)) continue;
             const amount = Number(tx.amount);
             if (!Number.isFinite(amount) || amount < 0) continue;
+            if (tx.isVaultYield && tx.type === 'income') {
+                const date = tx.completedAt || tx.date;
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) continue;
+                all.push({date,description:tx.desc || 'Rendimento da reserva',category:tx.category || 'Investimentos',
+                    subcategory:'Rendimento de reserva',account:bank.name,method:'Reserva',value:round(amount),
+                    status:'Efetivada · Reserva',tags:Array.isArray(tx.tags)?tx.tags.join(', '):String(tx.tags || ''),
+                    counted:false,id:String(tx.id || '')});
+                continue;
+            }
             if (tx.paymentMethod === 'credit') {
                 if (tx.bankId !== bank.id || !['income','expense'].includes(tx.type)) continue;
                 const invoiceMonth = cardBillingMonth ? cardBillingMonth(tx,bank) : String(tx.date || '').slice(0,7);
