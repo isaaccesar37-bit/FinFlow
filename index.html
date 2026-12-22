@@ -364,7 +364,7 @@
         }
         html { background:#f6f8fc; color-scheme:light; }
         html.dark { background:#090d16; color-scheme:dark; }
-         #auth-screen #auth-email, #auth-screen #auth-password {
+         #auth-screen :is(#auth-name, #auth-email, #auth-password, #password-recovery-email) {
              color-scheme:light;
              background-color:#fff;
              color:#000;
@@ -372,18 +372,16 @@
              -webkit-text-fill-color:#000;
              caret-color:#000;
          }
-         #auth-screen #auth-email::placeholder, #auth-screen #auth-password::placeholder {
+         #auth-screen :is(#auth-name, #auth-email, #auth-password, #password-recovery-email)::placeholder {
              color:#64748b;
              -webkit-text-fill-color:#64748b;
          }
-         #auth-screen #auth-email:-webkit-autofill, #auth-screen #auth-password:-webkit-autofill,
-         #auth-screen #auth-email:-webkit-autofill:hover, #auth-screen #auth-password:-webkit-autofill:hover,
-         #auth-screen #auth-email:-webkit-autofill:focus, #auth-screen #auth-password:-webkit-autofill:focus {
+         #auth-screen :is(#auth-name, #auth-email, #auth-password, #password-recovery-email):-webkit-autofill {
              -webkit-text-fill-color:#000;
              -webkit-box-shadow:0 0 0 1000px #fff inset;
              caret-color:#000;
          }
-         #auth-screen #auth-email:focus, #auth-screen #auth-password:focus {
+         #auth-screen :is(#auth-name, #auth-email, #auth-password, #password-recovery-email):focus {
              outline:2px solid #6366f1;
              outline-offset:2px;
          }
@@ -524,7 +522,7 @@
           </div>
           <label id="auth-name-wrap" class="hidden text-sm font-medium text-slate-700">Nome<input id="auth-name" autocomplete="name" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3" placeholder="Seu nome"></label>
           <label class="block text-sm font-medium text-slate-700">E-mail<input id="auth-email" type="email" required autocomplete="email" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3" placeholder="voce@email.com"></label>
-          <label class="block text-sm font-medium text-slate-700">Senha<input id="auth-password" type="password" required minlength="6" autocomplete="current-password" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3" placeholder="Mínimo de 6 caracteres"></label>
+          <label class="block text-sm font-medium text-slate-700">Senha<input id="auth-password" type="password" required minlength="6" autocomplete="current-password" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3" placeholder="Digite a senha"></label>
           <div id="forgot-password-wrap" class="-mt-2 flex justify-end"><button type="button" onclick="window.openFinflowPasswordRecovery?.()" class="text-sm font-semibold text-indigo-600 hover:text-indigo-700">Esqueci minha senha</button></div>
           <p id="auth-error" class="hidden text-sm text-rose-600" role="alert"></p>
           <button id="auth-submit" class="w-full rounded-xl bg-indigo-600 py-3 font-semibold text-white hover:bg-indigo-700" type="submit">Entrar</button>
