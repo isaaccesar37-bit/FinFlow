@@ -1208,7 +1208,10 @@
             <input id="bank-activity-bank-id" type="hidden">
             <div class="mb-4 flex items-start justify-between gap-3">
                 <div class="min-w-0"><h3 id="bank-activity-title" class="truncate text-lg font-bold text-slate-900 dark:text-white">Movimentações do banco</h3><p id="bank-activity-summary" class="mt-1 text-sm text-slate-500 dark:text-slate-400"></p></div>
-                <button type="button" onclick="closeBankActivityModal()" aria-label="Fechar" class="shrink-0 rounded-xl p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x text-lg"></i></button>
+                <div class="flex shrink-0 items-center gap-1">
+                    <button type="button" onclick="showBankStatementExport()" aria-label="Exportar extrato" title="Exportar extrato" class="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"><i class="ph ph-download-simple text-base" aria-hidden="true"></i><span>Exportar</span></button>
+                    <button type="button" onclick="closeBankActivityModal()" aria-label="Fechar" class="rounded-xl p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x text-lg"></i></button>
+                </div>
             </div>
             <div class="mb-3 flex items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-2">
                 <button type="button" onclick="navigateBankActivityMonth(-1)" aria-label="Mês anterior" class="rounded-lg p-2 text-slate-500 hover:bg-white dark:hover:bg-slate-700"><i class="ph-bold ph-caret-left"></i></button>
@@ -7004,6 +7007,345 @@
     });
     arm();
 })();
+
+</script>
+<script>
+// Local, dependency-free bank statement exporters. No data leaves the browser.
+const FinflowStatement = (() => {
+    const encoder = new TextEncoder();
+    const bytes = s => encoder.encode(s);
+    const money = n => (Number(n) || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+    const dateBR = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4) : '';
+    const round = n => Math.round((n + Number.EPSILON) * 100) / 100;
+    function build(bank, month, transactions, banks, today, currentBalance, movementDate, cardBillingMonth, cardOutstanding=0) {
+        const all = [], cardRows = [];
+        for (const tx of transactions) {
+            if (!['income','expense','transfer'].includes(tx.type) || tx.isVaultYield || tx.isCardInvoiceSummary) continue;
+            if (tx.bankId !== bank.id && !(tx.type === 'transfer' && tx.toBankId === bank.id)) continue;
+            const amount = Number(tx.amount);
+            if (!Number.isFinite(amount) || amount < 0) continue;
+            if (tx.paymentMethod === 'credit') {
+                if (tx.bankId !== bank.id || !['income','expense'].includes(tx.type)) continue;
+                const invoiceMonth = cardBillingMonth ? cardBillingMonth(tx,bank) : String(tx.date || '').slice(0,7);
+                if (invoiceMonth !== month || !/^\d{4}-\d{2}-\d{2}$/.test(tx.date || '')) continue;
+                const [category,...sub] = String(tx.category || 'Outros').split(' · ');
+                cardRows.push({date:tx.date,description:tx.desc || 'Compra no crédito',category,subcategory:sub.join(' · '),
+                    account:bank.name,method:'Crédito',value:round((tx.type==='income'?1:-1)*amount),
+                    status:tx.status==='completed'?'Efetivada':tx.status==='pending'?'Pendente':'Lançada',
+                    tags:Array.isArray(tx.tags)?tx.tags.join(', '):String(tx.tags || ''),counted:false,balance:null,id:String(tx.id || '')});
+                continue;
+            }
+            const counted = !String(tx.id || '').startsWith('tx_') &&
+                (tx.status !== 'pending' || (tx.type === 'expense' && (tx.paymentMethod || 'account') === 'account' && tx.isFixed !== true && tx.date <= today)) &&
+                (tx.date <= today || tx.status === 'completed');
+            const pending = !counted && (tx.status === 'pending' || tx.date > today);
+            const date = counted && tx.completedAt ? tx.completedAt : movementDate(tx);
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) continue;
+            const sign = tx.type === 'income' || (tx.type === 'transfer' && tx.toBankId === bank.id && tx.bankId !== bank.id) ? 1 : -1;
+            const otherId = tx.type === 'transfer' ? (tx.bankId === bank.id ? tx.toBankId : tx.bankId) : bank.id;
+            const account = banks.find(b => b.id === otherId)?.name || bank.name;
+            const [category, ...sub] = String(tx.category || 'Outros').split(' · ');
+            all.push({date, description:tx.desc || 'Movimentação', category, subcategory:sub.join(' · '), account, method:'Conta',
+                value:round(sign * amount), status:counted ? 'Efetivada' : pending ? 'Pendente' : 'Referência',
+                tags:Array.isArray(tx.tags) ? tx.tags.join(', ') : String(tx.tags || ''), counted, id:String(tx.id || '')});
+        }
+        for (const [invoiceMonth, payment] of Object.entries(bank.cardPaidInvoices || {})) {
+            if (!payment || typeof payment !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(payment.paidAt || '')) continue;
+            const amount = Number(payment.amount);
+            if (!Number.isFinite(amount) || amount <= 0) continue;
+            all.push({date:payment.paidAt, description:'Pagamento da fatura '+invoiceMonth, category:'Cartão',
+                subcategory:'Fatura', account:bank.name, method:'Conta', value:-amount, status:'Efetivada', tags:'', counted:true, id:'invoice-'+invoiceMonth});
+        }
+        all.sort((a,b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+        // Reconcile the running balance with the balance calculated by FinFlow.
+        let balance = round(currentBalance - all.filter(r => r.counted).reduce((s,r) => s+r.value, 0));
+        for (const r of all) if (r.date.slice(0,7) < month && r.counted) balance = round(balance+r.value);
+        const opening = balance;
+        const rows = all.filter(r => r.date.slice(0,7) === month).map(r => {
+            if (r.counted) balance = round(balance+r.value);
+            return {...r, balance};
+        });
+        cardRows.sort((a,b)=>a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+        return {bank:bank.name, bankId:bank.id, month, today, opening, closing:balance, current:currentBalance, cardOutstanding, rows, cardRows};
+    }
+    function csvCell(value) {
+        if (typeof value === 'number') return value.toFixed(2).replace('.', ',');
+        let s = String(value ?? '');
+        if (/^[\s]*[=+@\-\t\r]/.test(s)) s = "'" + s;
+        return '"' + s.replace(/"/g, '""') + '"';
+    }
+    const headers = ['Data','Descrição','Categoria','Subcategoria','Conta','Valor','Tags','Situação','Saldo da conta','Meio'];
+    const values = r => [dateBR(r.date),r.description,r.category,r.subcategory,r.account,r.value,r.tags,r.status,r.balance ?? '',r.method || 'Conta'];
+    const exportRows = data => [...data.rows,...(data.cardRows || [])].sort((a,b)=>a.date.localeCompare(b.date));
+    function csv(data) {
+        return bytes('\uFEFF' + [headers.map(csvCell).join(';'), ...exportRows(data).map(r => values(r).map(csvCell).join(';'))].join('\r\n'));
+    }
+    const xml = v => String(v ?? '').replace(/[<>&"']/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
+    const crcTable = Array.from({length:256}, (_,i) => { let c=i; for(let j=0;j<8;j++) c=c&1 ? 0xedb88320^(c>>>1) : c>>>1; return c>>>0; });
+    function crc32(b) { let c=0xffffffff; for(const v of b) c=crcTable[(c^v)&255]^(c>>>8); return (c^0xffffffff)>>>0; }
+    function zip(files) {
+        const chunks=[], central=[]; let offset=0;
+        const header=(size,signature) => {const b=new Uint8Array(size);new DataView(b.buffer).setUint32(0,signature,true);return b;};
+        const u16=(b,o,v)=>new DataView(b.buffer).setUint16(o,v,true);
+        const u32=(b,o,v)=>new DataView(b.buffer).setUint32(o,v,true);
+        for(const [name,content] of Object.entries(files)) {
+            const n=bytes(name), b=bytes(content), crc=crc32(b);
+            const h=header(30,0x04034b50);u16(h,4,20);u16(h,6,0x800);u16(h,12,33);u32(h,14,crc);u32(h,18,b.length);u32(h,22,b.length);u16(h,26,n.length);
+            const c=header(46,0x02014b50);u16(c,4,20);u16(c,6,20);u16(c,8,0x800);u16(c,14,33);u32(c,16,crc);u32(c,20,b.length);u32(c,24,b.length);u16(c,28,n.length);u32(c,42,offset);
+            chunks.push(h,n,b);central.push(c,n);offset+=h.length+n.length+b.length;
+        }
+        const centralSize=central.reduce((s,b)=>s+b.length,0), end=header(22,0x06054b50), count=Object.keys(files).length;
+        u16(end,8,count);u16(end,10,count);u32(end,12,centralSize);u32(end,16,offset);
+        const result=new Uint8Array(offset+centralSize+22);let pos=0;
+        for(const part of [...chunks,...central,end]) {result.set(part,pos);pos+=part.length;} return result;
+    }
+    function xlsx(data) {
+        const prolog='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+        const ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+        const fonts=[
+            ['263746',11,false],['FFFFFF',16,true],['FFFFFF',11,true],['0879B5',11,true],
+            ['087443',11,false],['BC3030',11,false],['A65D00',11,false],['6841A5',11,false],['263746',11,true]
+        ];
+        const fills=['none','gray125','FFFFFF','183047','0879B5','EEF5FA','DCEAF3','EAE4FA'];
+        const fontXml=fonts.map(([color,size,bold])=>'<font>'+(bold?'<b/>':'')+'<sz val="'+size+'"/><color rgb="FF'+color+'"/><name val="Calibri"/><family val="2"/></font>').join('');
+        const fillXml=fills.map((color,i)=>i<2?'<fill><patternFill patternType="'+color+'"/></fill>':'<fill><patternFill patternType="solid"><fgColor rgb="FF'+color+'"/><bgColor indexed="64"/></patternFill></fill>').join('');
+        const styles=[{font:0,fill:0,num:0,align:'left',border:0}], cache=new Map();
+        function style(font,fill,num=0,align='left',border=1) {
+            const key=[font,fill,num,align,border].join(',');
+            if(!cache.has(key)){cache.set(key,styles.length);styles.push({font,fill,num,align,border});}
+            return cache.get(key);
+        }
+        const rows=[], merges=[];
+        function cell(col,row,value,st,kind='text') {
+            const ref=String.fromCharCode(65+col)+row;
+            if(kind==='number' && Number.isFinite(value))return '<c r="'+ref+'" s="'+st+'"><v>'+value+'</v></c>';
+            return '<c r="'+ref+'" s="'+st+'" t="inlineStr"><is><t xml:space="preserve">'+xml(value ?? '')+'</t></is></c>';
+        }
+        function row(items,height=20) {
+            const n=rows.length+1;
+            rows.push('<row r="'+n+'" ht="'+height+'" customHeight="1">'+items.map((v,i)=>cell(i,n,v[0],v[1],v[2])).join('')+'</row>');
+            return n;
+        }
+        const title=style(1,3), subtitle=style(3,5), header=style(2,4), group=style(8,6);
+        let n=row([['FinFlow · Extrato',title]],30);merges.push('A'+n+':I'+n);
+        n=row([[data.bank+' · '+data.month,subtitle]],24);merges.push('A'+n+':I'+n);
+        row([['Saldo inicial',group],[data.opening,style(8,6,164,'right'),'number'],['Saldo atual',group],
+            [data.current,style(8,6,164,'right'),'number'],['Saldo final da conta',group],[data.closing,style(8,6,164,'right'),'number']],24);
+        row(['Descrição','Valor','Conta','Categoria','Subcategoria','Situação','Meio','Data','Tags'].map(v=>[v,header]),24);
+        const serial=s=>Math.round((Date.parse(s+'T00:00:00Z')-Date.UTC(1899,11,30))/86400000);
+        function label(s,st=group) {const r=row([[s,st]],22);merges.push('A'+r+':I'+r);}
+        function detail(list,credit=false) {
+            const dates=[...new Set(list.map(r=>r.date))].sort().reverse();
+            for(const date of dates) {
+                label(date.slice(8)+' · '+new Date(date+'T12:00:00Z').toLocaleDateString('pt-BR',{weekday:'long',timeZone:'UTC'}));
+                const day=list.filter(r=>r.date===date).reverse();
+                day.forEach((r,i)=>{
+                    const fill=rows.length%2?5:2, base=style(credit?7:0,fill), amount=style(r.value<0?5:4,fill,164,'right');
+                    const status=style(r.status==='Pendente'?6:credit?7:0,fill);
+                    const height=Math.min(120,Math.max(20,Math.ceil(String(r.description).length/40)*16));
+                    row([[r.description,base],[r.value,amount,'number'],[r.account,style(0,fill)],[r.category,style(0,fill)],
+                        [r.subcategory,style(0,fill)],[r.status,status],[r.method || 'Conta',status],
+                        [serial(r.date),style(0,fill,165),'number'],[r.tags,style(0,fill)]],height);
+                });
+                if(!credit)row([['Saldo da conta',group],[day[0].balance,style(8,6,164,'right'),'number']],21);
+            }
+        }
+        detail(data.rows);
+        row([['Saldo inicial',group],[data.opening,style(8,6,164,'right'),'number']],21);
+        if(data.cardRows?.length) {
+            label('Cartão de crédito · Fatura '+data.month+' · Sem efeito no saldo da conta',style(7,7));
+            detail(data.cardRows,true);
+        }
+        const xfs=styles.map(s=>'<xf numFmtId="'+s.num+'" fontId="'+s.font+'" fillId="'+s.fill+'" borderId="'+s.border+'" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="'+s.align+'" vertical="center" wrapText="1"/></xf>').join('');
+        const styleXml=prolog+'<styleSheet xmlns="'+ns+'"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0.00;[Red]-#,##0.00"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy"/></numFmts><fonts count="'+fonts.length+'">'+fontXml+'</fonts><fills count="'+fills.length+'">'+fillXml+'</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFDCEAF3"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="'+styles.length+'">'+xfs+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+        const widths=[42,18,25,23,22,16,15,16,24];
+        const sheet=prolog+'<worksheet xmlns="'+ns+'"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A5" sqref="A5"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="20"/><cols>'+widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols><sheetData>'+rows.join('')+'</sheetData><mergeCells count="'+merges.length+'">'+merges.map(r=>'<mergeCell ref="'+r+'"/>').join('')+'</mergeCells><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
+        return zip({
+            '[Content_Types].xml':prolog+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
+            '_rels/.rels':prolog+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+            'xl/workbook.xml':prolog+'<workbook xmlns="'+ns+'" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Extrato" sheetId="1" r:id="rId1"/></sheets></workbook>',
+            'xl/_rels/workbook.xml.rels':prolog+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+            'xl/styles.xml':styleXml,'xl/worksheets/sheet1.xml':sheet
+        });
+    }
+
+    function ofx(data, credit=false) {
+        const stamp=new Date().toISOString().replace(/[-:T]/g,'').slice(0,14);
+        if (credit) {
+            // Credit purchases can remain pending until the invoice closes.
+            const rows=(data.cardRows || []).filter(r=>r.date<=data.today);
+            const entries=rows.map((r,i)=>'<STMTTRN><TRNTYPE>'+(r.value<0?'DEBIT':'CREDIT')+'</TRNTYPE><DTPOSTED>'+r.date.replace(/-/g,'')+'120000</DTPOSTED><TRNAMT>'+r.value.toFixed(2)+'</TRNAMT><FITID>'+xml(r.id || r.date+'-'+i)+'</FITID><NAME>'+xml(r.description.slice(0,32))+'</NAME><MEMO>'+xml(r.category)+'</MEMO></STMTTRN>').join('');
+            const dates=rows.map(r=>r.date.replace(/-/g,'')).sort();
+            const end=new Date(Number(data.month.slice(0,4)),Number(data.month.slice(5,7)),0).getDate();
+            const last=data.month.replace('-','')+end;
+            return bytes('<?xml version="1.0" encoding="UTF-8"?>\n<?OFX OFXHEADER="200" VERSION="220" SECURITY="NONE" OLDFILEUID="NONE" NEWFILEUID="NONE"?>\n<OFX><SIGNONMSGSRSV1><SONRS><STATUS><CODE>0</CODE><SEVERITY>INFO</SEVERITY></STATUS><DTSERVER>'+stamp+'</DTSERVER><LANGUAGE>POR</LANGUAGE></SONRS></SIGNONMSGSRSV1><CREDITCARDMSGSRSV1><CCSTMTTRNRS><TRNUID>1</TRNUID><STATUS><CODE>0</CODE><SEVERITY>INFO</SEVERITY></STATUS><CCSTMTRS><CURDEF>BRL</CURDEF><CCACCTFROM><ACCTID>'+xml(data.bankId)+'</ACCTID></CCACCTFROM><BANKTRANLIST><DTSTART>'+(dates[0] || data.month.replace('-','')+'01')+'</DTSTART><DTEND>'+(dates.at(-1) || last)+'</DTEND>'+entries+'</BANKTRANLIST><LEDGERBAL><BALAMT>'+(-Math.abs(Number(data.cardOutstanding)||0)).toFixed(2)+'</BALAMT><DTASOF>'+last+'</DTASOF></LEDGERBAL></CCSTMTRS></CCSTMTTRNRS></CREDITCARDMSGSRSV1></OFX>');
+        }
+        const settled=data.rows.filter(r=>r.counted);
+        const transactions=settled.map((r,i)=>'<STMTTRN><TRNTYPE>'+(r.value<0?'DEBIT':'CREDIT')+'</TRNTYPE><DTPOSTED>'+r.date.replace(/-/g,'')+'120000</DTPOSTED><TRNAMT>'+r.value.toFixed(2)+'</TRNAMT><FITID>'+xml(r.id || r.date+'-'+i)+'</FITID><NAME>'+xml(r.description.slice(0,32))+'</NAME><MEMO>'+xml(r.category)+'</MEMO></STMTTRN>').join('');
+        const end=new Date(Number(data.month.slice(0,4)),Number(data.month.slice(5,7)),0).getDate();
+        const body='<?xml version="1.0" encoding="UTF-8"?>\n<?OFX OFXHEADER="200" VERSION="220" SECURITY="NONE" OLDFILEUID="NONE" NEWFILEUID="NONE"?>\n<OFX><SIGNONMSGSRSV1><SONRS><STATUS><CODE>0</CODE><SEVERITY>INFO</SEVERITY></STATUS><DTSERVER>'+stamp+'</DTSERVER><LANGUAGE>POR</LANGUAGE></SONRS></SIGNONMSGSRSV1><BANKMSGSRSV1><STMTTRNRS><TRNUID>1</TRNUID><STATUS><CODE>0</CODE><SEVERITY>INFO</SEVERITY></STATUS><STMTRS><CURDEF>BRL</CURDEF><BANKACCTFROM><BANKID>FINFLOW</BANKID><ACCTID>'+xml(data.bankId)+'</ACCTID><ACCTTYPE>CHECKING</ACCTTYPE></BANKACCTFROM><BANKTRANLIST><DTSTART>'+data.month.replace('-','')+'01</DTSTART><DTEND>'+data.month.replace('-','')+end+'</DTEND>'+transactions+'</BANKTRANLIST><LEDGERBAL><BALAMT>'+data.closing.toFixed(2)+'</BALAMT><DTASOF>'+data.month.replace('-','')+end+'</DTASOF></LEDGERBAL></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>';
+        return bytes(body);
+    }
+    function pdf(data) {
+        const pages=[]; let commands=[], y=0;
+        const palette={blue:'0.06 0.48 0.72', ink:'0.13 0.19 0.24', muted:'0.33 0.40 0.46', pale:'0.92 0.94 0.96', group:'0.89 0.92 0.94', white:'1 1 1', green:'0.02 0.48 0.26', red:'0.72 0.14 0.16'};
+        const rect=(x,top,w,h,color)=>commands.push(color+' rg '+x+' '+(842-top-h)+' '+w+' '+h+' re f');
+        function hex(s) {
+            const special={'€':128,'–':150,'—':151,'‘':145,'’':146,'“':147,'”':148,'•':149};
+            return Array.from(String(s).normalize('NFC'),c=>{const n=special[c] || c.codePointAt(0);return (n<=255?n:63).toString(16).padStart(2,'0');}).join('');
+        }
+        const text=(x,top,s,size=9,color=palette.ink,bold=false)=>commands.push('BT /'+(bold?'F2':'F1')+' '+size+' Tf '+color+' rg 1 0 0 1 '+x+' '+(842-top)+' Tm <'+hex(s)+'> Tj ET');
+        const fit=(s,max)=>{s=String(s || '').replace(/[\r\n\t]+/g,' ');return s.length>max?s.slice(0,max-3)+'...':s;};
+        function wrap(value, width) {
+            const limit=Math.max(3,Math.floor(width/4.5));
+            const words=String(value || '').replace(/\s+/g,' ').trim().split(' '), lines=[];let line='';
+            for(let word of words) {
+                while(word.length>limit) {
+                    if(line){lines.push(line);line='';}
+                    lines.push(word.slice(0,limit));word=word.slice(limit);
+                }
+                if(!word)continue;
+                if(line && (line+' '+word).length>limit){lines.push(line);line=word;}
+                else line=line ? line+' '+word : word;
+            }
+            if(line || !lines.length)lines.push(line);return lines;
+        }
+        const [year,month]=data.month.split('-').map(Number);
+        const last=new Date(year,month,0).getDate(), label=new Date(year,month-1,1).toLocaleDateString('pt-BR',{month:'short',year:'numeric'});
+        const columns=[35,89,223,310,383,463,531];
+        function start() {
+            commands=[];
+            // Vector version of the FinFlow wallet mark.
+            const rounded=(x,y,w,h,r)=>`${x+r} ${y} m ${x+w-r} ${y} l ${x+w} ${y} ${x+w} ${y} ${x+w} ${y+r} c ${x+w} ${y+h-r} l ${x+w} ${y+h} ${x+w} ${y+h} ${x+w-r} ${y+h} c ${x+r} ${y+h} l ${x} ${y+h} ${x} ${y+h} ${x} ${y+h-r} c ${x} ${y+r} l ${x} ${y} ${x} ${y} ${x+r} ${y} c h`;
+            commands.push('q .13 0 0 -.13 35 815 cm',
+                '0.067 0.094 0.153 rg '+rounded(0,0,200,200,44)+' f',
+                '0.176 0.831 0.749 RG 9 w 1 j 48 68 m 129 44 l 139 41 146 47 146 57 c 146 72 l S',
+                '0.067 0.094 0.153 rg 0.220 0.714 0.929 RG 10 w '+rounded(36,67,128,94,19)+' B',
+                '0.176 0.831 0.749 rg '+rounded(121,98,49,33,10)+' f',
+                '0.067 0.094 0.153 rg 130 114 m 130 107 140 107 140 114 c 140 121 130 121 130 114 c f Q');
+            text(68,43,'FinFlow',18,palette.ink,true);text(35,79,'Extrato',25,palette.blue,true);
+            text(425,35,'Saldo inicial',8,palette.muted);text(425,48,money(data.opening),10,palette.ink,true);
+            text(505,35,'Saldo atual',8,palette.muted);text(505,48,fit(money(data.current),15),10,palette.ink,true);
+            text(410,75,'Gerado em '+new Date().toLocaleDateString('pt-BR'),8,palette.muted);
+            rect(35,93,525,52,palette.pale);rect(35,93,3,52,palette.blue);
+            text(45,108,fit(data.bank,55),11,palette.ink,true);
+            text(45,122,'01/'+String(month).padStart(2,'0')+'/'+year+' a '+String(last).padStart(2,'0')+'/'+String(month).padStart(2,'0')+'/'+year+'  •  '+label,9);
+            text(45,136,'Registros: '+(data.rows.length+(data.cardRows || []).length)+'   •   Saldo final da conta: '+money(data.closing),9,palette.muted);
+            text(35,159,'• Efetivada',8,palette.green);text(110,159,'• Pendente',8,'0.70 0.43 0.04');
+            if(data.rows.some(r=>r.status==='Referência'))text(185,159,'• Referência',8,palette.muted);
+            rect(35,169,525,20,palette.blue);
+            ['Data','Descrição','Categoria','Subcategoria','Conta','Valor','Tags'].forEach((v,i)=>text(columns[i]+3,182,v,8,palette.white,true));
+            y=189;
+        }
+        function finish() {text(35,821,'FinFlow • Extrato da conta',8,palette.muted);text(502,821,'Página '+(pages.length+1),8,palette.muted);pages.push(commands.join('\n'));}
+        start();
+        const groups=new Map();
+        for(const r of data.rows) {if(!groups.has(r.date))groups.set(r.date,[]);groups.get(r.date).push(r);}
+        const dates=[...groups.keys()].sort().reverse();
+        for(const date of dates) {
+            const group=groups.get(date);
+            if(y+42>799){finish();start();}
+            const day=new Date(date+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long'});
+            function dayHeader(continued=false) {
+                rect(35,y,525,17,palette.group);
+                text(40,y+12,date.slice(8)+' • '+day+(continued?' (continuação)':''),8,palette.ink,true);y+=17;
+            }
+            dayHeader();
+            for(const r of [...group].reverse()) {
+                const vals=[dateBR(r.date),r.description,r.category,r.subcategory,r.account,money(r.value),r.tags];
+                const widths=[48,122,82,68,75,64,25];
+                const lines=vals.map((v,i)=>wrap(v,widths[i]));
+                const lineCount=Math.max(...lines.map(a=>a.length));
+                // Split exceptionally long descriptions across pages as well.
+                for(let line=0;line<lineCount;) {
+                    if(y+20>799){finish();start();dayHeader(true);}
+                    const take=Math.min(lineCount-line,Math.max(1,Math.floor((799-y-8)/10)));
+                    const height=Math.max(20,take*10+8);
+                    rect(35,y,525,height,'0.97 0.97 0.97');
+                    if(line===0)text(columns[1]+2,y+13,'•',8,r.status==='Pendente'?'0.70 0.43 0.04':r.counted?palette.green:palette.muted);
+                    lines.forEach((cell,i)=>cell.slice(line,line+take).forEach((v,j)=>
+                        text(columns[i]+(i===1?9:3),y+13+j*10,v,8,i===5?(r.value<0?palette.red:palette.green):palette.ink)));
+                    y+=height;line+=take;
+                }
+            }
+            if(y+18>799){finish();start();}
+            rect(35,y,525,18,palette.pale);
+            text(92,y+12,'Saldo',8,palette.ink,true);
+            text(466,y+12,money(group[group.length-1].balance),8,palette.ink,true);y+=18;
+        }
+        if(y+18>799){finish();start();}
+        rect(35,y,525,18,palette.pale);text(92,y+12,'Saldo inicial',8,palette.ink,true);text(466,y+12,money(data.opening),8,palette.ink,true);
+        y+=18;
+        if(data.cardRows?.length) {
+            function creditHeader(continued=false) {
+                rect(35,y,525,19,'0.90 0.88 0.98');
+                text(40,y+13,'Cartão de crédito • Fatura '+data.month+(continued?' (continuação)':'')+' • Sem efeito no saldo da conta',8,palette.ink,true);
+                y+=19;
+            }
+            if(y+50>799){finish();start();}
+            y+=8;creditHeader();
+            const cardDates=[...new Set(data.cardRows.map(r=>r.date))].sort().reverse();
+            for(const date of cardDates) {
+                if(y+42>799){finish();start();creditHeader(true);}
+                rect(35,y,525,17,palette.group);text(40,y+12,dateBR(date),8,palette.ink,true);y+=17;
+                for(const r of data.cardRows.filter(r=>r.date===date).reverse()) {
+                    const vals=[dateBR(r.date),r.description,r.category,r.subcategory,r.account,money(r.value),r.tags];
+                    const lines=vals.map((v,i)=>wrap(v,[48,122,82,68,75,64,25][i]));
+                    const count=Math.max(...lines.map(a=>a.length));
+                    for(let line=0;line<count;) {
+                        if(y+20>799){finish();start();creditHeader(true);}
+                        const take=Math.min(count-line,Math.max(1,Math.floor((799-y-8)/10)));
+                        const height=Math.max(20,take*10+8);
+                        rect(35,y,525,height,'0.97 0.97 0.97');
+                        if(line===0)text(columns[1]+2,y+13,'•',8,'0.40 0.25 0.70');
+                        lines.forEach((cell,i)=>cell.slice(line,line+take).forEach((v,j)=>
+                            text(columns[i]+(i===1?9:3),y+13+j*10,v,8,i===5?(r.value<0?palette.red:palette.green):palette.ink)));
+                        y+=height;line+=take;
+                    }
+                }
+            }
+        }
+        finish();
+        const objects=['<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];
+        const refs=[];
+        for(const stream of pages) {
+            const pageId=objects.length+1, streamId=pageId+1;refs.push(pageId+' 0 R');
+            objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+streamId+' 0 R >>');
+            objects.push('<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream');
+        }
+        objects[1]='<< /Type /Pages /Count '+pages.length+' /Kids ['+refs.join(' ')+'] >>';
+        let out='%PDF-1.4\n', offsets=[0];
+        objects.forEach((obj,i)=>{offsets.push(out.length);out+=(i+1)+' 0 obj\n'+obj+'\nendobj\n';});
+        const xref=out.length;out+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n';
+        offsets.slice(1).forEach(o=>out+=String(o).padStart(10,'0')+' 00000 n \n');
+        out+='trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';
+        return bytes(out);
+    }
+    function download(data, format) {
+        const formats={pdf:[pdf,'application/pdf'],xlsx:[xlsx,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],csv:[csv,'text/csv;charset=utf-8'],ofx:[ofx,'application/x-ofx'],'ofx-card':[d=>ofx(d,true),'application/x-ofx']};
+        if(!formats[format]) throw Error('Formato inválido');
+        const [render,type]=formats[format], blob=new Blob([render(data)],{type}), url=URL.createObjectURL(blob);
+        const link=document.createElement('a');
+        link.href=url;link.download='finflow_extrato_'+data.bank.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'_')+'_'+data.month+(format==='ofx-card'?'_cartao.ofx':'.'+format);
+        document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+    }
+    return {build,csv,xlsx,ofx,pdf,download};
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = FinflowStatement;
+
+function showBankStatementExport() {
+    if (!activeBankActivity) return;
+    const bank=banks.find(b=>b.id===activeBankActivity.bankId);
+    if (!bank) return;
+    const data=FinflowStatement.build(bank,activeBankActivity.month,transactions,banks,TODAY_STR,getBankCurrentBalance(bank),movementDate,getCardBillingMonth,getCardInvoiceOutstanding(bank,activeBankActivity.month));
+    const formats=[['PDF','file-pdf','pdf'],['Excel (XLSX)','file-xls','xlsx'],['CSV','file-csv','csv'],['OFX da conta','file-code','ofx']];
+    if(data.cardRows.length) formats.push(['OFX do cartão','file-code','ofx-card']);
+    showBankOptions('Exportar extrato • '+bank.name+' • '+formatInvoiceMonth(data.month),
+        formats.map(([label,icon,format])=>[label,icon,()=>{
+            try { FinflowStatement.download(data,format); }
+            catch(error) { console.error('Falha ao exportar extrato',error); showToast('Não foi possível exportar o extrato.','error'); }
+        }]));
+}
 
 </script>
 </body>
