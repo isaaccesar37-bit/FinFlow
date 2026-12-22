@@ -364,6 +364,29 @@
         }
         html { background:#f6f8fc; color-scheme:light; }
         html.dark { background:#090d16; color-scheme:dark; }
+         #auth-screen #auth-email, #auth-screen #auth-password {
+             color-scheme:light;
+             background-color:#fff;
+             color:#000;
+             border-color:#cbd5e1;
+             -webkit-text-fill-color:#000;
+             caret-color:#000;
+         }
+         #auth-screen #auth-email::placeholder, #auth-screen #auth-password::placeholder {
+             color:#64748b;
+             -webkit-text-fill-color:#64748b;
+         }
+         #auth-screen #auth-email:-webkit-autofill, #auth-screen #auth-password:-webkit-autofill,
+         #auth-screen #auth-email:-webkit-autofill:hover, #auth-screen #auth-password:-webkit-autofill:hover,
+         #auth-screen #auth-email:-webkit-autofill:focus, #auth-screen #auth-password:-webkit-autofill:focus {
+             -webkit-text-fill-color:#000;
+             -webkit-box-shadow:0 0 0 1000px #fff inset;
+             caret-color:#000;
+         }
+         #auth-screen #auth-email:focus, #auth-screen #auth-password:focus {
+             outline:2px solid #6366f1;
+             outline-offset:2px;
+         }
         #app-loading { background:rgba(246,248,252,.92); color:#1e293b; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
         html.dark #app-loading { background:rgba(15,23,42,.88); color:#f8fafc; }
         html:not(.dark) #app-loading-message { color:#334155; }
