@@ -505,6 +505,38 @@
             .header-controls > div:has(#month-display) > div { min-width:0; }
             .header-controls > button[onclick="openModal()"] { margin-left:auto; }
         }
+
+        /* Mobile header: equal side controls keep the month centered. */
+        @media (max-width:639px) {
+            header .app-header-inner .header-controls {
+                display:grid; grid-template-columns:44px minmax(0,1fr) 44px;
+                grid-template-rows:44px; gap:8px; align-items:center;
+            }
+            header .header-controls > #sign-out,
+            header .header-controls > button[aria-label="Configurações"],
+            header .header-controls > button[aria-label="Alternar tema"],
+            header .header-controls > button[onclick="openModal()"],
+            header .header-controls > button[aria-label="Busca global"]:not(.sm\:hidden) { display:none!important; }
+            header .header-controls > button[aria-label="Calculadora"] { grid-column:1; grid-row:1; }
+            header .header-controls > div:has(#month-display) { grid-column:2; grid-row:1; min-width:0; }
+            header .header-controls > button[aria-label="Busca global"].sm\:hidden {
+                display:inline-flex!important; grid-column:3; grid-row:1;
+                align-items:center; justify-content:center; width:44px; height:44px; padding:0;
+            }
+            header .app-header-inner > div:first-child button[aria-label="Configurações"] {
+                display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; padding:0;
+            }
+        }
+        @media (min-width:640px) {
+            header .header-controls > button[aria-label="Busca global"].sm\:hidden { display:none!important; }
+        }
+
+        .balance-forecast-agenda { display:grid; grid-template-columns:minmax(0,1fr); gap:1rem; align-items:stretch; }
+        .balance-forecast-agenda > #monthly-forecast,
+        .balance-forecast-agenda > #home-agenda-card { margin:0; min-width:0; }
+        @media (min-width: 1024px), (min-width: 768px) and (orientation: landscape) {
+            .balance-forecast-agenda { grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.25rem; }
+        }
     </style>
 </head>
 <body class="bg-[#f6f8fc] text-slate-800 dark:bg-[#090d16] dark:text-slate-100 font-sans antialiased selection:bg-brand-500 selection:text-white overflow-x-hidden pb-24 sm:pb-10">
@@ -593,6 +625,9 @@
 
                 <!-- Mobile sign out and theme controls -->
                 <div class="flex shrink-0 items-center gap-2 sm:hidden">
+                    <button type="button" onclick="openSettingsModal()" aria-label="Configurações" title="Configurações, Importar e Exportar Dados" class="sm:hidden p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-brand-400 active:scale-95 transition-all shrink-0">
+                    <i class="ph-bold ph-gear text-base sm:text-lg"></i>
+                </button>
                     <button id="sign-out-mobile" type="button" onclick="finflowSignOut()" class="sign-out-button hidden shrink-0 rounded-xl px-2 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Sair</button>
                     <button onclick="toggleTheme(event)" aria-label="Alternar tema" class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 active:scale-95 transition-transform">
                         <i id="theme-icon-mobile" class="ph ph-moon text-lg"></i>
@@ -602,14 +637,16 @@
 
             <div class="header-controls flex min-w-0 items-center gap-2.5 w-full sm:w-auto">
                 <button id="sign-out" type="button" onclick="finflowSignOut()" class="sign-out-button hidden shrink-0 rounded-xl px-2 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Sair</button>
+                <button type="button" onclick="openGlobalSearch(this)" aria-label="Busca global" title="Busca global" class="hidden sm:inline-flex p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 active:scale-95 transition-transform shrink-0"><i class="ph-bold ph-magnifying-glass text-lg" aria-hidden="true"></i></button>
                 <!-- Settings Button (Left of Date Selector) -->
-                <button type="button" onclick="openSettingsModal()" aria-label="Configurações" title="Configurações, Importar e Exportar Dados" class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-brand-400 active:scale-95 transition-all shrink-0">
+                <button type="button" onclick="openSettingsModal()" aria-label="Configurações" title="Configurações, Importar e Exportar Dados" class="hidden sm:inline-flex p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-brand-400 active:scale-95 transition-all shrink-0">
                     <i class="ph-bold ph-gear text-base sm:text-lg"></i>
                 </button>
 
                 <button type="button" onclick="openCalculatorModal(this)" aria-label="Calculadora" title="Calculadora" class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-brand-400 active:scale-95 transition-all shrink-0">
                     <i class="ph-bold ph-calculator text-base sm:text-lg"></i>
                 </button>
+                
 
                 <!-- Month Filter Pill with Side Arrows -->
                 <div class="flex items-center flex-1 sm:flex-initial bg-slate-100/80 dark:bg-slate-800/80 rounded-xl p-0.5 border border-slate-200/60 dark:border-slate-700/60">
@@ -626,6 +663,7 @@
                     </button>
                 </div>
 
+                <button type="button" onclick="openGlobalSearch(this)" aria-label="Busca global" title="Busca global" class="sm:hidden p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 active:scale-95 transition-transform shrink-0"><i class="ph-bold ph-magnifying-glass text-lg" aria-hidden="true"></i></button>
                 <!-- Desktop Theme Toggle -->
                 <button onclick="toggleTheme(event)" aria-label="Alternar tema" class="hidden sm:flex p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors">
                     <i id="theme-icon" class="ph ph-moon text-lg"></i>
@@ -669,7 +707,7 @@
                     <p id="balance-subtitle" class="text-xs text-slate-300 flex items-center gap-1.5">
                         <span class="inline-block w-2 h-2 rounded-full bg-slate-400 shrink-0"></span> <span>Ocultando valores guardados em reservas</span>
                     </p>
-                    <span class="text-[11px] text-slate-400 hidden sm:inline">Consolidado</span>
+                    <button type="button" onclick="openBalanceDetails(this)" class="shrink-0 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"><i class="ph ph-list-magnifying-glass" aria-hidden="true"></i> Detalhar saldo</button>
                 </div>
             </div>
 
@@ -759,6 +797,18 @@
                     <div id="pending-carousel-dots" class="flex items-center justify-center gap-1.5" aria-label="Páginas de pendências"></div>
                 </div>
             </div>
+        </section>
+
+
+        <section id="home-agenda-card" class="rounded-2xl border border-slate-200/80 dark:border-slate-700/70 bg-white dark:bg-[#0f1726] p-4 sm:p-5">
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-500"><i class="ph-bold ph-calendar-check text-lg"></i></span>
+                    <div><h2 class="text-sm font-bold text-slate-900 dark:text-white">Agenda de vencimentos</h2><p id="home-agenda-summary" class="text-xs text-slate-500 dark:text-slate-400"></p></div>
+                </div>
+                <button type="button" onclick="openDueAgenda(this)" class="shrink-0 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 px-3 py-2 text-xs font-semibold">Ver agenda</button>
+            </div>
+            <div id="home-agenda-preview" class="mt-3 space-y-1"></div>
         </section>
 
         <!-- Bank Accounts Section -->
@@ -916,6 +966,21 @@
                     </div>
 
                     <div class="grid grid-cols-1 gap-2">
+
+                        <details id="history-filters" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 p-2.5">
+                            <summary class="cursor-pointer text-xs font-semibold text-slate-600 dark:text-slate-200"><i class="ph-bold ph-funnel mr-1"></i> Filtros rápidos <span id="history-filter-count" class="text-brand-600 dark:text-brand-400"></span></summary>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3 text-xs">
+                                <label class="space-y-1"><span>Período</span><select id="history-period" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-2"><option value="month">Mês do painel</option><option value="all">Todos os meses</option><option value="range">Intervalo personalizado</option></select></label>
+                                <label class="space-y-1"><span>Banco</span><select id="history-bank" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-2"><option value="">Todos os bancos</option></select></label>
+                                <label class="space-y-1"><span>Categoria</span><select id="history-category" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-2"><option value="">Todas as categorias</option></select></label>
+                                <label class="space-y-1"><span>Situação</span><select id="history-status" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-2"><option value="">Todas</option><option value="completed">Efetivada</option><option value="pending">Pendente</option></select></label>
+                                <div id="history-range" class="hidden sm:col-span-2 grid grid-cols-2 gap-2">
+                                    <label class="space-y-1"><span>De</span><input id="history-from" type="month" class="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-2"></label>
+                                    <label class="space-y-1"><span>Até</span><input id="history-to" type="month" class="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-2"></label>
+                                </div>
+                                <button type="button" id="history-reset" class="justify-self-start rounded-lg bg-slate-200 dark:bg-slate-700 px-3 py-2 font-semibold">Limpar filtros</button>
+                            </div>
+                        </details>
                         <!-- Search -->
                         <div class="relative">
                             <i class="ph-bold ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
@@ -3438,14 +3503,48 @@
                 .sort(compareTransactionDates);
         }
 
+        function historyFilterValues() {
+            const value=id=>document.getElementById('history-'+id)?.value || '';
+            return {period:value('period') || 'month',bank:value('bank'),category:value('category'),status:value('status'),from:value('from'),to:value('to')};
+        }
+        function historyTransactionStatus(tx) {
+            if (tx.status === 'completed') return 'completed';
+            if (tx.status === 'pending' || String(tx.date || '') > TODAY_STR) return 'pending';
+            return 'completed';
+        }
+        function refreshHistoryFilterOptions() {
+            const bank=document.getElementById('history-bank'), category=document.getElementById('history-category');
+            if (!bank || !category) return;
+            function options(select, entries, label) {
+                const previous=select.value;
+                select.replaceChildren(new Option(label,''));
+                for(const [value,name] of entries) select.add(new Option(name,value));
+                if([...select.options].some(o=>o.value===previous)) select.value=previous;
+            }
+            options(bank,banks.map(b=>[b.id,b.name]),'Todos os bancos');
+            const names=[...new Set(transactions.map(t=>String(t.category || 'Outros').split(' · ')[0]))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+            options(category,names.map(n=>[n,n]),'Todas as categorias');
+        }
+        function updateHistoryFilterUi() {
+            const f=historyFilterValues();
+            document.getElementById('history-range')?.classList.toggle('hidden',f.period!=='range');
+            const count=Number(f.period!=='month')+Number(!!f.bank)+Number(!!f.category)+Number(!!f.status);
+            const label=document.getElementById('history-filter-count');
+            if(label) label.textContent=count ? '('+count+')' : '';
+        }
         function getHistoryTransactions() {
             const month = document.getElementById('month-filter')?.value || '';
             const query = (document.getElementById('search-input')?.value || '').trim().toLocaleLowerCase('pt-BR');
+            const f=historyFilterValues();
             return transactions.filter(tx => {
                 const bank = banks.find(item => item.id === tx.bankId);
                 const destination = banks.find(item => item.id === tx.toBankId);
                 const referenceMonth = String(movementDate(tx) || '').slice(0, 7);
-                if (referenceMonth !== month) return false;
+                if (f.period==='month' && referenceMonth!==month) return false;
+                if (f.period==='range' && ((!referenceMonth) || (f.from && referenceMonth<f.from) || (f.to && referenceMonth>f.to))) return false;
+                if (f.bank && tx.bankId!==f.bank && tx.toBankId!==f.bank) return false;
+                if (f.category && String(tx.category || 'Outros').split(' · ')[0]!==f.category) return false;
+                if (f.status && historyTransactionStatus(tx)!==f.status) return false;
                 const searchable = [tx.desc, tx.category, bank?.name || tx.bankSnapshot?.name,
                     destination?.name || tx.toBankSnapshot?.name, tx.paymentMethod === 'credit' ? 'cartão crédito' : 'conta banco'];
                 return !query || searchable.some(value => String(value || '').toLocaleLowerCase('pt-BR').includes(query));
@@ -3853,6 +3952,7 @@
                 ? projectedBalance
                 : (includeVaultsInTotal ? (totalFreeBalance + totalSavedInVaults) : totalFreeBalance);
             renderPendingSection(targetBanks);
+            renderDueAgendaPreview();
 
             const balanceEl = document.getElementById('total-balance');
             setMonthCurrency('total-balance', displayedBalance);
@@ -6732,7 +6832,10 @@
             const forecast = document.getElementById('monthly-forecast');
             const pending = document.getElementById('pending-section');
             balanceCard?.classList.remove('col-span-2', 'md:col-span-12', 'lg:col-span-6');
-            balancePanel.append(balanceCard, forecast, pending);
+            const forecastAndAgenda = document.createElement('div');
+            forecastAndAgenda.className = 'balance-forecast-agenda';
+            forecastAndAgenda.append(forecast, document.getElementById('home-agenda-card'));
+            balancePanel.append(balanceCard, forecastAndAgenda, pending);
             const incomeExpenseCards = document.createElement('div');
             incomeExpenseCards.className = 'grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-5';
             incomeExpenseCards.append(document.getElementById('home-income-card'), document.getElementById('home-expense-card'), document.getElementById('home-yield-card'));
@@ -7349,6 +7452,246 @@ function showBankStatementExport() {
         }]));
 }
 
+</script>
+
+<dialog id="global-search-dialog" aria-labelledby="global-search-title" class="w-[min(92vw,560px)] max-h-[85dvh] rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131c2b] text-slate-900 dark:text-slate-100 p-5 shadow-2xl backdrop:bg-slate-950/65 backdrop:backdrop-blur-sm">
+    <div class="flex items-center justify-between gap-3 mb-4">
+        <h2 id="global-search-title" class="text-lg font-bold">Busca global</h2>
+        <button type="button" id="global-search-close" aria-label="Fechar busca" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800"><i class="ph-bold ph-x"></i></button>
+    </div>
+    <label class="relative block">
+        <i class="ph-bold ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"></i>
+        <input id="global-search-input" type="search" autocomplete="off" placeholder="Buscar lançamentos, bancos ou categorias" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 pl-10 pr-3 py-3 text-sm focus:outline-brand-500">
+    </label>
+    <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">Pesquisa em todos os meses.</p>
+    <div id="global-search-results" class="mt-4 max-h-[55dvh] overflow-y-auto space-y-4" aria-live="polite"></div>
+</dialog>
+<script>
+function openGlobalSearch(trigger) {
+    const dialog=document.getElementById('global-search-dialog');
+    if(dialog.open) return;
+    dialog.showModal();
+    animateDialogFromTrigger(dialog,trigger);
+    const input=document.getElementById('global-search-input');
+    input.value=''; renderGlobalSearch(''); input.focus();
+}
+function renderGlobalSearch(query) {
+    const root=document.getElementById('global-search-results');
+    const normalize=s=>String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    const terms=normalize(query).trim().split(/\s+/).filter(Boolean);
+    root.replaceChildren();
+    function message(s) {
+        const p=document.createElement('p'); p.className='text-sm text-slate-500 dark:text-slate-400'; p.textContent=s; root.append(p);
+    }
+    if(!terms.length) { message('Digite para encontrar lançamentos, bancos e categorias.'); return; }
+    const matches=(...values)=>terms.every(t=>normalize(values.join(' ')).includes(t));
+    const groups=[['Lançamentos',[]],['Bancos',[]],['Categorias',[]]];
+    for(const tx of transactions) {
+        const bank=banks.find(b=>b.id===tx.bankId)?.name || '';
+        if(!matches(tx.desc,tx.category,bank,tx.date)) continue;
+        const type=tx.type==='income'?'Receita':tx.type==='expense'?'Despesa':'Transferência';
+        groups[0][1].push({title:tx.desc || 'Lançamento',detail:[type,bank,tx.date ? formatDate(tx.date) : '',formatCurrency(Number(tx.amount)||0)].filter(Boolean).join(' • '),action:()=>openModal(tx.id)});
+    }
+    for(const bank of banks) if(matches(bank.name,bank.type)) {
+        groups[1][1].push({title:bank.name,detail:'Conta bancária',action:()=>openBankActivityModal(bank.id)});
+    }
+    for(const [type,cats] of Object.entries(CATEGORIES)) if(Array.isArray(cats)) cats.forEach((cat,index)=>{
+        if(matches(cat.id,...(cat.subcategories || []))) groups[2][1].push({title:cat.id,detail:type==='income'?'Receita':type==='transfer'?'Transferência':'Despesa',action:()=>showCategoryOptions(type,index)});
+    });
+    let count=0;
+    for(const [title,items] of groups) {
+        if(!items.length) continue;
+        count+=items.length;
+        const section=document.createElement('section'), heading=document.createElement('h3');
+        heading.className='text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-2';
+        heading.textContent=title+' ('+items.length+')'; section.append(heading);
+        for(const item of items.slice(0,12)) {
+            const button=document.createElement('button'); button.type='button';
+            button.className='block w-full text-left rounded-xl px-3 py-2.5 mb-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700';
+            const name=document.createElement('span'), detail=document.createElement('span');
+            name.className='block text-sm font-semibold'; name.textContent=item.title;
+            detail.className='block text-xs text-slate-500 dark:text-slate-400 mt-0.5'; detail.textContent=item.detail;
+            button.append(name,detail);
+            button.addEventListener('click',()=>{document.getElementById('global-search-dialog').close(); item.action();});
+            section.append(button);
+        }
+        if(items.length>12) {const more=document.createElement('p');more.className='text-xs text-slate-500';more.textContent='Refine a busca para ver outros resultados.';section.append(more);}
+        root.append(section);
+    }
+    if(!count) message('Nenhum resultado encontrado.');
+}
+document.getElementById('global-search-input').addEventListener('input',e=>renderGlobalSearch(e.target.value));
+document.getElementById('global-search-close').addEventListener('click',()=>document.getElementById('global-search-dialog').close());
+document.getElementById('global-search-dialog').addEventListener('click',e=>{if(e.target===e.currentTarget && (e.clientX<e.currentTarget.getBoundingClientRect().left || e.clientX>e.currentTarget.getBoundingClientRect().right || e.clientY<e.currentTarget.getBoundingClientRect().top || e.clientY>e.currentTarget.getBoundingClientRect().bottom)) e.currentTarget.close();});
+</script>
+
+<script>
+(() => {
+    const filters=document.getElementById('history-filters');
+    const render=()=>{updateHistoryFilterUi();renderTransactionsList(getHistoryTransactions());};
+    filters.addEventListener('toggle',()=>{if(filters.open) refreshHistoryFilterOptions();});
+    filters.addEventListener('change',render);
+    document.getElementById('history-reset').addEventListener('click',()=>{
+        for(const id of ['period','bank','category','status','from','to']) {
+            const el=document.getElementById('history-'+id); el.value=id==='period'?'month':'';
+        }
+        render();
+    });
+    updateHistoryFilterUi();
+})();
+</script>
+
+<dialog id="balance-details-dialog" aria-labelledby="balance-details-title" class="w-[min(92vw,600px)] max-h-[85dvh] rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131c2b] text-slate-900 dark:text-slate-100 p-5 shadow-2xl backdrop:bg-slate-950/65 backdrop:backdrop-blur-sm">
+    <div class="flex items-center justify-between gap-3 mb-3">
+        <h2 id="balance-details-title" class="text-lg font-bold">Detalhes do saldo</h2>
+        <button type="button" onclick="document.getElementById('balance-details-dialog').close()" aria-label="Fechar detalhes" class="rounded-xl bg-slate-100 dark:bg-slate-800 p-2"><i class="ph-bold ph-x"></i></button>
+    </div>
+    <div id="balance-details-content" class="max-h-[65dvh] overflow-y-auto space-y-3"></div>
+</dialog>
+<script>
+function openBalanceDetails(trigger) {
+    const dialog=document.getElementById('balance-details-dialog'), root=document.getElementById('balance-details-content');
+    if(dialog.open) return;
+    const month=document.getElementById('month-filter').value || TODAY_STR.slice(0,7);
+    const future=month>TODAY_STR.slice(0,7);
+    const amount=(n,field='balance')=>isDisplayFieldHidden('balance')?'••••••':displayAmount(field,n);
+    root.replaceChildren();
+    function line(parent,label,value,field='balance') {
+        const row=document.createElement('div');row.className='flex justify-between gap-3 py-1.5 text-sm';
+        const name=document.createElement('span'), number=document.createElement('span');
+        name.textContent=label;number.textContent=amount(value,field);number.className='shrink-0 font-semibold tabular-nums';
+        row.append(name,number);parent.append(row);
+    }
+    const intro=document.createElement('p');intro.className='text-xs text-slate-500 dark:text-slate-400';
+    intro.textContent=future?'Previsão acumulada até '+formatInvoiceMonth(month):'Saldo atual das contas';root.append(intro);
+    let free=0,reserves=0;
+    for(const bank of banks) {
+        const balance=getBankCurrentBalance(bank);free+=balance;reserves+=getBankVaultsTotal(bank);
+        const section=document.createElement('details');section.className='rounded-xl border border-slate-200 dark:border-slate-700 p-3';
+        const title=document.createElement('summary');title.className='cursor-pointer text-sm font-semibold';
+        title.textContent=bank.name+' · '+amount(balance);section.append(title);
+        line(section,'Saldo inicial cadastrado',Number(bank.initialBalance)||0);
+        const included=transactions.filter(t=>(t.bankId===bank.id || t.toBankId===bank.id) &&
+            !String(t.id || '').startsWith('tx_') && !t.isVaultYield &&
+            (t.status!=='pending' || (t.type==='expense' && (t.paymentMethod || 'account')==='account' && t.isFixed!==true && t.date<=TODAY_STR)) &&
+            (t.date<=TODAY_STR || t.status==='completed'));
+        for(const t of included) {
+            let delta=0;
+            if(t.type==='transfer') delta=t.bankId===bank.id?-Number(t.amount):t.toBankId===bank.id?Number(t.amount):0;
+            else if(t.bankId===bank.id && (t.paymentMethod || 'account')==='account') {
+                if(t.type==='income') delta=Number(t.amount);
+                if(t.type==='expense') delta=-Number(t.amount);
+            }
+            if(delta) line(section,t.desc || 'Movimentação',delta,delta>0?'income':'expense');
+        }
+        for(const [key,payment] of Object.entries(bank.cardPaidInvoices || {})) {
+            const value=typeof payment==='number'?payment:Number(payment?.amount)||0;
+            if(value) line(section,'Pagamento de fatura · '+formatInvoiceMonth(key),-value,'expense');
+        }
+        line(section,'Saldo livre',balance);root.append(section);
+    }
+    if(includeVaultsInTotal) line(root,'Reservas incluídas',reserves,'reserves');
+    if(future) {
+        const end=month+'-'+String(new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0).getDate()).padStart(2,'0');
+        const section=document.createElement('details');section.className='rounded-xl border border-slate-200 dark:border-slate-700 p-3';
+        const title=document.createElement('summary');title.textContent='Movimentações previstas';title.className='cursor-pointer text-sm font-semibold';section.append(title);
+        const ids=new Set(banks.map(b=>b.id));
+        for(const t of transactions) {
+            if(!t.date || t.date>end || t.status==='completed' || (t.date<=TODAY_STR && t.status!=='pending') || t.isVaultYield || t.paymentMethod==='credit') continue;
+            let delta=0;
+            if(t.type==='income' && ids.has(t.bankId)) delta=Number(t.amount);
+            if(t.type==='expense' && ids.has(t.bankId)) delta=-Number(t.amount);
+            if(t.type==='transfer') delta=(ids.has(t.toBankId)?Number(t.amount):0)-(ids.has(t.bankId)?Number(t.amount):0);
+            if(delta) line(section,t.desc || 'Movimentação prevista',delta,delta>0?'income':'expense');
+        }
+        for(const bank of banks.filter(b=>b.hasCreditCard)) {
+            const months=new Set(transactions.filter(t=>t.bankId===bank.id && t.paymentMethod==='credit').map(t=>getCardBillingMonth(t,bank)));
+            Object.keys(bank.cardInvoiceAdjustments || {}).forEach(m=>months.add(m));
+            for(const m of months) if(m<=month) {
+                const due=getCardInvoiceOutstanding(bank,m);
+                if(due) line(section,'Fatura · '+bank.name+' · '+formatInvoiceMonth(m),-due,'expense');
+            }
+        }
+        root.append(section);
+    }
+    const total=future?estimateBalanceForMonth(month,banks):free+(includeVaultsInTotal?reserves:0);
+    const footer=document.createElement('div');footer.className='border-t border-slate-300 dark:border-slate-600 font-bold';
+    line(footer,future?'Saldo previsto':'Saldo total',total);root.append(footer);
+    dialog.showModal();animateDialogFromTrigger(dialog,trigger);
+}
+</script>
+
+<dialog id="due-agenda-dialog" aria-labelledby="due-agenda-title" class="w-[min(92vw,600px)] max-h-[85dvh] rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131c2b] text-slate-900 dark:text-slate-100 p-5 shadow-2xl backdrop:bg-slate-950/65 backdrop:backdrop-blur-sm">
+    <div class="flex justify-between items-center gap-3 mb-3">
+        <div><h2 id="due-agenda-title" class="text-lg font-bold">Agenda de vencimentos</h2><p id="due-agenda-month" class="text-xs text-slate-500 dark:text-slate-400"></p></div>
+        <button type="button" onclick="document.getElementById('due-agenda-dialog').close()" aria-label="Fechar agenda" class="rounded-xl bg-slate-100 dark:bg-slate-800 p-2"><i class="ph-bold ph-x"></i></button>
+    </div>
+    <div id="due-agenda-list" class="max-h-[65dvh] overflow-y-auto space-y-3"></div>
+</dialog>
+<script>
+function getDueAgendaItems() {
+    const month=document.getElementById('month-filter').value || TODAY_STR.slice(0,7);
+    return getPendingItems(month,banks).map(item=>{
+        if(item.kind==='card') {
+            const last=new Date(Number(item.month.slice(0,4)),Number(item.month.slice(5)),0).getDate();
+            const date=item.month+'-'+String(Math.min(Number(item.bank.dueDay)||10,last)).padStart(2,'0');
+            return {...item,date,title:'Fatura do cartão • '+item.bank.name,type:'Fatura',amount:item.amount};
+        }
+        const tx=item.tx;
+        const type=tx.type==='income'?'Receita':tx.type==='expense'?'Despesa':'Transferência';
+        return {...item,date:tx.date,title:tx.desc || type,type,amount:Number(tx.amount)||0};
+    }).filter(item=>item.date && (item.date.startsWith(month) || item.date.slice(0,7)<month && item.type==='Despesa'))
+      .sort((a,b)=>a.date.localeCompare(b.date));
+}
+function agendaDueLabel(date) {
+    return date<TODAY_STR?'Atrasado':date===TODAY_STR?'Hoje':'Próximo';
+}
+function agendaAmount(item) {
+    const field=item.type==='Receita'?'income':item.type==='Transferência'?'balance':'expense';
+    return displayAmount(field,item.amount);
+}
+function renderDueAgendaPreview() {
+    const root=document.getElementById('home-agenda-preview'), summary=document.getElementById('home-agenda-summary');
+    if(!root || !summary) return;
+    const items=getDueAgendaItems();root.replaceChildren();
+    const late=items.filter(i=>i.date<TODAY_STR).length;
+    summary.textContent=items.length+' vencimento'+(items.length===1?'':'s')+(late?' · '+late+' em atraso':'');
+    if(!items.length) {
+        const empty=document.createElement('p');empty.className='text-xs text-slate-500 dark:text-slate-400';empty.textContent='Nenhum vencimento pendente neste período.';root.append(empty);return;
+    }
+    for(const item of items.slice(0,3)) {
+        const row=document.createElement('div');row.className='flex justify-between gap-2 border-t border-slate-200/70 dark:border-slate-700/60 pt-2 text-xs';
+        const name=document.createElement('span'), date=document.createElement('span');
+        name.className='min-w-0 truncate font-medium';name.textContent=item.title;
+        date.className='shrink-0 text-slate-500 dark:text-slate-400';date.textContent=formatDate(item.date);
+        row.append(name,date);root.append(row);
+    }
+}
+function openDueAgenda(trigger) {
+    const dialog=document.getElementById('due-agenda-dialog'), root=document.getElementById('due-agenda-list');
+    if(dialog.open) return;
+    const month=document.getElementById('month-filter').value || TODAY_STR.slice(0,7);
+    document.getElementById('due-agenda-month').textContent=formatInvoiceMonth(month);
+    root.replaceChildren();const items=getDueAgendaItems();
+    if(!items.length) {const p=document.createElement('p');p.className='text-sm text-slate-500';p.textContent='Nenhum vencimento pendente neste período.';root.append(p);}
+    for(const item of items) {
+        const button=document.createElement('button');button.type='button';
+        button.className='block w-full text-left rounded-xl border border-slate-200 dark:border-slate-700 p-3 hover:bg-slate-100 dark:hover:bg-slate-800';
+        const title=document.createElement('span'), sub=document.createElement('span'), value=document.createElement('span');
+        title.className='block text-sm font-semibold';title.textContent=item.title;
+        sub.className='block text-xs mt-1 '+(item.date<TODAY_STR?'text-rose-500':'text-slate-500 dark:text-slate-400');
+        sub.textContent=formatDate(item.date)+' · '+agendaDueLabel(item.date)+' · '+item.type;
+        value.className='block text-sm font-semibold mt-1';value.textContent=agendaAmount(item);
+        button.append(title,sub,value);
+        button.addEventListener('click',()=>{
+            dialog.close();
+            if(item.kind==='card') openCardInvoiceModal(item.bank.id,item.month);
+            else openModal(item.tx.id);
+        });
+        root.append(button);
+    }
+    dialog.showModal();animateDialogFromTrigger(dialog,trigger);
+}
 </script>
 </body>
 </html>
