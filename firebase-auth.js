@@ -22,6 +22,15 @@ const localProfileCacheKey = uid => `finflow_local_profile_cache_v1_${uid}`;
 let activeLocalProfileUid = (() => { try { return localStorage.getItem(localProfileOwnerKey) || null; } catch { return null; } })();
 let skipDeviceUnlockUidOnce = null;
 let deviceUnlockAttemptActive = false;
+const preservedLocalKey = uid => `finflow_preserved_local_v1_${uid}`;
+function preserveLocalBeforeCloud(uid, data) {
+  try {
+    const key = preservedLocalKey(uid);
+    // Keep the first recovery copy until the user explicitly resolves it.
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), data }));
+    return true;
+  } catch (error) { console.error('Não foi possível preservar a cópia local.', error); return false; }
+}
 const pendingCloudStateKey = uid => `finflow_pending_cloud_state_v1_${uid}`;
 const pendingHistoryResetKey = uid => `finflow_pending_history_reset_v1_${uid}`;
 function readPendingCloudState(uid) {
@@ -492,34 +501,20 @@ async function loadUserData(user) {
       const mergedCategories = window.mergeFinflowCategories?.(data.categories || null) || data.categories || null;
       remoteCategoriesNeedMigration = JSON.stringify(data.categories || null) !== JSON.stringify(mergedCategories);
       cloudSnapshot = { banks: data.banks || [], transactions: data.transactions || [], monthlyBudget: data.monthlyBudget || 0, includeVaultsInTotal: !!data.includeVaultsInTotal, categories: mergedCategories };
-      const remoteUpdatedAt = data.updatedAt?.toMillis?.() || 0;
-      const pendingIsNewer = pendingCloudState && pendingCloudState.savedAt >= remoteUpdatedAt - 3000;
-      if (pendingIsNewer) {
-        const recoveredLocal = { ...localSnapshot, categories: mergedCategories };
-        await withTimeout(setDoc(ref, { ...recoveredLocal, updatedAt: serverTimestamp() }, { merge: true }));
-        if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid) return;
-        clearPendingCloudState(user.uid, pendingCloudState.token);
-        cloudSnapshot = recoveredLocal;
-        applyData(recoveredLocal);
-        window.showToast('Compras recentes recuperadas e sincronizadas com a nuvem.');
+      const sameState = JSON.stringify(localSnapshot) === JSON.stringify(cloudSnapshot);
+      if (sameState) {
+        if (pendingCloudState) clearPendingCloudState(user.uid, pendingCloudState.token);
+        window._finflowConflict = null;
       } else if (pendingCloudState) {
-        if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid) return;
-        clearPendingCloudState(user.uid, pendingCloudState.token);
-      }
-      if (!pendingIsNewer && window.isFinflowStarterData?.(cloudSnapshot)) {
-        cloudSnapshot = { ...cloudSnapshot, banks: [], transactions: [] };
+        // Never replay an entire local snapshot over a different cloud snapshot.
+        window.showFinflowConflicts?.(localSnapshot, cloudSnapshot, 'Há alterações locais ainda não sincronizadas. Escolha quais manter.');
+      } else if (preserveLocalBeforeCloud(user.uid, localSnapshot)) {
         applyData(cloudSnapshot);
-        await withTimeout(setDoc(ref, { ...cloudSnapshot, updatedAt: serverTimestamp() }, { merge: true }));
-      }
-      if (pendingIsNewer) {
-        // The newest local state was replayed above, before subscriptions can deliver an older snapshot.
-      } else if (!localSnapshot || !localSnapshot.banks?.length && !localSnapshot.transactions?.length) {
-        applyData(cloudSnapshot);
-      } else if (JSON.stringify(localSnapshot) === JSON.stringify(cloudSnapshot)) {
-        // Local cache already matches the cloud copy.
+        window._finflowConflict = null;
       } else {
-        window.showFinflowConflicts?.(localSnapshot, cloudSnapshot);
+        window.showFinflowConflicts?.(localSnapshot, cloudSnapshot, 'Não foi possível preservar a cópia local. Escolha quais dados manter.');
       }
+
     } else {
       if (pendingCloudState) {
         const recoveredLocal = { ...localSnapshot, categories: localSnapshot.categories || null };
@@ -553,9 +548,6 @@ async function loadUserData(user) {
     loading.classList.add('hidden'); loading.classList.remove('flex');
     subscribeToCloudChanges(user, generation);
     subscribeToFinflowHistory(user, generation);
-    if (remoteCategoriesNeedMigration && JSON.stringify(currentLocalData().categories || null) === JSON.stringify(cloudSnapshot?.categories || null)) {
-      window.persistFinflowState({ categories: cloudSnapshot.categories });
-    }
     window.refreshFinflowConflicts?.();
   } catch (err) {
     if (generation !== loadGeneration) return;
@@ -990,7 +982,40 @@ function describe(value) {
   if (value && typeof value === 'object') return `${Object.keys(value).length} grupos`;
   return value == null ? 'não configurado' : String(value);
 }
-window.resolveFinflowConflict = source => {
+window.resolveFinflowConflict = async source => {
+  if (source === 'cloud') {
+    const user = auth?.currentUser;
+    if (!user || activeUid !== user.uid || pendingCloudWrites) {
+      window.showToast('Aguarde a sincronização antes de aplicar a nuvem.', 'error'); return;
+    }
+    try {
+      const snap = await withTimeout(getDocFromServer(doc(db, 'users', user.uid)));
+      if (auth.currentUser?.uid !== user.uid || activeUid !== user.uid || pendingCloudWrites) return;
+      if (!snap.exists()) { window.showToast('Nenhuma cópia encontrada na nuvem.', 'error'); return; }
+      if (!preserveLocalBeforeCloud(user.uid, currentLocalData())) {
+        window.showToast('Não foi possível preservar a cópia local. Nada foi alterado.', 'error'); return;
+      }
+      const remote = normalizeCloudData(snap.data());
+      const pending = readPendingCloudState(user.uid);
+      const wasReady = cloudReady;
+      cloudReady = false;
+      try { applyData(remote); } finally { cloudReady = wasReady; }
+      if (pending) clearPendingCloudState(user.uid, pending.token);
+      cloudSnapshot = remote; localSnapshot = currentLocalData();
+      if (!wasReady) {
+        cloudReady = true;
+        subscribeToCloudChanges(user, loadGeneration);
+        subscribeToFinflowHistory(user, loadGeneration);
+      }
+      window._finflowConflict = null;
+      window.refreshFinflowConflicts?.();
+      window.showToast('Dados atuais da nuvem aplicados neste dispositivo.');
+    } catch (error) {
+      console.error('Falha ao aplicar dados da nuvem.', error);
+      window.showToast('Não foi possível consultar a nuvem. Nada foi enviado.', 'error');
+    }
+    return;
+  }
   let data = source === 'local' ? localSnapshot : cloudSnapshot;
   if (source === 'selected' && localSnapshot && cloudSnapshot) {
     data = { ...localSnapshot };
@@ -1016,6 +1041,7 @@ window.retryFirebaseSync = () => {
 };
 
 window.addEventListener('online', () => {
+  if (auth?.currentUser && !cloudReady) { loadUserData(auth.currentUser); return; }
   const user = auth?.currentUser;
   let pendingHistoryReset = false;
   try { pendingHistoryReset = localStorage.getItem(pendingHistoryResetKey(user?.uid)) === 'true'; } catch {}
@@ -1079,6 +1105,7 @@ else onAuthStateChanged(auth, user => {
 });
 
 window.persistFinflowState = data => {
+  if (window._finflowConflict) return Promise.resolve(false);
   if (firebaseConfigured && !window.canReadFinflowHistory()) return Promise.resolve(false);
   let payload;
   try { payload = JSON.parse(JSON.stringify({ ...currentLocalData(), ...data })); }
@@ -1148,3 +1175,38 @@ window.addEventListener('beforeunload', event => {
     event.returnValue = '';
   }
 });
+
+let refreshFromServerInFlight = false;
+async function refreshFromServerOnResume() {
+  const user = auth?.currentUser, generation = loadGeneration;
+  if (!user || activeUid !== user.uid || !cloudReady || refreshFromServerInFlight ||
+      pendingCloudWrites || readPendingCloudState(user.uid) || window._finflowConflict || !cloudSnapshot) return;
+  if (JSON.stringify(currentLocalData()) !== JSON.stringify(cloudSnapshot)) return;
+  refreshFromServerInFlight = true;
+  try {
+    const snap = await withTimeout(getDocFromServer(doc(db, 'users', user.uid)));
+    if (!snap.exists() || generation !== loadGeneration || auth.currentUser?.uid !== user.uid ||
+        pendingCloudWrites || readPendingCloudState(user.uid) || window._finflowConflict) return;
+    const remote = normalizeCloudData(snap.data()), local = currentLocalData();
+    if (JSON.stringify(local) !== JSON.stringify(cloudSnapshot) || JSON.stringify(local) === JSON.stringify(remote)) return;
+    if (!preserveLocalBeforeCloud(user.uid, local)) return;
+    const wasReady = cloudReady; cloudReady = false;
+    try { applyData(remote); } finally { cloudReady = wasReady; }
+    cloudSnapshot = remote; localSnapshot = currentLocalData();
+    window.refreshFinflowConflicts?.();
+  } catch (error) { console.warn('Não foi possível atualizar a cópia da nuvem.', error); }
+  finally { refreshFromServerInFlight = false; }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshFromServerOnResume(); });
+window.addEventListener('pageshow', () => { refreshFromServerOnResume(); });
+window.openPreservedFinflowCopy = async () => {
+  const user = auth?.currentUser;
+  if (!user || activeUid !== user.uid) return;
+  try {
+    const saved = JSON.parse(localStorage.getItem(preservedLocalKey(user.uid)) || 'null');
+    if (!saved?.data) { window.showToast('Nenhuma cópia local preservada.'); return; }
+    const snap = await withTimeout(getDocFromServer(doc(db, 'users', user.uid)));
+    if (auth.currentUser?.uid !== user.uid || !snap.exists()) return;
+    window.showFinflowConflicts?.(saved.data, normalizeCloudData(snap.data()), 'Cópia local preservada para comparação.');
+  } catch { window.showToast('Não foi possível consultar a cópia preservada.', 'error'); }
+};

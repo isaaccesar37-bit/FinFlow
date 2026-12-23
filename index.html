@@ -1121,10 +1121,14 @@
                         <input type="text" id="tx-amount" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" inputmode="numeric" required placeholder="0,00" class="money-input w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Data</label>
+                        <label for="tx-date" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Data</label>
                         <input type="date" id="tx-date" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
                         <p id="tx-date-hint" class="hidden mt-1 text-[10px] leading-snug text-slate-400">Data da compra. Até a véspera do fechamento entra na fatura aberta; no fechamento ou depois, na próxima.</p>
                     </div>
+                </div>
+                <div>
+                    <label for="tx-time" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Hora</label>
+                    <input type="time" id="tx-time" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
                 </div>
 
                 <!-- Installments (Shown only for Credit Card) -->
@@ -3505,16 +3509,27 @@
 
         function compareTransactionDates(a, b) {
             return String(movementDate(b) || '').localeCompare(String(movementDate(a) || '')) ||
+                String(b.time || '').localeCompare(String(a.time || '')) ||
                 registrationTime(b) - registrationTime(a);
         }
 
         function registrationLabel(tx) {
+            if (/^([01]\d|2[0-3]):[0-5]\d$/.test(tx.time || '')) return '';
             const time = registrationTime(tx);
             if (!time) return '';
             const date = new Date(time);
             const day = date.toLocaleDateString('pt-BR');
             const clock = date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
             return ' • Lançado ' + (day === formatDate(movementDate(tx)) ? '' : 'em ' + day + ' ') + 'às ' + clock;
+        }
+
+        function transactionTimeLabel(tx) {
+            return /^([01]\d|2[0-3]):[0-5]\d$/.test(tx.time || '') ? ' às ' + tx.time : '';
+        }
+
+        function currentLocalTime() {
+            const now = new Date();
+            return String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
         }
 
         function getFilteredTransactions() {
@@ -4231,7 +4246,7 @@
                                 <div class="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 break-words text-xs text-slate-500 dark:text-slate-400">
                                     ${bankTrailHtml}
                                     <span>•</span>
-                                    <span>${overdue ? 'Em atraso desde ' : ''}${formatDate(movementDate(tx))}${registrationLabel(tx)}</span>
+                                    <span>${overdue ? 'Em atraso desde ' : ''}${formatDate(movementDate(tx))}${transactionTimeLabel(tx)}${registrationLabel(tx)}</span>
                                     ${tx.status === 'completed' && typeof tx.useCompletionDate === 'boolean' && tx.completedAt !== tx.date ? '<span>• ' + (tx.useCompletionDate ? 'Programada para ' + formatDate(tx.date) : 'Efetivada em ' + formatDate(tx.completedAt)) + '</span>' : ''}
                                 </div>
                             </div>
@@ -4868,6 +4883,7 @@
                 document.getElementById('tx-amount').value = tx.amount;
                 formatMoneyField(document.getElementById('tx-amount'));
                 document.getElementById('tx-date').value = tx.date;
+                document.getElementById('tx-time').value = tx.time || '';
                 if (tx.recurrenceEndMonth) { document.getElementById('tx-recurrence-count').value = Math.max(1, ((Number(tx.recurrenceEndMonth.slice(0,4))-Number(tx.date.slice(0,4)))*12 + Number(tx.recurrenceEndMonth.slice(5,7))-Number(tx.date.slice(5,7)) + 1)); } else if (tx.recurrenceId) document.getElementById('tx-recurrence-permanent').checked = true;
                 populateCategoryOptions(tx.type, tx.category);
                 populateBankOptions(tx.bankId, tx.toBankId || '');
@@ -4876,6 +4892,7 @@
                 document.querySelector('input[name="tx-type"][value="expense"]').checked = true;
                 document.querySelector('input[name="tx-method"][value="account"]').checked = true;
                 document.getElementById('tx-date').value = TODAY_STR;
+                document.getElementById('tx-time').value = currentLocalTime();
                 document.getElementById('tx-recurrence-count').value = ''; document.getElementById('tx-recurrence-permanent').checked = false; document.getElementById('tx-recurrence-count').disabled = false;
                 onTxTypeChange();
                 updateInstallmentOptions();
@@ -4949,6 +4966,7 @@
                         bankId: template.bankId,
                         toBankId: null,
                         date,
+                        time: template.time || '',
                         status: template.paymentMethod === 'credit'
                             ? getCardTransactionStatus(template.bankId, date)
                             : getAccountTransactionStatus(template.type || 'expense', true, date),
@@ -5112,6 +5130,7 @@
             const descInputVal = document.getElementById('tx-desc').value.trim();
             const amount = parseMoneyInput(document.getElementById('tx-amount').value);
             const date = document.getElementById('tx-date').value;
+            const time = document.getElementById('tx-time').value;
             const mainCategory = document.getElementById('tx-category').value || (type === 'transfer' ? 'Transferência' : 'Outros');
             const selectedSubcategory = document.getElementById('tx-subcategory').value || '';
             const category = selectedSubcategory ? `${mainCategory} · ${selectedSubcategory}` : mainCategory;
@@ -5153,7 +5172,7 @@
                     }
                     const bankSnapshot = !activeSelectedBank && previous.bankSnapshot?.id === bankId ? previous.bankSnapshot : undefined;
                     const toBankSnapshot = !banks.some(bank => bank.id === toBankId) && previous.toBankSnapshot?.id === toBankId ? previous.toBankSnapshot : undefined;
-                    const changes = { type, paymentMethod, isFixed, desc, amount, date, category, bankId, toBankId, bankSnapshot, toBankSnapshot };
+                    const changes = { type, paymentMethod, isFixed, desc, amount, date, time, category, bankId, toBankId, bankSnapshot, toBankSnapshot };
                     if (paymentMethod === 'credit') {
                         if (bankSnapshot) changes.invoiceMonth = getCardBillingMonth({ date }, bankSnapshot);
                         else if (previous.bankSnapshot) changes.invoiceMonth = undefined;
@@ -5213,7 +5232,8 @@
                         category,
                         bankId,
                         toBankId: null,
-                        date: installmentDate
+                        date: installmentDate,
+                        time
                     });
                 }
                 successMessage = `Compra parcelada em ${installments}x lançada!`;
@@ -5233,6 +5253,7 @@
                     bankId,
                     toBankId,
                     date,
+                    time,
                     recurrenceId: repeatsMonthly ? newId : undefined,
                     recurrenceMonth: repeatsMonthly ? date.slice(0, 7) : undefined,
                     recurrenceStartMonth: repeatsMonthly ? date.slice(0, 7) : undefined,
@@ -7510,7 +7531,60 @@ function showBankStatementExport() {
     <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">Pesquisa em todos os meses.</p>
     <div id="global-search-results" class="mt-4 max-h-[55dvh] overflow-y-auto space-y-4" aria-live="polite"></div>
 </dialog>
+<dialog id="transaction-detail-dialog" aria-labelledby="transaction-detail-title" class="w-[min(92vw,440px)] max-h-[85dvh] overflow-y-auto rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131c2b] text-slate-900 dark:text-slate-100 p-5 shadow-2xl">
+    <div class="flex items-center justify-between gap-3">
+        <h2 id="transaction-detail-title" class="text-lg font-bold">Detalhes da transação</h2>
+        <div class="flex items-center gap-2">
+            <button type="button" id="transaction-detail-edit" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800" aria-label="Editar transação" title="Editar transação"><i class="ph ph-pencil-simple text-lg" aria-hidden="true"></i></button>
+            <button type="button" id="transaction-detail-close" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800" aria-label="Fechar detalhes"><i class="ph ph-x text-lg" aria-hidden="true"></i></button>
+        </div>
+    </div>
+    <p id="transaction-detail-description" class="mt-4 font-semibold break-words"></p>
+    <p id="transaction-detail-amount" class="mt-1 text-xl font-bold tabular-nums"></p>
+    <dl id="transaction-detail-fields" class="mt-4 space-y-2 text-sm"></dl>
+</dialog>
 <script>
+function openTransactionDetails(id, trigger) {
+    const tx=transactions.find(item=>item.id===id);
+    const dialog=document.getElementById('transaction-detail-dialog');
+    if(!tx || dialog.open) return;
+    const bank=banks.find(item=>item.id===tx.bankId) || tx.bankSnapshot;
+    const destination=banks.find(item=>item.id===tx.toBankId) || tx.toBankSnapshot;
+    const type=tx.type==='income'?'Receita':tx.type==='transfer'?'Transferência':'Despesa';
+    document.getElementById('transaction-detail-description').textContent=tx.desc || 'Lançamento';
+    const amount=document.getElementById('transaction-detail-amount');
+    amount.textContent=(tx.type==='income'?'+ ':tx.type==='expense'?'− ':'')+formatCurrency(Number(tx.amount)||0);
+    amount.className='mt-1 text-xl font-bold tabular-nums '+(tx.type==='income'?'text-emerald-500':tx.type==='expense'?'text-rose-500':'text-sky-500');
+    const fields=document.getElementById('transaction-detail-fields');
+    fields.replaceChildren();
+    const rows=[
+        ['Tipo',type],
+        ['Data',tx.date?formatDate(tx.date)+transactionTimeLabel(tx):''],
+        ['Conta',bank?.name || 'Conta removida'],
+        ['Destino',tx.type==='transfer' ? destination?.name || 'Destino removido' : ''],
+        ['Pagamento',tx.type==='expense'?(tx.paymentMethod==='credit'?'Cartão de crédito':'Saldo em conta'):''],
+        ['Categoria',tx.category],
+        ['Classificação',typeof tx.isFixed==='boolean' && tx.type!=='transfer'?(tx.isFixed?'Fixa':'Variável'):''],
+        ['Situação',tx.status==='completed'?'Efetivada':tx.status==='pending'?'Pendente':''],
+    ];
+    if(!transactionTimeLabel(tx) && registrationLabel(tx)) rows.push(['Registro',registrationLabel(tx).replace(/^ • /,'')]);
+    for(const [label,value] of rows) {
+        if(!value) continue;
+        const row=document.createElement('div'), term=document.createElement('dt'), valueEl=document.createElement('dd');
+        row.className='flex justify-between gap-3 border-t border-slate-200 dark:border-slate-700 pt-2';
+        term.className='text-slate-500 dark:text-slate-400';
+        valueEl.className='text-right break-words font-medium';
+        term.textContent=label; valueEl.textContent=value;
+        row.append(term,valueEl); fields.append(row);
+    }
+    document.getElementById('transaction-detail-edit').onclick=()=>{
+        dialog.close();
+        openModal(id);
+    };
+    dialog.showModal();
+    animateDialogFromTrigger(dialog,trigger);
+}
+document.getElementById('transaction-detail-close').onclick=()=>document.getElementById('transaction-detail-dialog').close();
 function openGlobalSearch(trigger) {
     const dialog=document.getElementById('global-search-dialog');
     if(dialog.open) return;
@@ -7534,7 +7608,9 @@ function renderGlobalSearch(query) {
         const bank=banks.find(b=>b.id===tx.bankId)?.name || '';
         if(!matches(tx.desc,tx.category,bank,tx.date)) continue;
         const type=tx.type==='income'?'Receita':tx.type==='expense'?'Despesa':'Transferência';
-        groups[0][1].push({title:tx.desc || 'Lançamento',detail:[type,bank,tx.date ? formatDate(tx.date) : '',formatCurrency(Number(tx.amount)||0)].filter(Boolean).join(' • '),action:()=>openModal(tx.id)});
+        const dateDetail = tx.date ? formatDate(tx.date) + transactionTimeLabel(tx) : '';
+        const loggedDetail = transactionTimeLabel(tx) ? '' : registrationLabel(tx);
+        groups[0][1].push({title:tx.desc || 'Lançamento',detail:[type,bank,dateDetail,formatCurrency(Number(tx.amount)||0)].filter(Boolean).join(' • ') + loggedDetail,action:trigger=>openTransactionDetails(tx.id,trigger)});
     }
     for(const bank of banks) if(matches(bank.name,bank.type)) {
         groups[1][1].push({title:bank.name,detail:'Conta bancária',action:()=>openBankActivityModal(bank.id)});
@@ -7556,7 +7632,7 @@ function renderGlobalSearch(query) {
             name.className='block text-sm font-semibold'; name.textContent=item.title;
             detail.className='block text-xs text-slate-500 dark:text-slate-400 mt-0.5'; detail.textContent=item.detail;
             button.append(name,detail);
-            button.addEventListener('click',()=>{document.getElementById('global-search-dialog').close(); item.action();});
+            button.addEventListener('click',()=>{const origin=button.getBoundingClientRect(); document.getElementById('global-search-dialog').close(); item.action(origin);});
             section.append(button);
         }
         if(items.length>12) {const more=document.createElement('p');more.className='text-xs text-slate-500';more.textContent='Refine a busca para ver outros resultados.';section.append(more);}
