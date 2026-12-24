@@ -4119,11 +4119,12 @@
         }
 
         // --- Render Transactions List ---
-        function setActionChoices(menu, invoice, card) {
+        function setActionChoices(menu, invoice, card, lockEdit = false) {
             for (const button of menu.querySelectorAll('button[value]')) {
                 button.hidden = button.value === 'adjust' ? !card :
                     button.value === 'details' ? !invoice :
-                    invoice && ['edit','delete'].includes(button.value);
+                    button.value === 'edit' ? invoice || lockEdit :
+                    invoice && button.value === 'delete';
             }
             menu.returnValue = 'cancel';
         }
@@ -4150,7 +4151,7 @@
             if (!tx || menu.open) return;
             document.getElementById('ff-name').textContent = tx.desc + ' • ' + formatCurrency(tx.amount);
             const card = tx.paymentMethod === 'credit' && banks.find(bank => bank.id === tx.bankId && bank.hasCreditCard);
-            setActionChoices(menu, false, !!card);
+            setActionChoices(menu, false, !!card, tx.isReserveTransfer === true);
             menu.addEventListener('close', () => {
                 if (!transactions.includes(tx)) return;
                 if (menu.returnValue === 'adjust' && card) {
@@ -4159,7 +4160,7 @@
                     openBalanceAdjustmentModal(card.id, 'card', getCardBillingMonth(tx, card));
                     return;
                 }
-                if (menu.returnValue === 'edit') { closePendingModal(); openModal(id); }
+                if (menu.returnValue === 'edit' && !tx.isReserveTransfer) { closePendingModal(); openModal(id); }
                 if (menu.returnValue === 'delete' && isRecurringFixedExpense(tx)) closePendingModal();
                 if (menu.returnValue === 'delete' && (isRecurringFixedExpense(tx) || window.confirm('Excluir “' + tx.desc + '” de ' + formatCurrency(tx.amount) + '?'))) deleteTransaction(id);
             }, {once:true});
@@ -5280,6 +5281,11 @@
 
         function deleteTransaction(id) {
             const tx = transactions.find(item => item.id === id);
+            if (tx?.isReserveTransfer) {
+                const sourceBank = banks.find(item => item.id === tx.fromVaultBankId);
+                const vault = sourceBank?.vaults?.find(item => item.id === tx.fromVaultId);
+                if (vault) vault.balance = Number(((Number(vault.balance) || 0) + Number(tx.amount || 0)).toFixed(2));
+            }
             if (isRecurringFixedExpense(tx)) {
                 const modal = document.getElementById('fixed-expense-delete-modal');
                 pendingFixedExpenseDeleteId = id;
@@ -5294,6 +5300,11 @@
             const owner = localStorage.getItem('finflow_local_profile_owner_v1');
             showToast('Transação removida.', 'success', () => {
                 if (!tx || !owner || owner !== localStorage.getItem('finflow_local_profile_owner_v1') || transactions.some(item => item.id === id)) return;
+                if (tx.isReserveTransfer) {
+                    const sourceBank = banks.find(item => item.id === tx.fromVaultBankId);
+                    const vault = sourceBank?.vaults?.find(item => item.id === tx.fromVaultId);
+                    if (vault) vault.balance = Number(Math.max(0, Number(vault.balance || 0) - Number(tx.amount || 0)).toFixed(2));
+                }
                 transactions.push(tx);
                 saveState();
                 renderApp();
@@ -5648,6 +5659,15 @@
                                 Resgatar
                             </button>
                         </div>
+                        <div class="space-y-1.5 pt-1">
+                            <label for="vault-transfer-amount-${v.id}" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400">Valor a transferir (R$)</label>
+                            <div class="flex items-center gap-2">
+                                <input type="text" id="vault-transfer-amount-${v.id}" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" aria-label="Valor a transferir da reserva ${v.name}" placeholder="0,00" class="money-input min-w-0 flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-2 text-xs">
+                                <button type="button" onclick="transferVaultToAccount('${bank.id}', '${v.id}')" class="shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-sky-100 hover:bg-sky-200 text-sky-800 dark:bg-sky-500/15 dark:hover:bg-sky-500/25 dark:text-sky-300 transition-colors">
+                                    Transferir para conta
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 `;
             }).join('');
@@ -5758,6 +5778,46 @@
             saveState();
             renderApp();
             openVaultModal(bankId);
+        }
+
+        function transferVaultToAccount(bankId, vaultId) {
+            const bank = banks.find(item => item.id === bankId);
+            const vault = bank?.vaults?.find(item => item.id === vaultId);
+            const amountInput = document.getElementById(`vault-transfer-amount-${vaultId}`);
+            const target = bank;
+            const amount = parseMoneyInput(amountInput?.value || '');
+            if (!bank || !vault || !target || !Number.isFinite(amount) || amount <= 0) {
+                showToast('Informe o valor a transferir.', 'error');
+                return;
+            }
+            if (amount > Number(vault.balance || 0)) {
+                showToast('O valor excede o saldo disponível na reserva.', 'error');
+                return;
+            }
+            vault.balance = Number((Number(vault.balance || 0) - amount).toFixed(2));
+            const reserveAccountId = `vault:${bank.id}:${vault.id}`;
+            transactions.push({
+                id: createTransactionId(),
+                desc: `Resgate da reserva • ${vault.name}`,
+                amount,
+                type: 'transfer',
+                paymentMethod: 'account',
+                status: 'completed',
+                category: 'Transferência',
+                bankId: reserveAccountId,
+                bankSnapshot: { id: reserveAccountId, name: `Reserva • ${vault.name}`, color: bank.color || '#10b981' },
+                toBankId: target.id,
+                date: TODAY_STR,
+                time: currentLocalTime(),
+                completedAt: TODAY_STR,
+                fromVaultId: vault.id,
+                fromVaultBankId: bank.id,
+                isReserveTransfer: true
+            });
+            saveState();
+            renderApp();
+            openVaultModal(bankId);
+            showToast(`${formatCurrency(amount)} transferidos de ${vault.name} para ${target.name}.`);
         }
 
         function deleteVault(bankId, vaultId) {
