@@ -3436,7 +3436,7 @@
             const host = document.getElementById('card-installments-list');
             if (!bank || !startMonth) { host.innerHTML = ''; return; }
             const activeMonth = getActiveCardInvoiceMonth(bank);
-            const canAnticipate = startMonth === activeMonth && !isCardInvoiceClosed(bank, startMonth) && getCardPaidAmount(bank, startMonth) === 0;
+            const canAnticipate = startMonth === activeMonth && !isCardInvoiceClosed(bank, startMonth);
             document.getElementById('card-installments-subtitle').textContent = `Parcelas em aberto a partir de ${formatInvoiceMonth(startMonth)} • ${bank.name}`;
             const seriesIds = [...new Set(transactions.filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit' && Number(tx.installments) > 1).map(getCardInstallmentSeriesId))];
             const purchases = seriesIds.map(seriesId => {
@@ -3462,8 +3462,8 @@
             const tx = transactions.find(item => String(item.id) === String(txId));
             const bank = tx && banks.find(item => item.id === tx.bankId);
             const openMonth = bank && getActiveCardInvoiceMonth(bank);
-            if (!tx || !bank || isCardInvoiceClosed(bank, openMonth) || getCardPaidAmount(bank, openMonth) > 0) {
-                showToast('A antecipação só está disponível para uma fatura aberta e ainda não paga.', 'error');
+            if (!tx || !bank || isCardInvoiceClosed(bank, openMonth)) {
+                showToast('A antecipação só está disponível para a fatura aberta.', 'error');
                 return;
             }
             const eligible = getEligibleCardInstallments(getCardInstallmentSeriesId(tx), bank, openMonth);
@@ -3540,7 +3540,7 @@
             const { bank, openMonth, selected, gross, discount } = getCurrentCardAnticipationSelection();
             if (!bank || !selected.length) { showToast('Não há parcelas futuras disponíveis para antecipar.', 'error'); return; }
             if (!Number.isFinite(discount) || discount < 0 || discount > gross) { showToast('Informe um desconto entre R$ 0,00 e o total das parcelas selecionadas.', 'error'); return; }
-            if (isCardInvoiceClosed(bank, openMonth) || getCardPaidAmount(bank, openMonth) > 0) { showToast('A fatura aberta mudou ou já recebeu pagamento. Confira novamente.', 'error'); closeCardAnticipationModal(); return; }
+            if (isCardInvoiceClosed(bank, openMonth)) { showToast('A fatura aberta mudou. Confira novamente.', 'error'); closeCardAnticipationModal(); return; }
             const anticipationId = createTransactionId();
             selected.forEach(item => { item.invoiceMonth = openMonth; item.cardAnticipationId = anticipationId; });
             bank.cardInvoiceAdjustments ||= {};
