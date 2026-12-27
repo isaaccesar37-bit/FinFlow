@@ -810,7 +810,7 @@
                     <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-500"><i class="ph-bold ph-calendar-check text-lg"></i></span>
                     <div><h2 class="text-sm font-bold text-slate-900 dark:text-white">Agenda de vencimentos</h2><p id="home-agenda-summary" class="text-xs text-slate-500 dark:text-slate-400"></p></div>
                 </div>
-                <button type="button" onclick="openDueAgenda(this)" class="shrink-0 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 px-3 py-2 text-xs font-semibold">Ver agenda</button>
+                <button type="button" onclick="openDueAgenda(this)" class="shrink-0 rounded-xl border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 px-3 py-2.5 text-xs font-semibold text-white shadow-md shadow-indigo-950/30 hover:shadow-indigo-500/25 transition-all active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70">Ver agenda</button>
             </div>
             <div id="home-agenda-preview" class="mt-3 space-y-1"></div>
         </section>
@@ -818,7 +818,7 @@
 
         <section id="expense-composition-card" class="rounded-3xl border border-slate-200/70 dark:border-slate-700/70 bg-white dark:bg-[#0f1726] p-5 sm:p-6 shadow-sm">
             <div class="flex items-center gap-3 mb-4">
-                <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-500/15 text-indigo-500"><i class="ph-bold ph-chart-bar text-xl" aria-hidden="true"></i></span>
+                <span class="flex h-10 w-10 items-center justify-center rounded-2xl border border-indigo-400 bg-indigo-100 text-indigo-700 dark:border-indigo-400/50 dark:bg-indigo-500/25 dark:text-indigo-100"><i class="ph-bold ph-chart-bar text-xl" aria-hidden="true"></i></span>
                 <div><h2 class="text-base font-bold text-slate-900 dark:text-white">Despesas fixas e variáveis</h2><p class="text-xs text-slate-500 dark:text-slate-400">Composição das despesas do mês</p></div>
             </div>
             <div id="expense-composition-bar" role="img" aria-label="Distribuição das despesas" class="flex h-3 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
@@ -1272,7 +1272,7 @@
                 <p id="balance-adjustment-difference" class="text-sm font-semibold text-slate-600 dark:text-slate-300"></p>
                 <label id="record-balance-difference-wrap" class="flex items-start gap-2 rounded-xl bg-brand-50 dark:bg-brand-500/10 p-3 text-xs text-slate-700 dark:text-slate-200"><input type="checkbox" id="record-balance-difference" checked class="mt-0.5 accent-brand-600"><span>Registrar a diferença no histórico como receita ou despesa.</span></label>
                 <p id="card-adjustment-note" class="hidden rounded-xl bg-purple-50 dark:bg-purple-500/10 p-3 text-xs text-purple-800 dark:text-purple-200">O ajuste altera somente o valor da fatura do cartão neste mês. Não cria receita ou despesa e não altera o saldo da conta.</p>
-                <div class="flex justify-end gap-2 pt-1"><button type="button" onclick="closeBalanceAdjustmentModal()" class="flex-1 rounded-xl px-4 py-3 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancelar</button><button type="submit" class="flex-1 rounded-xl bg-brand-600 px-5 py-3 text-sm font-semibold text-white hover:bg-brand-700">Salvar ajuste</button></div>
+                <div class="flex justify-end gap-2 pt-1"><button type="button" onclick="closeBalanceAdjustmentModal()" class="flex-1 rounded-xl px-4 py-3 text-sm font-semibold border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-md shadow-indigo-950/30 hover:shadow-indigo-500/25 transition-all active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70">Cancelar</button><button type="submit" class="flex-1 rounded-xl px-5 py-3 text-sm font-semibold border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-md shadow-indigo-950/30 hover:shadow-indigo-500/25 transition-all active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70">Salvar ajuste</button></div>
             </form>
         </div>
     </div>
@@ -1341,9 +1341,9 @@
             </div>
             <div id="card-invoice-list" class="min-h-24 flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60 pr-1"></div>
             <div class="mt-4 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 border-t border-slate-100 dark:border-slate-800 pt-4">
-                <button type="button" onclick="closeCardInvoiceModal()" class="rounded-xl px-4 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Fechar</button>
-                <button id="card-invoice-installments-button" type="button" onclick="openCardInstallmentsModal()" class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">Compras parceladas</button>
-                <button id="card-invoice-adjust-button" type="button" onclick="adjustCardInvoiceFromModal()" class="rounded-xl bg-purple-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-purple-700">Ajustar valor da fatura</button>
+                <button type="button" onclick="closeCardInvoiceModal()" class="rounded-xl px-4 py-2.5 text-sm font-semibold border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-md shadow-indigo-950/30 hover:shadow-indigo-500/25 transition-all active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70">Fechar</button>
+                <button id="card-invoice-installments-button" type="button" onclick="openCardInstallmentsModal()" class="rounded-xl px-4 py-2.5 text-sm font-semibold border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-md shadow-indigo-950/30 hover:shadow-indigo-500/25 transition-all active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70">Compras parceladas</button>
+                <button id="card-invoice-adjust-button" type="button" onclick="adjustCardInvoiceFromModal()" class="rounded-xl px-4 py-2.5 text-sm font-semibold border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-md shadow-indigo-950/30 hover:shadow-indigo-500/25 transition-all active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70">Ajustar valor da fatura</button>
             </div>
         </div>
     </div>
@@ -4057,12 +4057,12 @@
                         </div>
                     `;
 
-                const accessBankButton = `<button type="button" onclick="event.stopPropagation(); openBankActivityModal('${bank.id}')" class="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-brand-300 hover:text-brand-600 dark:hover:text-brand-300 transition-colors"><i class="ph-bold ph-bank text-sm"></i><span>Acessar Banco</span></button>`;
+                const accessBankButton = `<button type="button" onclick="event.stopPropagation(); openBankActivityModal('${bank.id}')" class="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-md shadow-indigo-950/30 hover:shadow-indigo-500/25 transition-all active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70"><i class="ph-bold ph-bank text-sm"></i><span>Acessar Banco</span></button>`;
 
                 const creditCardSection = bank.hasCreditCard ? `
                     <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-2">
                         <div class="grid grid-cols-1 items-center gap-y-1">
-                            <button type="button" onclick="event.stopPropagation(); openCardMonthsModal('${bank.id}')" aria-label="Abrir todos os valores do cartão ${bank.name} por mês" class="min-w-0 max-w-full w-fit font-medium text-xs text-purple-600 dark:text-purple-300 inline-flex items-center gap-1.5 rounded-lg border border-purple-200 dark:border-purple-500/30 bg-purple-50/70 dark:bg-purple-500/10 px-2 py-1.5 hover:border-purple-300 hover:bg-purple-100 dark:hover:bg-purple-500/20 transition-colors">
+                            <button type="button" onclick="event.stopPropagation(); openCardMonthsModal('${bank.id}')" aria-label="Abrir todos os valores do cartão ${bank.name} por mês" class="min-w-0 max-w-full w-fit inline-flex items-center gap-1.5 rounded-xl border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 px-2.5 py-2 text-xs font-semibold text-white shadow-md shadow-indigo-950/30 hover:shadow-indigo-500/25 transition-all active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70">
                                 <i class="ph-bold ph-credit-card shrink-0"></i><span class="whitespace-nowrap">Cartão de crédito</span>
                             </button>
                             <span class="text-[10px] leading-tight text-slate-500 dark:text-slate-400">Fecha dia ${bank.closingDay || Math.max(1, (bank.dueDay || 10) - 5)} <span class="px-0.5">·</span> vence dia ${bank.dueDay || 10}</span>
@@ -4136,33 +4136,33 @@
                 const hiddenCredit = isDisplayFieldHidden('credit');
                 const late = next && next.days<0;
                 grid.insertAdjacentHTML('beforeend', `
-                    <article class="rounded-2xl border border-purple-300/60 bg-gradient-to-r from-purple-50 to-white p-4 sm:p-5 shadow-sm dark:border-purple-500/20 dark:from-purple-950/30 dark:to-slate-900" style="align-self:start;grid-column:1/-1;grid-row-end:span 1;visibility:hidden">
+                    <article class="rounded-2xl border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-4 sm:p-5 shadow-md shadow-indigo-950/30" style="align-self:start;grid-column:1/-1;grid-row-end:span 1;visibility:hidden">
                         <div class="flex flex-col gap-4 md:flex-row md:items-center">
                             <div class="flex shrink-0 items-center gap-3 md:w-52">
-                                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300"><i class="ph-bold ph-credit-card text-lg"></i></span>
-                                <div class="min-w-0"><h3 class="text-sm font-bold text-slate-900 dark:text-white">Resumo dos cartões</h3><p class="text-xs text-slate-500 dark:text-slate-400">${creditBanks.length} ${creditBanks.length === 1 ? 'cartão' : 'cartões'} cadastrado${creditBanks.length === 1 ? '' : 's'}</p></div>
+                                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-indigo-300/70 bg-indigo-500/30 text-indigo-50"><i class="ph-bold ph-credit-card text-lg"></i></span>
+                                <div class="min-w-0"><h3 class="text-sm font-bold text-white">Resumo dos cartões</h3><p class="text-xs text-slate-400">${creditBanks.length} ${creditBanks.length === 1 ? 'cartão' : 'cartões'} cadastrado${creditBanks.length === 1 ? '' : 's'}</p></div>
                             </div>
                             <div class="grid min-w-0 flex-1 grid-cols-2 gap-2 lg:grid-cols-[1fr_1fr_1.4fr]">
-                                <div class="flex flex-col justify-center rounded-xl bg-white/80 px-3 py-3 dark:bg-slate-800/70">
-                                    <span class="text-xs text-slate-600 dark:text-slate-400">Limite disponível</span>
-                                    <strong class="mt-1 break-words text-sm tabular-nums text-emerald-700 dark:text-emerald-400">${displayAmount('credit',creditSummary.available)}</strong>
+                                <div class="flex flex-col justify-center rounded-xl border border-indigo-400/15 bg-slate-800/70 px-3 py-3">
+                                    <span class="text-xs text-slate-400">Limite disponível</span>
+                                    <strong class="mt-1 break-words text-sm tabular-nums text-emerald-400">${displayAmount('credit',creditSummary.available)}</strong>
                                 </div>
-                                <button type="button" onclick="showOpenStatements()" ${open.length?'':'disabled'} class="rounded-xl bg-white/80 px-3 py-3 text-left enabled:hover:ring-1 enabled:hover:ring-purple-400 dark:bg-slate-800/70">
-                                    <span class="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">Faturas em aberto ${open.length?'<i class="ph-bold ph-caret-right"></i>':''}</span>
-                                    <strong class="mt-1 block break-words text-sm tabular-nums text-amber-700 dark:text-amber-400">${displayAmount('credit',openTotal)}</strong>
+                                <button type="button" onclick="showOpenStatements()" ${open.length?'':'disabled'} class="rounded-xl border border-indigo-400/15 bg-slate-800/70 px-3 py-3 text-left transition-all enabled:hover:border-indigo-400/50 enabled:hover:bg-slate-700/80 enabled:hover:shadow-[0_0_16px_rgba(129,140,248,0.2)]">
+                                    <span class="flex items-center justify-between text-xs text-slate-400">Faturas em aberto ${open.length?'<i class="ph-bold ph-caret-right"></i>':''}</span>
+                                    <strong class="mt-1 block break-words text-sm tabular-nums text-amber-400">${displayAmount('credit',openTotal)}</strong>
                                 </button>
-                                <button type="button" ${next?`data-bank="${escapeHistoryText(next.bank.id)}" data-month="${next.month}" onclick="openCardInvoiceModal(this.dataset.bank,this.dataset.month)"`:'disabled'} class="col-span-2 min-w-0 rounded-xl px-3 py-3 text-left enabled:hover:ring-1 enabled:hover:ring-purple-400 lg:col-span-1 ${late?'bg-rose-50 dark:bg-rose-950/50':'bg-white/80 dark:bg-slate-800/70'}">
-                                    <span class="flex flex-wrap items-center justify-between gap-1 text-xs ${late?'text-rose-700 dark:text-rose-300':'text-slate-600 dark:text-slate-400'}"><span>${late?'Fatura vencida':'Próximo vencimento'}</span>${next?'<span class="font-semibold">'+dueLabel(next.days)+'</span>':''}</span>
-                                    <strong class="mt-1 block break-words text-sm tabular-nums dark:text-white">${next?escapeHistoryText(next.bank.name)+' · '+displayAmount('credit',next.amount):'Nenhuma fatura a pagar'}</strong>
-                                    ${next?'<span class="text-xs text-slate-500 dark:text-slate-400">'+formatDate(next.date)+'</span>':''}
+                                <button type="button" ${next?`data-bank="${escapeHistoryText(next.bank.id)}" data-month="${next.month}" onclick="openCardInvoiceModal(this.dataset.bank,this.dataset.month)"`:'disabled'} class="col-span-2 min-w-0 rounded-xl border border-indigo-400/15 px-3 py-3 text-left transition-all enabled:hover:border-indigo-400/50 enabled:hover:shadow-[0_0_16px_rgba(129,140,248,0.2)] lg:col-span-1 ${late?'bg-rose-950/50':'bg-slate-800/70'}">
+                                    <span class="flex flex-wrap items-center justify-between gap-1 text-xs ${late?'text-rose-300':'text-slate-400'}"><span>${late?'Fatura vencida':'Próximo vencimento'}</span>${next?'<span class="font-semibold">'+dueLabel(next.days)+'</span>':''}</span>
+                                    <strong class="mt-1 block break-words text-sm tabular-nums text-white">${next?escapeHistoryText(next.bank.name)+' · '+displayAmount('credit',next.amount):'Nenhuma fatura a pagar'}</strong>
+                                    ${next?'<span class="text-xs text-slate-400">'+formatDate(next.date)+'</span>':''}
                                 </button>
                             </div>
                         </div>
-                        <div class="mt-4 flex flex-wrap items-center justify-between gap-1 text-xs text-slate-600 dark:text-slate-400">
+                        <div class="mt-4 flex flex-wrap items-center justify-between gap-1 text-xs text-slate-400">
                             <span>${hiddenCredit?'Limite utilizado':usagePercent+'% do limite utilizado'}</span>
-                            <span class="tabular-nums"><strong class="text-purple-700 dark:text-purple-300">${displayAmount('credit',creditSummary.used)}</strong> de ${displayAmount('credit',creditSummary.limit)}</span>
+                            <span class="tabular-nums"><strong class="text-purple-300">${displayAmount('credit',creditSummary.used)}</strong> de ${displayAmount('credit',creditSummary.limit)}</span>
                         </div>
-                        <div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"><div class="h-full rounded-full bg-purple-500" style="width:${hiddenCredit?0:Math.min(100,usagePercent)}%"></div></div>
+                        <div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-800"><div class="h-full rounded-full bg-purple-500" style="width:${hiddenCredit?0:Math.min(100,usagePercent)}%"></div></div>
                     </article>
                 `);
             }
@@ -8125,3 +8125,11 @@ function openDueAgenda(trigger) {
 </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
