@@ -1342,8 +1342,17 @@
             <div id="card-invoice-list" class="min-h-24 flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60 pr-1"></div>
             <div class="mt-4 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 border-t border-slate-100 dark:border-slate-800 pt-4">
                 <button type="button" onclick="closeCardInvoiceModal()" class="rounded-xl px-4 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Fechar</button>
+                <button id="card-invoice-installments-button" type="button" onclick="openCardInstallmentsModal()" class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">Compras parceladas</button>
                 <button id="card-invoice-adjust-button" type="button" onclick="adjustCardInvoiceFromModal()" class="rounded-xl bg-purple-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-purple-700">Ajustar valor da fatura</button>
             </div>
+        </div>
+    </div>
+
+    <div id="card-installments-modal" onclick="if(event.target===this) closeCardInstallmentsModal()" class="fixed inset-0 z-[88] hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div onclick="event.stopPropagation()" class="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-2xl max-h-[85vh] flex flex-col">
+            <div class="flex items-start justify-between gap-3"><div><h3 class="text-lg font-bold text-slate-900 dark:text-white">Compras parceladas</h3><p id="card-installments-subtitle" class="mt-1 text-sm text-slate-500 dark:text-slate-400"></p></div><button type="button" onclick="closeCardInstallmentsModal()" aria-label="Fechar" class="shrink-0 rounded-xl p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x text-lg"></i></button></div>
+            <div id="card-installments-list" class="mt-4 min-h-20 flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60 pr-1"></div>
+            <div class="mt-4 flex justify-end border-t border-slate-100 pt-3 dark:border-slate-800"><button type="button" onclick="closeCardInstallmentsModal()" class="rounded-xl px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">Fechar</button></div>
         </div>
     </div>
 
@@ -1355,6 +1364,50 @@
             <div class="mt-5 flex justify-end gap-2">
                 <button type="button" onclick="closeCardInvoiceDeleteModal()" class="rounded-xl px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">Cancelar</button>
                 <button type="button" onclick="confirmDeleteCardInvoiceTransaction()" class="rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700">Excluir compra</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="card-anticipation-modal" onclick="if(event.target===this) closeCardAnticipationModal()" class="fixed inset-0 z-[92] hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div onclick="event.stopPropagation()" class="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-2xl">
+            <div class="flex items-start justify-between gap-3">
+                <div><h3 class="text-lg font-bold text-slate-900 dark:text-white">Antecipar parcelas</h3><p id="card-anticipation-purchase" class="mt-1 text-sm text-slate-500 dark:text-slate-400"></p></div>
+                <button type="button" onclick="closeCardAnticipationModal()" aria-label="Fechar" class="shrink-0 rounded-xl p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x text-lg"></i></button>
+            </div>
+            <input id="card-anticipation-series-id" type="hidden">
+            <div id="card-anticipation-edit-step" class="mt-4 space-y-3">
+                <div class="grid grid-cols-2 gap-3">
+                    <label class="block min-w-0 text-xs font-medium text-slate-600 dark:text-slate-400">Quantidade
+                        <select id="card-anticipation-count" onchange="updateCardAnticipationPreview()" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"></select>
+                    </label>
+                    <label class="block min-w-0 text-xs font-medium text-slate-600 dark:text-slate-400">Desconto (se houver)
+                        <input id="card-anticipation-discount" type="text" inputmode="numeric" value="0,00" onfocus="unformatMoneyField(this)" onblur="formatMoneyField(this)" oninput="updateCardAnticipationPreview()" class="money-input mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
+                    </label>
+                </div>
+                <div class="rounded-xl bg-slate-50 p-3 text-xs dark:bg-slate-800/80">
+                    <div class="flex justify-between gap-3 text-slate-500 dark:text-slate-400"><span>Parcelas selecionadas</span><strong id="card-anticipation-gross" class="text-slate-800 dark:text-slate-100"></strong></div>
+                    <div class="mt-2 flex justify-between gap-3 text-slate-500 dark:text-slate-400"><span>Desconto</span><strong id="card-anticipation-discount-preview" class="text-emerald-600 dark:text-emerald-400"></strong></div>
+                    <div class="mt-2 border-t border-slate-200 pt-2 dark:border-slate-700 flex justify-between gap-3 font-semibold text-slate-700 dark:text-slate-200"><span>Valor acrescentado à fatura aberta</span><strong id="card-anticipation-net"></strong></div>
+                </div>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">A antecipação começa pelas últimas parcelas. As demais continuam nas faturas previstas.</p>
+            </div>
+            <div id="card-anticipation-confirm-step" class="hidden mt-5">
+                <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">Você vai antecipar</p>
+                <p id="card-anticipation-confirm-total" class="mt-1 text-3xl font-extrabold tracking-tight text-brand-600 dark:text-brand-400"></p>
+                <div class="mt-5 space-y-3 text-sm">
+                    <div class="flex justify-between gap-3 text-slate-600 dark:text-slate-300"><span>Parcelas antecipadas</span><strong id="card-anticipation-confirm-count"></strong></div>
+                    <div class="flex justify-between gap-3 text-slate-600 dark:text-slate-300"><span>Valor original</span><strong id="card-anticipation-confirm-gross"></strong></div>
+                    <div class="flex justify-between gap-3 text-slate-600 dark:text-slate-300"><span>Desconto pela antecipação</span><strong id="card-anticipation-confirm-discount" class="text-emerald-600 dark:text-emerald-400"></strong></div>
+                    <div class="border-t border-slate-200 pt-3 dark:border-slate-700"><div class="flex justify-between gap-3 font-semibold text-slate-800 dark:text-slate-100"><span>Total a acrescentar</span><strong id="card-anticipation-confirm-net"></strong></div><p id="card-anticipation-confirm-invoice" class="mt-1 text-xs text-slate-500 dark:text-slate-400"></p></div>
+                </div>
+            </div>
+            <div id="card-anticipation-edit-actions" class="mt-5 flex justify-end gap-2">
+                <button type="button" onclick="closeCardAnticipationModal()" class="rounded-xl px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">Cancelar</button>
+                <button type="button" onclick="continueCardAnticipationReview()" class="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">Continuar</button>
+            </div>
+            <div id="card-anticipation-confirm-actions" class="hidden mt-5 flex justify-end gap-2">
+                <button type="button" onclick="backToCardAnticipationEdit()" class="rounded-xl px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">Voltar</button>
+                <button type="button" onclick="confirmCardAnticipation()" class="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">Confirmar antecipação</button>
             </div>
         </div>
     </div>
@@ -2064,6 +2117,7 @@
             if (!event.target.matches('.money-input')) return;
             formatMoneyInputLive(event.target);
             if (event.target.id === 'tx-amount') updateInstallmentOptions();
+            if (event.target.id === 'card-anticipation-discount') updateCardAnticipationPreview();
             if (event.target.id === 'balance-adjustment-value') updateBalanceAdjustmentPreview();
         });
 
@@ -2469,13 +2523,13 @@
             return data.rows.map(e => ({...e, before: unpack(e.before), after: unpack(e.after)}));
         };
 
-        const saveState = () => {
+        const saveState = (historySummary = null) => {
             const snapshot = { banks, transactions, monthlyBudget, includeVaultsInTotal };
             try {
                 const prior = JSON.parse(localStorage.getItem('finflow_last_snapshot_v1') || 'null');
                 if (prior && !sameHistoryValue(prior, snapshot)) {
                     const history = window.readFinflowHistory();
-                    history.unshift({ id: `history_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`, at: new Date().toISOString(), before: prior, after: snapshot, summary: describeSnapshotChange(prior, snapshot) });
+                    history.unshift({ id: `history_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`, at: new Date().toISOString(), before: prior, after: snapshot, summary: historySummary || describeSnapshotChange(prior, snapshot) });
                     localStorage.setItem('finflow_history_v1', window.encodeFinflowHistory(history));
                 }
                 localStorage.setItem('finflow_last_snapshot_v1', JSON.stringify(snapshot));
@@ -3345,6 +3399,171 @@
             showToast('Compra removida da fatura.');
         }
 
+        function getCardInstallmentSeriesId(tx) {
+            if (tx?.installmentSeriesId) return String(tx.installmentSeriesId);
+            const id = String(tx?.id || '');
+            return id.replace(/_\d+$/, '');
+        }
+
+        function getEligibleCardInstallments(seriesId, bank, openMonth = getActiveCardInvoiceMonth(bank)) {
+            if (!seriesId || !bank?.hasCreditCard || isCardInvoiceClosed(bank, openMonth)) return [];
+            return transactions.filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit' && Number(tx.installments) > 1 && getCardInstallmentSeriesId(tx) === String(seriesId) && !tx.cardAnticipationId && getCardBillingMonth(tx, bank) > openMonth && !isCardInvoiceClosed(bank, getCardBillingMonth(tx, bank)))
+                .sort((a, b) => Number(b.installmentNumber) - Number(a.installmentNumber));
+        }
+
+        function getCardInstallmentSeriesLabel(tx) {
+            return String(tx?.desc || 'Compra parcelada').replace(/\s*\(\d+\s*\/\s*\d+\)\s*$/, '').trim();
+        }
+
+        function openCardInstallmentsModal() {
+            renderCardInstallmentsList();
+            const modal = document.getElementById('card-installments-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            animateDialogFromTrigger(modal.firstElementChild);
+        }
+
+        function closeCardInstallmentsModal() {
+            const modal = document.getElementById('card-installments-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderCardInstallmentsList() {
+            const bankId = document.getElementById('card-invoice-bank-id').value;
+            const startMonth = document.getElementById('card-invoice-month').value;
+            const bank = banks.find(item => item.id === bankId);
+            const host = document.getElementById('card-installments-list');
+            if (!bank || !startMonth) { host.innerHTML = ''; return; }
+            const activeMonth = getActiveCardInvoiceMonth(bank);
+            const canAnticipate = startMonth === activeMonth && !isCardInvoiceClosed(bank, startMonth) && getCardPaidAmount(bank, startMonth) === 0;
+            document.getElementById('card-installments-subtitle').textContent = `Parcelas em aberto a partir de ${formatInvoiceMonth(startMonth)} • ${bank.name}`;
+            const seriesIds = [...new Set(transactions.filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit' && Number(tx.installments) > 1).map(getCardInstallmentSeriesId))];
+            const purchases = seriesIds.map(seriesId => {
+                const all = transactions.filter(tx => tx.bankId === bank.id && tx.type === 'expense' && tx.paymentMethod === 'credit' && Number(tx.installments) > 1 && getCardInstallmentSeriesId(tx) === seriesId);
+                const remaining = all.filter(tx => getCardBillingMonth(tx, bank) >= startMonth && getCardInvoiceOutstanding(bank, getCardBillingMonth(tx, bank)) > 0).sort((a, b) => Number(a.installmentNumber) - Number(b.installmentNumber));
+                const available = canAnticipate ? getEligibleCardInstallments(seriesId, bank, startMonth) : [];
+                if (!all.length || !remaining.length) return null;
+                return { sample: all[0], remaining, available };
+            }).filter(Boolean).sort((a, b) => getCardInstallmentSeriesLabel(a.sample).localeCompare(getCardInstallmentSeriesLabel(b.sample), 'pt-BR'));
+            host.innerHTML = purchases.length ? purchases.map(({ sample, remaining, available }) => {
+                const label = getCardInstallmentSeriesLabel(sample);
+                const first = Number(remaining[0].installmentNumber);
+                const last = Number(remaining[remaining.length - 1].installmentNumber);
+                const span = first === last ? `parcela ${first}/${sample.installments}` : `parcelas ${first}/${sample.installments} a ${last}/${sample.installments}`;
+                const action = available.length
+                    ? `<button type="button" onclick="closeCardInstallmentsModal(); openCardAnticipationModal(decodeURIComponent('${encodeURIComponent(String(sample.id))}'))" class="mt-2 rounded-lg bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700">Antecipar parcelas futuras</button>`
+                    : `<span class="mt-2 block text-[11px] text-slate-500 dark:text-slate-400">${canAnticipate ? 'Não há parcelas futuras para antecipar.' : 'Antecipação disponível quando esta for a fatura aberta.'}</span>`;
+                return `<article class="py-3"><div class="flex items-start justify-between gap-3"><div class="min-w-0"><strong class="block break-words text-sm text-slate-900 dark:text-white">${label}</strong><p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Faltam ${remaining.length} parcela${remaining.length === 1 ? '' : 's'} (${span})</p></div><span class="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">${formatCurrency(remaining.reduce((sum, item) => sum + Number(item.amount || 0), 0))}</span></div>${action}</article>`;
+            }).join('') : '<p class="py-8 text-center text-sm text-slate-500 dark:text-slate-400">Nenhuma compra parcelada em aberto a partir deste mês.</p>';
+        }
+
+        function openCardAnticipationModal(txId) {
+            const tx = transactions.find(item => String(item.id) === String(txId));
+            const bank = tx && banks.find(item => item.id === tx.bankId);
+            const openMonth = bank && getActiveCardInvoiceMonth(bank);
+            if (!tx || !bank || isCardInvoiceClosed(bank, openMonth) || getCardPaidAmount(bank, openMonth) > 0) {
+                showToast('A antecipação só está disponível para uma fatura aberta e ainda não paga.', 'error');
+                return;
+            }
+            const eligible = getEligibleCardInstallments(getCardInstallmentSeriesId(tx), bank, openMonth);
+            if (!eligible.length) { showToast('Não há parcelas futuras disponíveis para antecipar.', 'error'); return; }
+            document.getElementById('card-anticipation-series-id').value = getCardInstallmentSeriesId(tx);
+            document.getElementById('card-anticipation-purchase').textContent = `${getCardInstallmentSeriesLabel(tx)} • ${bank.name}`;
+            const countSelect = document.getElementById('card-anticipation-count');
+            countSelect.innerHTML = eligible.map((item, index) => `<option value="${index + 1}">${index + 1}</option>`).join('');
+            const discountInput = document.getElementById('card-anticipation-discount');
+            discountInput.value = '0,00';
+            document.getElementById('card-anticipation-edit-step').classList.remove('hidden');
+            document.getElementById('card-anticipation-confirm-step').classList.add('hidden');
+            document.getElementById('card-anticipation-edit-actions').classList.remove('hidden');
+            document.getElementById('card-anticipation-confirm-actions').classList.add('hidden');
+            document.getElementById('card-anticipation-modal').classList.remove('hidden');
+            document.getElementById('card-anticipation-modal').classList.add('flex');
+            updateCardAnticipationPreview();
+            animateDialogFromTrigger(document.querySelector('#card-anticipation-modal > div'));
+        }
+
+        function closeCardAnticipationModal() {
+            const modal = document.getElementById('card-anticipation-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function getCurrentCardAnticipationSelection() {
+            const seriesId = document.getElementById('card-anticipation-series-id').value;
+            const bankId = document.getElementById('card-invoice-bank-id').value;
+            const bank = banks.find(item => item.id === bankId);
+            const openMonth = bank && getActiveCardInvoiceMonth(bank);
+            const eligible = bank ? getEligibleCardInstallments(seriesId, bank, openMonth) : [];
+            const count = Math.max(1, Math.min(eligible.length, Number(document.getElementById('card-anticipation-count').value) || 1));
+            const selected = eligible.slice(0, count);
+            const gross = Math.round(selected.reduce((sum, item) => sum + Number(item.amount || 0), 0) * 100) / 100;
+            const discount = parseMoneyInput(document.getElementById('card-anticipation-discount').value) || 0;
+            return { bank, openMonth, selected, gross, discount };
+        }
+
+        function updateCardAnticipationPreview() {
+            const countSelect = document.getElementById('card-anticipation-count');
+            if (!countSelect?.options?.length) return;
+            const { selected, gross, discount } = getCurrentCardAnticipationSelection();
+            document.getElementById('card-anticipation-gross').textContent = formatCurrency(gross);
+            document.getElementById('card-anticipation-discount-preview').textContent = `− ${formatCurrency(discount)}`;
+            document.getElementById('card-anticipation-net').textContent = formatCurrency(Math.max(0, gross - discount));
+        }
+
+        function continueCardAnticipationReview() {
+            const { bank, openMonth, selected, gross, discount } = getCurrentCardAnticipationSelection();
+            if (!bank || !selected.length) { showToast('Não há parcelas futuras disponíveis para antecipar.', 'error'); return; }
+            if (!Number.isFinite(discount) || discount < 0 || discount > gross) { showToast('Informe um desconto entre R$ 0,00 e o total das parcelas selecionadas.', 'error'); return; }
+            const net = Math.round((gross - discount) * 100) / 100;
+            document.getElementById('card-anticipation-confirm-total').textContent = formatCurrency(net);
+            document.getElementById('card-anticipation-confirm-count').textContent = String(selected.length);
+            document.getElementById('card-anticipation-confirm-gross').textContent = formatCurrency(gross);
+            document.getElementById('card-anticipation-confirm-discount').textContent = `− ${formatCurrency(discount)}`;
+            document.getElementById('card-anticipation-confirm-net').textContent = formatCurrency(net);
+            document.getElementById('card-anticipation-confirm-invoice').textContent = `Este valor será acrescentado à fatura aberta de ${formatInvoiceMonth(openMonth)}.`;
+            document.getElementById('card-anticipation-edit-step').classList.add('hidden');
+            document.getElementById('card-anticipation-confirm-step').classList.remove('hidden');
+            document.getElementById('card-anticipation-edit-actions').classList.add('hidden');
+            document.getElementById('card-anticipation-confirm-actions').classList.remove('hidden');
+        }
+
+        function backToCardAnticipationEdit() {
+            document.getElementById('card-anticipation-confirm-step').classList.add('hidden');
+            document.getElementById('card-anticipation-edit-step').classList.remove('hidden');
+            document.getElementById('card-anticipation-confirm-actions').classList.add('hidden');
+            document.getElementById('card-anticipation-edit-actions').classList.remove('hidden');
+        }
+
+        function confirmCardAnticipation() {
+            const { bank, openMonth, selected, gross, discount } = getCurrentCardAnticipationSelection();
+            if (!bank || !selected.length) { showToast('Não há parcelas futuras disponíveis para antecipar.', 'error'); return; }
+            if (!Number.isFinite(discount) || discount < 0 || discount > gross) { showToast('Informe um desconto entre R$ 0,00 e o total das parcelas selecionadas.', 'error'); return; }
+            if (isCardInvoiceClosed(bank, openMonth) || getCardPaidAmount(bank, openMonth) > 0) { showToast('A fatura aberta mudou ou já recebeu pagamento. Confira novamente.', 'error'); closeCardAnticipationModal(); return; }
+            const anticipationId = createTransactionId();
+            selected.forEach(item => { item.invoiceMonth = openMonth; item.cardAnticipationId = anticipationId; });
+            bank.cardInvoiceAdjustments ||= {};
+            bank.cardInvoiceAdjustments[openMonth] = (Number(bank.cardInvoiceAdjustments[openMonth]) || 0) - discount;
+            bank.cardInvoiceAnticipations ||= [];
+            bank.cardInvoiceAnticipations.push({
+                id: anticipationId,
+                purchase: getCardInstallmentSeriesLabel(selected[0]),
+                invoiceMonth: openMonth,
+                installmentNumbers: selected.map(item => Number(item.installmentNumber)),
+                installments: Number(selected[0].installments),
+                grossAmount: gross,
+                discount,
+                netAmount: Math.round((gross - discount) * 100) / 100,
+                date: TODAY_STR
+            });
+            saveState(`Antecipação de ${selected.length} parcela${selected.length === 1 ? '' : 's'} de ${getCardInstallmentSeriesLabel(selected[0])}`);
+            closeCardAnticipationModal();
+            renderApp();
+            renderCardInvoiceDetails();
+            showToast(`${selected.length} parcela${selected.length === 1 ? '' : 's'} antecipada${selected.length === 1 ? '' : 's'} para ${formatInvoiceMonth(openMonth)}.`);
+        }
+
         function renderCardInvoiceDetails() {
             const bank = banks.find(item => item.id === document.getElementById('card-invoice-bank-id').value);
             const month = document.getElementById('card-invoice-month').value;
@@ -3366,7 +3585,10 @@
                 const encodedId = encodeURIComponent(String(tx.id));
                 return `<div class="flex items-start justify-between gap-3 py-3"><div class="min-w-0 flex-1"><p class="break-words text-sm font-semibold ${credit ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'}">${tx.desc}${tx.isCardRefund ? ' • Estorno' : ''}</p><p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">${credit ? 'Crédito em ' : 'Compra em '}${formatDate(tx.date)}${tx.category ? ` • ${tx.category}` : ''}</p></div><strong class="shrink-0 whitespace-nowrap text-sm tabular-nums ${credit ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-200'}">${formatCurrency(amount)}</strong><button type="button" onclick="editCardInvoiceTransaction(decodeURIComponent('${encodedId}'))" aria-label="Editar ${tx.desc}" title="Editar lançamento" class="ff-more"><i class="ph ph-pencil-simple text-base"></i></button><button type="button" onclick="requestDeleteCardInvoiceTransaction(decodeURIComponent('${encodedId}'))" aria-label="Excluir ${tx.desc}" title="Excluir compra" class="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"><i class="ph ph-trash text-base"></i></button></div>`;
             });
-            if (adjustment) rows.push(`<div class="flex items-center justify-between gap-3 py-3 text-xs text-slate-500 dark:text-slate-400"><span>Ajuste manual da fatura</span><strong class="tabular-nums">${formatCurrency(adjustment)}</strong></div>`);
+            const anticipations = (bank.cardInvoiceAnticipations || []).filter(item => item.invoiceMonth === month);
+            anticipations.forEach(item => rows.push(`<div class="flex items-center justify-between gap-3 py-3 text-xs text-slate-500 dark:text-slate-400"><span>Desconto da antecipação • ${item.purchase} (${(item.installmentNumbers || []).length} parcela${(item.installmentNumbers || []).length === 1 ? '' : 's'})</span><strong class="tabular-nums text-emerald-600 dark:text-emerald-400">− ${formatCurrency(Number(item.discount) || 0)}</strong></div>`));
+            const otherAdjustment = adjustment + anticipations.reduce((sum, item) => sum + (Number(item.discount) || 0), 0);
+            if (Math.abs(otherAdjustment) >= 0.005) rows.push(`<div class="flex items-center justify-between gap-3 py-3 text-xs text-slate-500 dark:text-slate-400"><span>Ajuste manual da fatura</span><strong class="tabular-nums">${formatCurrency(otherAdjustment)}</strong></div>`);
             document.getElementById('card-invoice-list').innerHTML = rows.length ? rows.join('') : `<p class="py-10 text-center text-sm text-slate-500">${cardInvoiceViewMode === 'future' ? 'Nenhum lançamento futuro neste mês.' : 'Nenhuma compra lançada nesta fatura.'}</p>`;
         }
 
@@ -4243,6 +4465,7 @@
                                     <p class="min-w-0 max-w-full break-words whitespace-normal text-sm font-semibold text-slate-900 dark:text-white">${tx.desc}</p>
                                     ${isTransfer ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300">Transferência</span>' : ''}
                                     ${isCredit ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300">Crédito</span>' : ''}
+                                    ${tx.cardAnticipationId ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300">Antecipada${tx.invoiceMonth ? ` • Fatura ${formatInvoiceMonth(tx.invoiceMonth)}` : ''}</span>` : ''}
                                     ${tx.isCardInvoiceSummary ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Resumo da fatura</span>' : ''}
                                     ${containerId === 'bank-activity-list' && !isCredit && !isTransfer ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Conta</span>' : ''}
                                     ${isCreditPending ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300">Pendente</span>' : ''}
@@ -5245,6 +5468,7 @@
                     const installmentDate = `${yStr}-${mStr}-${dStr}`;
                     transactions.push({
                         id: `${installmentSeriesId}_${i + 1}`,
+                        installmentSeriesId,
                         desc: `${desc} (${i + 1}/${installments})`,
                         amount: installmentAmount,
                         type,
@@ -6081,12 +6305,14 @@
             ];
         }
         function historyFieldLabel(key) {
-            const labels = { name: 'Nome', type: 'Tipo de conta', initialBalance: 'Saldo inicial', balance: 'Saldo', hasCreditCard: 'Cartão de crédito', cardBrand: 'Bandeira', creditLimit: 'Limite total', personalCreditLimit: 'Limite pessoal', creditCardLimit: 'Limite do cartão', desc: 'Descrição', description: 'Descrição', amount: 'Valor', date: 'Data', category: 'Categoria', subcategory: 'Subcategoria', paymentMethod: 'Forma de pagamento', bankId: 'Conta', toBankId: 'Conta de destino', isFixed: 'Classificação', status: 'Situação', installments: 'Parcelas', installmentNumber: 'Parcela', recurrenceEndMonth: 'Repetição até', recurrenceAnchorDay: 'Dia da repetição', recurrenceDisabled: 'Repetição automática', vaults: 'Reservas' };
+            const labels = { name: 'Nome', type: 'Tipo de conta', initialBalance: 'Saldo inicial', balance: 'Saldo', hasCreditCard: 'Cartão de crédito', cardBrand: 'Bandeira', creditLimit: 'Limite total', personalCreditLimit: 'Limite pessoal', creditCardLimit: 'Limite do cartão', desc: 'Descrição', description: 'Descrição', amount: 'Valor', date: 'Data', category: 'Categoria', subcategory: 'Subcategoria', paymentMethod: 'Forma de pagamento', bankId: 'Conta', toBankId: 'Conta de destino', isFixed: 'Classificação', status: 'Situação', installments: 'Parcelas', installmentNumber: 'Parcela', invoiceMonth: 'Fatura da parcela', cardAnticipationId: 'Antecipação', cardInvoiceAdjustments: 'Ajustes de faturas', cardInvoiceAnticipations: 'Antecipações no cartão', recurrenceEndMonth: 'Repetição até', recurrenceAnchorDay: 'Dia da repetição', recurrenceDisabled: 'Repetição automática', vaults: 'Reservas' };
             return labels[key] || key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/^./, char => char.toUpperCase());
         }
         function historyFieldValue(key, value) {
             if (value === undefined || value === null || value === '') return 'Não informado';
             if (['initialBalance', 'balance', 'creditLimit', 'personalCreditLimit', 'creditCardLimit', 'amount'].includes(key)) return formatCurrency(Number(value) || 0);
+            if (key === 'invoiceMonth') return /^\d{4}-\d{2}$/.test(String(value)) ? formatInvoiceMonth(String(value)) : String(value);
+            if (key === 'cardAnticipationId') return value ? 'Antecipada' : 'Não antecipada';
             if (key === 'recurrenceDisabled') return value ? 'Desativada' : 'Ativada';
             if (typeof value === 'boolean') return value ? 'Sim' : 'Não';
             if (key === 'bankId' || key === 'toBankId') return banks.find(bank => String(bank.id) === String(value))?.name || 'Conta removida';
@@ -7182,7 +7408,9 @@
         'bank-activity-modal': () => closeBankActivityModal(),
         'card-months-modal': () => closeCardMonthsModal(),
         'card-invoice-modal': () => closeCardInvoiceModal(),
+        'card-installments-modal': () => closeCardInstallmentsModal(),
         'card-invoice-delete-modal': () => closeCardInvoiceDeleteModal(),
+        'card-anticipation-modal': () => closeCardAnticipationModal(),
         'budget-modal': () => closeBudgetModal(),
         'bank-modal': () => closeBankModal(),
         'vault-modal': () => closeVaultModal(),
