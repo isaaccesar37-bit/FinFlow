@@ -6884,7 +6884,7 @@
             if (!file) return;
 
             const reader = new FileReader();
-            reader.onload = (e) => {
+            reader.onload = async (e) => {
                 try {
                     const parsed = JSON.parse(e.target.result);
                     const payload = parsed?.data || parsed;
@@ -7109,10 +7109,9 @@
                     }
                     if (payload.categories && typeof payload.categories === 'object') {
                         window.setFinflowCategories(payload.categories);
-                        if (window.persistFinflowState) window.persistFinflowState({ categories: CATEGORIES });
                     }
 
-                    saveState();
+                    const syncResult = await saveState();
                     if (Array.isArray(payload.bankOrder)) window.applyFinflowBankOrder?.(payload.bankOrder, { persist: true, render: false });
                     if (Array.isArray(payload.displayPreferences)) window.applyFinflowDisplayPreferences?.(payload.displayPreferences, { persist: true, render: false });
                     if (Array.isArray(payload.history)) {
@@ -7122,7 +7121,8 @@
                     }
                     renderApp();
                     closeSettingsModal();
-                    showToast(`Dados importados: ${banks.length} contas e ${transactions.length} lançamentos!`);
+                    if (syncResult === true) showToast(`Backup importado e enviado à nuvem: ${banks.length} contas e ${transactions.length} lançamentos.`);
+                    else showToast(`Backup carregado neste aparelho (${banks.length} contas e ${transactions.length} lançamentos), mas o envio à nuvem não foi confirmado. Não atualize até resolver a sincronização.`, 'error');
                 } catch (err) {
                     showToast('Erro ao ler o arquivo JSON selecionado.', 'error');
                 }
@@ -7427,7 +7427,7 @@
         }
       }, 5000);
     </script>
-    <script type="module" src="firebase-auth.js?v=finflow-307"></script>
+    <script type="module" src="firebase-auth.js?v=finflow-308"></script>
     <script>
       let installPrompt; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt=e; document.getElementById('install-app').classList.remove('hidden'); });
       document.getElementById('install-app').addEventListener('click', async () => { if (!installPrompt) return; installPrompt.prompt(); await installPrompt.userChoice; installPrompt=null; document.getElementById('install-app').classList.add('hidden'); });

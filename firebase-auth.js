@@ -622,6 +622,12 @@ async function loadUserData(user) {
       } else if (pendingCloudState) {
         // Never replay an entire local snapshot over a different cloud snapshot.
         window.showFinflowConflicts?.(localSnapshot, cloudSnapshot, 'Há alterações locais ainda não sincronizadas. Escolha quais manter.');
+      } else if ((localSnapshot?.banks?.length || localSnapshot?.transactions?.length) && !cloudSnapshot.banks.length && !cloudSnapshot.transactions.length) {
+        if (preserveLocalBeforeCloud(user.uid, localSnapshot)) {
+          window.showFinflowConflicts?.(localSnapshot, cloudSnapshot, 'Este dispositivo tem dados, mas a cópia da nuvem está vazia. Os dados locais foram mantidos; escolha qual versão preservar.');
+        } else {
+          window.showFinflowConflicts?.(localSnapshot, cloudSnapshot, 'A nuvem está vazia e não foi possível preservar os dados locais. Nada foi substituído.');
+        }
       } else if (preserveLocalBeforeCloud(user.uid, localSnapshot)) {
         applyData(cloudSnapshot);
         window._finflowConflict = null;
