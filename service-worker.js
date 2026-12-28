@@ -1,4 +1,4 @@
-const CACHE = 'finflow-v343';
+const CACHE = 'finflow-v347';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './finflow-192-v2.png', './finflow-512-v2.png', './firebase-auth.js?v=finflow-311', './firebase-config.js'];
 
 self.addEventListener('install', event => {
