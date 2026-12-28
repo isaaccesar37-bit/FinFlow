@@ -81,6 +81,120 @@ const showError = message => { const el=document.getElementById('auth-error'); e
 const knownAccountsStorageKey = 'finflow_known_accounts_v1';
 const knownAccountNamesStorageKey = 'finflow_known_account_names_v1';
 const preferredAccountStorageKey = 'finflow_preferred_account_v1';
+const finflowDeviceIdKey = 'finflow_device_id_v1';
+const finflowDeviceNameKey = uid => `finflow_device_name_v1_${uid}`;
+function getFinflowDeviceId() {
+  try {
+    let id = localStorage.getItem(finflowDeviceIdKey);
+    if (!id) {
+      id = globalThis.crypto?.randomUUID?.() || `device_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+      localStorage.setItem(finflowDeviceIdKey, id);
+    }
+    return id;
+  } catch { return `session_${Date.now().toString(36)}`; }
+}
+function getFinflowDeviceKind() {
+  const ua = navigator.userAgent || '';
+  if (/iPad|Tablet|PlayBook|Silk/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua)) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return 'Tablet';
+  if (/Android|iPhone|iPod|Mobile/i.test(ua)) return 'Celular';
+  return 'Computador';
+}
+function getFinflowDeviceName(uid) {
+  try { return localStorage.getItem(finflowDeviceNameKey(uid))?.trim() || getFinflowDeviceKind(); }
+  catch { return getFinflowDeviceKind(); }
+}
+function formatDeviceTimestamp(value) {
+  const date = value?.toDate?.() || (value ? new Date(value) : null);
+  return date && Number.isFinite(date.getTime())
+    ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(date)
+    : '';
+}
+async function refreshFinflowDeviceList(uid = activeUid) {
+  const list = document.getElementById('finflow-device-list');
+  if (!list || !uid || uid !== activeUid) return;
+  try {
+    const snapshot = await getDocs(collection(db, 'users', uid, 'devices'));
+    if (uid !== activeUid) return;
+    const ownId = getFinflowDeviceId();
+    const devices = snapshot.docs.map(item => ({ id: item.id, ...item.data() }))
+      .sort((a, b) => (b.lastSeenAt?.toMillis?.() || 0) - (a.lastSeenAt?.toMillis?.() || 0));
+    list.replaceChildren();
+    const own = devices.find(device => device.id === ownId);
+    const input = document.getElementById('finflow-device-name');
+    if (input && document.activeElement !== input) input.value = getFinflowDeviceName(uid);
+    if (!devices.length) {
+      list.innerHTML = '<p class="text-xs text-slate-500 dark:text-slate-400">Nenhum aparelho foi registrado ainda.</p>';
+      return;
+    }
+    devices.forEach(device => {
+      const row = document.createElement('div');
+      row.className = 'flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 dark:border-slate-700 dark:bg-slate-900';
+      const left = document.createElement('div');
+      left.className = 'min-w-0';
+      const title = document.createElement('p');
+      title.className = 'truncate text-xs font-semibold text-slate-800 dark:text-slate-100';
+      title.textContent = device.name || device.kind || 'Aparelho';
+      const detail = document.createElement('p');
+      detail.className = 'mt-0.5 text-[10px] text-slate-500 dark:text-slate-400';
+      const sentAt = formatDeviceTimestamp(device.lastSyncAt);
+      detail.textContent = sentAt ? `Último envio à nuvem: ${sentAt}` : 'Ainda não enviou alterações à nuvem';
+      left.append(title, detail);
+      row.append(left);
+      if (device.id === ownId) {
+        const badge = document.createElement('span');
+        badge.className = 'shrink-0 rounded-full bg-brand-600/10 px-2 py-1 text-[10px] font-bold text-brand-600 dark:text-brand-300';
+        badge.textContent = 'Este aparelho';
+        row.append(badge);
+      }
+      list.append(row);
+    });
+    if (!own) {
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between gap-3 rounded-xl border border-brand-500/30 bg-brand-500/5 px-3 py-2.5';
+      row.innerHTML = `<div class="min-w-0"><p class="text-xs font-semibold text-slate-800 dark:text-slate-100">${getFinflowDeviceKind()}</p><p class="text-[10px] text-slate-500 dark:text-slate-400">Este aparelho ainda não enviou dados à nuvem</p></div><span class="rounded-full bg-brand-600/10 px-2 py-1 text-[10px] font-bold text-brand-600 dark:text-brand-300">Este aparelho</span>`;
+      list.prepend(row);
+    }
+  } catch (error) {
+    console.warn('Não foi possível consultar os aparelhos conectados.', error);
+    list.innerHTML = '<p class="text-xs text-slate-500 dark:text-slate-400">Não foi possível consultar os aparelhos agora.</p>';
+  }
+}
+async function registerFinflowDevice(uid = activeUid) {
+  if (!uid || uid !== activeUid || !cloudReady) return;
+  const id = getFinflowDeviceId();
+  const kind = getFinflowDeviceKind();
+  const name = getFinflowDeviceName(uid);
+  try {
+    await setDoc(doc(db, 'users', uid, 'devices', id), { name, kind, lastSeenAt: serverTimestamp() }, { merge: true });
+    await refreshFinflowDeviceList(uid);
+  } catch (error) { console.warn('Não foi possível registrar este aparelho na nuvem.', error); }
+}
+async function recordFinflowDeviceSync(uid = activeUid) {
+  if (!uid || uid !== activeUid || !cloudReady) return;
+  try {
+    await setDoc(doc(db, 'users', uid, 'devices', getFinflowDeviceId()), {
+      name: getFinflowDeviceName(uid), kind: getFinflowDeviceKind(), lastSeenAt: serverTimestamp(), lastSyncAt: serverTimestamp()
+    }, { merge: true });
+    refreshFinflowDeviceList(uid);
+  } catch (error) { console.warn('Não foi possível registrar o envio deste aparelho.', error); }
+}
+window.saveFinflowDeviceName = async () => {
+  const uid = activeUid;
+  const input = document.getElementById('finflow-device-name');
+  const status = document.getElementById('finflow-device-name-status');
+  const name = String(input?.value || '').trim();
+  if (!uid || !input || !status) return;
+  if (!name) { status.textContent = 'Informe um nome para este aparelho.'; input.focus(); return; }
+  try {
+    localStorage.setItem(finflowDeviceNameKey(uid), name);
+    await setDoc(doc(db, 'users', uid, 'devices', getFinflowDeviceId()), { name, kind: getFinflowDeviceKind(), lastSeenAt: serverTimestamp() }, { merge: true });
+    status.textContent = 'Nome do aparelho salvo.';
+    await refreshFinflowDeviceList(uid);
+  } catch (error) {
+    console.warn('Não foi possível salvar o nome do aparelho.', error);
+    status.textContent = 'Não foi possível salvar. Confira a conexão e tente novamente.';
+  }
+};
 function readKnownDeviceAccounts() {
   try {
     const values = JSON.parse(localStorage.getItem(knownAccountsStorageKey) || '[]');
@@ -537,6 +651,7 @@ async function loadUserData(user) {
     }
     if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid) return;
     cloudReady = true;
+    registerFinflowDevice(user.uid);
     // Once this profile's cloud state has been fetched and reconciled, its
     // temporary account-switch cache is redundant. Keep the active local state
     // in the normal app storage; only remove the per-profile handoff copy.
@@ -1041,6 +1156,7 @@ window.retryFirebaseSync = () => {
 };
 
 window.addEventListener('online', () => {
+  window.showToast?.('Conexão de rede restabelecida.');
   if (auth?.currentUser && !cloudReady) { loadUserData(auth.currentUser); return; }
   const user = auth?.currentUser;
   let pendingHistoryReset = false;
@@ -1125,6 +1241,7 @@ window.persistFinflowState = data => {
       window.refreshFinflowConflicts?.();
     }
     clearPendingCloudState(uid, pending.token);
+    recordFinflowDeviceSync(uid);
     return true;
   }).catch(err => {
     console.error('Falha ao salvar os lançamentos na nuvem.', err);
@@ -1140,7 +1257,7 @@ window.persistFinflowDisplayPreferences = preferences => {
   pendingCloudWrites++;
   const write = cloudWriteQueue.catch(() => {}).then(() => setDoc(doc(db, 'users', uid), { displayPreferences: safePreferences, updatedAt: serverTimestamp() }, { merge: true }));
   cloudWriteQueue = write;
-  return write.then(() => true).catch(error => {
+  return write.then(() => { recordFinflowDeviceSync(uid); return true; }).catch(error => {
     console.error('Falha ao sincronizar as preferências de exibição.', error);
     window.showToast('Preferências salvas neste aparelho; ainda não foi possível sincronizá-las com a nuvem.', 'error');
     return false;
@@ -1161,6 +1278,7 @@ window.persistFinflowBankOrder = order => {
   cloudWriteQueue = write;
   return write.then(() => {
     clearPendingBankOrder(uid, pending.token);
+    recordFinflowDeviceSync(uid);
     return true;
   }).catch(error => {
     console.error('Falha ao sincronizar a ordem dos bancos.', error);
