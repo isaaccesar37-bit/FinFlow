@@ -1,5 +1,5 @@
-const CACHE = 'finflow-v340';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './finflow-192-v2.png', './finflow-512-v2.png', './firebase-auth.js?v=finflow-308', './firebase-config.js'];
+const CACHE = 'finflow-v341';
+const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './finflow-192-v2.png', './finflow-512-v2.png', './firebase-auth.js?v=finflow-309', './firebase-config.js'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE.map(path => new Request(path, { cache: 'reload' })))));

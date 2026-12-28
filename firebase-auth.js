@@ -116,19 +116,15 @@ async function refreshFinflowDeviceList(uid = activeUid) {
     const snapshot = await getDocs(collection(db, 'users', uid, 'devices'));
     if (uid !== activeUid) return;
     const ownId = getFinflowDeviceId();
-    const devices = snapshot.docs.map(item => ({ id: item.id, ...item.data() }))
-      .sort((a, b) => (b.lastSeenAt?.toMillis?.() || 0) - (a.lastSeenAt?.toMillis?.() || 0));
+    const devices = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
     list.replaceChildren();
-    const own = devices.find(device => device.id === ownId);
-    const input = document.getElementById('finflow-device-name');
-    if (input && document.activeElement !== input) input.value = getFinflowDeviceName(uid);
-    if (!devices.length) {
-      list.innerHTML = '<p class="text-xs text-slate-500 dark:text-slate-400">Nenhum aparelho foi registrado ainda.</p>';
-      return;
-    }
+    if (!devices.some(device => device.id === ownId)) devices.push({ id: ownId, name: getFinflowDeviceName(uid), kind: getFinflowDeviceKind() });
+    devices.sort((a, b) => (a.id === ownId ? -1 : b.id === ownId ? 1 : (b.lastSeenAt?.toMillis?.() || 0) - (a.lastSeenAt?.toMillis?.() || 0)));
     devices.forEach(device => {
       const row = document.createElement('div');
-      row.className = 'flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 dark:border-slate-700 dark:bg-slate-900';
+      row.className = 'rounded-xl border border-slate-200 bg-white px-3 py-2.5 dark:border-slate-700 dark:bg-slate-900';
+      const top = document.createElement('div');
+      top.className = 'flex items-start justify-between gap-3';
       const left = document.createElement('div');
       left.className = 'min-w-0';
       const title = document.createElement('p');
@@ -139,21 +135,70 @@ async function refreshFinflowDeviceList(uid = activeUid) {
       const sentAt = formatDeviceTimestamp(device.lastSyncAt);
       detail.textContent = sentAt ? `Último envio à nuvem: ${sentAt}` : 'Ainda não enviou alterações à nuvem';
       left.append(title, detail);
-      row.append(left);
-      if (device.id === ownId) {
-        const badge = document.createElement('span');
-        badge.className = 'shrink-0 rounded-full bg-brand-600/10 px-2 py-1 text-[10px] font-bold text-brand-600 dark:text-brand-300';
+      top.append(left);
+      const right = document.createElement('div');
+      right.className = 'flex shrink-0 items-center gap-2';
+      const badge = device.id === ownId ? document.createElement('span') : null;
+      if (badge) {
+        badge.className = 'rounded-full bg-brand-600/10 px-2 py-1 text-[10px] font-bold text-brand-600 dark:text-brand-300';
         badge.textContent = 'Este aparelho';
-        row.append(badge);
+        right.append(badge);
       }
+      const editButton = document.createElement('button');
+      editButton.type = 'button';
+      editButton.className = 'inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-700 transition hover:border-brand-400 hover:text-brand-600 dark:border-slate-700 dark:text-slate-200 dark:hover:text-brand-300';
+      editButton.setAttribute('aria-label', `Editar nome de ${device.name || device.kind || 'aparelho'}`);
+      editButton.innerHTML = '<i class="ph ph-pencil-simple text-sm" aria-hidden="true"></i><span>Editar</span>';
+      editButton.addEventListener('click', () => {
+        if (row.querySelector('.finflow-device-editor')) return;
+        const editor = document.createElement('div');
+        editor.className = 'finflow-device-editor mt-2 flex flex-wrap gap-2';
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.maxLength = 40;
+        input.value = device.name || device.kind || '';
+        input.setAttribute('aria-label', 'Nome do aparelho');
+        input.className = 'min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 outline-none focus:border-brand-400 dark:border-slate-700 dark:bg-slate-950 dark:text-white';
+        const save = document.createElement('button');
+        save.type = 'button';
+        save.textContent = 'Salvar';
+        save.className = 'rounded-lg bg-brand-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-brand-500';
+        const cancel = document.createElement('button');
+        cancel.type = 'button';
+        cancel.textContent = 'Cancelar';
+        cancel.className = 'rounded-lg px-2 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800';
+        cancel.addEventListener('click', () => editor.remove());
+        save.addEventListener('click', async () => {
+          const name = input.value.trim();
+          if (!name) { input.focus(); return; }
+          save.disabled = true;
+          save.textContent = 'Salvando…';
+          try {
+            if (device.id === ownId) localStorage.setItem(finflowDeviceNameKey(uid), name);
+            await setDoc(doc(db, 'users', uid, 'devices', device.id), { name }, { merge: true });
+            window.showToast?.('Nome do aparelho atualizado.');
+            await refreshFinflowDeviceList(uid);
+          } catch (error) {
+            console.warn('Não foi possível salvar o nome do aparelho.', error);
+            save.disabled = false;
+            save.textContent = 'Salvar';
+            window.showToast?.('Não foi possível salvar o nome. Confira a conexão e tente novamente.', 'error');
+          }
+        });
+        input.addEventListener('keydown', event => {
+          if (event.key === 'Enter') save.click();
+          if (event.key === 'Escape') editor.remove();
+        });
+        editor.append(input, save, cancel);
+        row.append(editor);
+        input.focus();
+        input.select();
+      });
+      right.append(editButton);
+      top.append(left, right);
+      row.append(top);
       list.append(row);
     });
-    if (!own) {
-      const row = document.createElement('div');
-      row.className = 'flex items-center justify-between gap-3 rounded-xl border border-brand-500/30 bg-brand-500/5 px-3 py-2.5';
-      row.innerHTML = `<div class="min-w-0"><p class="text-xs font-semibold text-slate-800 dark:text-slate-100">${getFinflowDeviceKind()}</p><p class="text-[10px] text-slate-500 dark:text-slate-400">Este aparelho ainda não enviou dados à nuvem</p></div><span class="rounded-full bg-brand-600/10 px-2 py-1 text-[10px] font-bold text-brand-600 dark:text-brand-300">Este aparelho</span>`;
-      list.prepend(row);
-    }
   } catch (error) {
     console.warn('Não foi possível consultar os aparelhos conectados.', error);
     list.innerHTML = '<p class="text-xs text-slate-500 dark:text-slate-400">Não foi possível consultar os aparelhos agora.</p>';
@@ -178,23 +223,6 @@ async function recordFinflowDeviceSync(uid = activeUid) {
     refreshFinflowDeviceList(uid);
   } catch (error) { console.warn('Não foi possível registrar o envio deste aparelho.', error); }
 }
-window.saveFinflowDeviceName = async () => {
-  const uid = activeUid;
-  const input = document.getElementById('finflow-device-name');
-  const status = document.getElementById('finflow-device-name-status');
-  const name = String(input?.value || '').trim();
-  if (!uid || !input || !status) return;
-  if (!name) { status.textContent = 'Informe um nome para este aparelho.'; input.focus(); return; }
-  try {
-    localStorage.setItem(finflowDeviceNameKey(uid), name);
-    await setDoc(doc(db, 'users', uid, 'devices', getFinflowDeviceId()), { name, kind: getFinflowDeviceKind(), lastSeenAt: serverTimestamp() }, { merge: true });
-    status.textContent = 'Nome do aparelho salvo.';
-    await refreshFinflowDeviceList(uid);
-  } catch (error) {
-    console.warn('Não foi possível salvar o nome do aparelho.', error);
-    status.textContent = 'Não foi possível salvar. Confira a conexão e tente novamente.';
-  }
-};
 function readKnownDeviceAccounts() {
   try {
     const values = JSON.parse(localStorage.getItem(knownAccountsStorageKey) || '[]');
