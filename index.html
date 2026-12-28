@@ -658,7 +658,7 @@
                         <i class="ph-bold ph-caret-left text-xs sm:text-sm"></i>
                     </button>
                     <div class="relative min-w-0 flex-1 sm:min-w-[165px]">
-                        <i class="ph-duotone ph-calendar-blank absolute left-2.5 top-1/2 -translate-y-1/2 text-brand-500 text-base pointer-events-none"></i>
+                        <i class="ph-duotone ph-calendar-blank absolute left-2.5 top-1/2 -translate-y-1/2 text-indigo-600 dark:text-white text-base pointer-events-none"></i>
                         <select id="month-filter" onchange="renderApp()" aria-label="Selecionar mês" class="hidden"></select>
                         <button type="button" id="month-display" onclick="handleMonthDisplayClick()" aria-label="Mês atual" title="Mês atual" class="w-full truncate whitespace-nowrap rounded-lg bg-transparent dark:bg-slate-800/90 pl-8 pr-1 sm:pr-3 py-1.5 text-xs sm:text-sm font-semibold text-center text-slate-700 dark:text-slate-100 focus:outline-none transition-colors touch-pan-y"></button>
                     </div>
@@ -807,7 +807,7 @@
         <section id="home-agenda-card" class="rounded-2xl border border-slate-200/80 dark:border-slate-700/70 bg-white dark:bg-[#0f1726] p-4 sm:p-5">
             <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5">
-                    <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-500"><i class="ph-bold ph-calendar-check text-lg"></i></span>
+                    <span class="flex h-9 w-9 items-center justify-center rounded-xl border border-indigo-400/40 bg-indigo-600 text-white dark:bg-indigo-500/35"><i class="ph-bold ph-calendar-check text-lg"></i></span>
                     <div><h2 class="text-sm font-bold text-slate-900 dark:text-white">Agenda de vencimentos</h2><p id="home-agenda-summary" class="text-xs text-slate-500 dark:text-slate-400"></p></div>
                 </div>
                 <button type="button" onclick="openDueAgenda(this)" class="shrink-0 rounded-xl border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 px-3 py-2.5 text-xs font-semibold text-white shadow-md shadow-indigo-950/30 hover:shadow-indigo-500/25 transition-all active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70">Ver agenda</button>
@@ -1178,7 +1178,7 @@
 
                 <div class="pt-3 flex items-center justify-end gap-2">
                     <button type="button" onclick="closeModal()" class="flex-1 sm:flex-initial px-4 py-3 sm:py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancelar</button>
-                    <button id="transaction-save-button" type="submit" class="flex-1 sm:flex-initial px-5 py-3 sm:py-2.5 rounded-xl text-sm font-medium bg-brand-600 hover:bg-brand-700 text-white shadow-md shadow-brand-600/20">Salvar</button>
+                    <button id="transaction-save-button" type="submit" class="flex-1 sm:flex-initial px-5 py-3 sm:py-2.5 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white transition-all shadow-sm shadow-brand-600/15 hover:shadow-md hover:shadow-brand-600/20 active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/70">Salvar</button>
                 </div>
             </form>
         </div>
@@ -1352,7 +1352,7 @@
         <div onclick="event.stopPropagation()" class="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-2xl max-h-[85vh] flex flex-col">
             <div class="flex items-start justify-between gap-3"><div><h3 class="text-lg font-bold text-slate-900 dark:text-white">Compras parceladas</h3><p id="card-installments-subtitle" class="mt-1 text-sm text-slate-500 dark:text-slate-400"></p></div><button type="button" onclick="closeCardInstallmentsModal()" aria-label="Fechar" class="shrink-0 rounded-xl p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x text-lg"></i></button></div>
             <div id="card-installments-list" class="mt-4 min-h-20 flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60 pr-1"></div>
-            <div class="mt-4 flex justify-end border-t border-slate-100 pt-3 dark:border-slate-800"><button type="button" onclick="closeCardInstallmentsModal()" class="rounded-xl px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">Fechar</button></div>
+            <div class="mt-4 flex justify-end border-t border-slate-100 pt-3 dark:border-slate-800"><button type="button" onclick="closeCardInstallmentsModal()" class="rounded-xl px-4 py-2.5 text-sm font-semibold border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-md shadow-indigo-950/30 hover:shadow-indigo-500/25 transition-all active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70">Fechar</button></div>
         </div>
     </div>
 
@@ -1403,11 +1403,11 @@
             </div>
             <div id="card-anticipation-edit-actions" class="mt-5 flex justify-end gap-2">
                 <button type="button" onclick="closeCardAnticipationModal()" class="rounded-xl px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">Cancelar</button>
-                <button type="button" onclick="continueCardAnticipationReview()" class="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">Continuar</button>
+                <button type="button" onclick="continueCardAnticipationReview()" class="rounded-xl px-4 py-2.5 text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white transition-all shadow-sm shadow-brand-600/15 hover:shadow-md hover:shadow-brand-600/20 active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/70">Continuar</button>
             </div>
             <div id="card-anticipation-confirm-actions" class="hidden mt-5 flex justify-end gap-2">
                 <button type="button" onclick="backToCardAnticipationEdit()" class="rounded-xl px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">Voltar</button>
-                <button type="button" onclick="confirmCardAnticipation()" class="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">Confirmar antecipação</button>
+                <button type="button" onclick="confirmCardAnticipation()" class="rounded-xl px-4 py-2.5 text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white transition-all shadow-sm shadow-brand-600/15 hover:shadow-md hover:shadow-brand-600/20 active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/70">Confirmar antecipação</button>
             </div>
         </div>
     </div>
@@ -1428,7 +1428,7 @@
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" onclick="closeBudgetModal()" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancelar</button>
-                    <button type="submit" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-sm font-medium bg-brand-600 hover:bg-brand-700 text-white">Atualizar Meta</button>
+                    <button type="submit" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white transition-all shadow-sm shadow-brand-600/15 hover:shadow-md hover:shadow-brand-600/20 active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/70">Atualizar Meta</button>
                 </div>
             </form>
         </div>
@@ -1559,7 +1559,7 @@
 
                 <div class="pt-3 flex items-center justify-end gap-2">
                     <button type="button" onclick="closeBankModal()" class="flex-1 sm:flex-initial px-4 py-3 sm:py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancelar</button>
-                    <button type="submit" class="flex-1 sm:flex-initial px-5 py-3 sm:py-2.5 rounded-xl text-sm font-medium bg-brand-600 hover:bg-brand-700 text-white shadow-md shadow-brand-600/20">Salvar Conta</button>
+                    <button type="submit" class="flex-1 sm:flex-initial px-5 py-3 sm:py-2.5 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white transition-all shadow-sm shadow-brand-600/15 hover:shadow-md hover:shadow-brand-600/20 active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/70">Salvar Conta</button>
                 </div>
             </form>
         </div>
@@ -1604,7 +1604,7 @@
                         <input type="checkbox" id="new-vault-deduct" checked class="w-4 h-4 accent-brand-600 rounded">
                         Descontar valor inicial do saldo em conta
                     </label>
-                    <button type="submit" class="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition-colors">
+                    <button type="submit" class="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white transition-all shadow-sm shadow-brand-600/15 hover:shadow-md hover:shadow-brand-600/20 active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/70">
                         + Adicionar Reserva
                     </button>
                 </div>
@@ -1612,6 +1612,16 @@
         </div>
     </div>
 
+    <div id="vault-delete-modal" onclick="if(event.target===this) closeVaultDeleteModal()" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="vault-delete-title">
+        <div class="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-2xl">
+            <h3 id="vault-delete-title" class="text-base font-bold text-slate-900 dark:text-white">Excluir reserva?</h3>
+            <p id="vault-delete-description" class="mt-2 text-sm text-slate-500 dark:text-slate-400"></p>
+            <div class="mt-5 flex justify-end gap-2">
+                <button type="button" onclick="closeVaultDeleteModal()" class="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Cancelar</button>
+                <button type="button" onclick="confirmDeleteVault()" class="rounded-xl border border-rose-500/30 bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white transition-all hover:bg-rose-700 active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/70">Excluir reserva</button>
+            </div>
+        </div>
+    </div>
     <!-- Modal: Configurações & Backup de Dados -->
     <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-3 sm:p-5">
         <div class="settings-dialog flex w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-2xl">
@@ -1691,7 +1701,7 @@
                         </div>
                     </div>
                     <input type="file" id="import-backup-input" accept=".json,application/json" onchange="handleImportBackup(event)" class="hidden">
-                    <button type="button" onclick="triggerImportBackup()" class="mt-2 flex min-h-9 w-full items-center justify-center gap-1 rounded-xl bg-brand-600 px-2 py-2 text-[10px] font-semibold text-white shadow-sm transition-all hover:bg-brand-700 active:scale-[.99]">
+                    <button type="button" onclick="triggerImportBackup()" class="mt-2 flex min-h-9 w-full items-center justify-center gap-1 rounded-xl bg-brand-600 px-2 py-2 text-[10px] font-semibold text-white transition-all shadow-sm shadow-brand-600/15 hover:shadow-md hover:shadow-brand-600/20 active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/70">
                         <i class="ph-bold ph-upload-simple text-sm"></i>
                         <span class="text-center">Selecionar arquivo JSON</span>
                     </button>
@@ -1719,7 +1729,7 @@
                 <section id="backup-subtab-conflicts" class="backup-subtab-panel hidden space-y-3">
                     <button type="button" onclick="window.openPreservedFinflowCopy?.()" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-xs font-semibold">Consultar cópia local preservada</button>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400">Confira os dados deste dispositivo e da nuvem. Se houver diferenças, escolha quais manter.</p>
-                    <button id="conflict-cloud-search" type="button" onclick="window.searchFinflowCloudLatest?.()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-brand-300 dark:border-brand-700 text-brand-700 dark:text-brand-300 text-xs font-semibold hover:bg-brand-50 dark:hover:bg-brand-900/20 transition-colors">
+                    <button id="conflict-cloud-search" type="button" onclick="window.searchFinflowCloudLatest?.()" class="w-full flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-md shadow-indigo-950/30 hover:shadow-indigo-500/25 transition-all active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70">
                         <i class="ph-bold ph-cloud-arrow-down text-sm"></i>
                         <span>Verificar dados na nuvem</span>
                     </button>
@@ -1742,7 +1752,7 @@
                 <section id="settings-tab-user" class="settings-panel hidden space-y-3">
                     <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/60">
                         <div class="flex items-start gap-3">
-                            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"><i class="ph-bold ph-user text-xl"></i></span>
+                            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-indigo-400/40 bg-indigo-600 text-white dark:bg-indigo-500/35"><i class="ph-bold ph-user text-xl"></i></span>
                             <div class="min-w-0 flex-1">
                                 <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Conta conectada</p>
                                 <h4 id="connected-account-name" class="mt-0.5 break-words text-sm font-bold text-slate-900 dark:text-white">Usuário FinFlow</h4>
@@ -1753,7 +1763,7 @@
                             <label for="account-name-input" class="text-xs font-semibold text-slate-700 dark:text-slate-200">Nome ou apelido</label>
                             <div class="mt-1.5 flex gap-2">
                                 <input id="account-name-input" type="text" maxlength="80" autocomplete="nickname" placeholder="Seu nome" class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-brand-400 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
-                                <button id="account-name-save" type="button" onclick="window.saveFinflowAccountName?.()" class="shrink-0 rounded-xl bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-500">Salvar</button>
+                                <button id="account-name-save" type="button" onclick="window.saveFinflowAccountName?.()" class="shrink-0 rounded-xl px-3 py-2.5 text-xs font-semibold border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-md shadow-indigo-950/30 hover:shadow-indigo-500/25 transition-all active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70">Salvar</button>
                             </div>
                             <p id="account-name-status" class="mt-1.5 min-h-4 text-[11px] text-slate-500 dark:text-slate-400" aria-live="polite"></p>
                         </div>
@@ -3452,7 +3462,7 @@
                 const last = Number(remaining[remaining.length - 1].installmentNumber);
                 const span = first === last ? `parcela ${first}/${sample.installments}` : `parcelas ${first}/${sample.installments} a ${last}/${sample.installments}`;
                 const action = available.length
-                    ? `<button type="button" onclick="closeCardInstallmentsModal(); openCardAnticipationModal(decodeURIComponent('${encodeURIComponent(String(sample.id))}'))" class="mt-2 rounded-lg bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700">Antecipar parcelas futuras</button>`
+                    ? `<button type="button" onclick="closeCardInstallmentsModal(); openCardAnticipationModal(decodeURIComponent('${encodeURIComponent(String(sample.id))}'))" class="mt-2 rounded-xl px-3 py-2.5 text-xs font-semibold border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-md shadow-indigo-950/30 hover:shadow-indigo-500/25 transition-all active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70">Antecipar parcelas futuras</button>`
                     : `<span class="mt-2 block text-[11px] text-slate-500 dark:text-slate-400">${canAnticipate ? 'Não há parcelas futuras para antecipar.' : 'Antecipação disponível quando esta for a fatura aberta.'}</span>`;
                 return `<article class="py-3"><div class="flex items-start justify-between gap-3"><div class="min-w-0"><strong class="block break-words text-sm text-slate-900 dark:text-white">${label}</strong><p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Faltam ${remaining.length} parcela${remaining.length === 1 ? '' : 's'} (${span})</p></div><span class="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">${formatCurrency(remaining.reduce((sum, item) => sum + Number(item.amount || 0), 0))}</span></div>${action}</article>`;
             }).join('') : '<p class="py-8 text-center text-sm text-slate-500 dark:text-slate-400">Nenhuma compra parcelada em aberto a partir deste mês.</p>';
@@ -5895,7 +5905,7 @@
 
                         <div class="vault-balance-row flex items-center gap-2 pt-1">
                             <input type="text" id="vault-edit-${v.id}" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" aria-label="Novo saldo de ${v.name}" placeholder="Novo saldo (R$)" class="money-input flex-1 min-w-0 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
-                            <button type="button" onclick="setVaultBalance('${bank.id}', '${v.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white">Atualizar valor</button>
+                            <button type="button" onclick="setVaultBalance('${bank.id}', '${v.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white transition-all shadow-sm shadow-brand-600/15 hover:shadow-md hover:shadow-brand-600/20 active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/70">Atualizar valor</button>
                         </div>
                         <div class="vault-movement-row flex items-center gap-2 pt-1">
                             <input type="text" id="vault-move-${v.id}" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" placeholder="Valor (R$)" class="money-input flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
@@ -6054,6 +6064,8 @@
             openVaultModal(bankId);
         }
 
+        let pendingVaultDelete = null;
+
         function deleteVault(bankId, vaultId) {
             const bank = banks.find(b => b.id === bankId);
             if (!bank) return;
@@ -6071,7 +6083,34 @@
                 adjustVaultBalance(bankId, vaultId, 'withdraw');
                 return;
             }
-            bank.vaults = (bank.vaults || []).filter(v => v.id !== vaultId);
+            pendingVaultDelete = { bankId, vaultId };
+            document.getElementById('vault-delete-description').textContent = `Confirma a exclusão de “${vault.name}”? As movimentações anteriores continuarão no histórico.`;
+            const modal = document.getElementById('vault-delete-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            animateDialogFromTrigger(modal.firstElementChild);
+        }
+
+        function closeVaultDeleteModal() {
+            const modal = document.getElementById('vault-delete-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingVaultDelete = null;
+        }
+
+        function confirmDeleteVault() {
+            if (!pendingVaultDelete) return;
+            const { bankId, vaultId } = pendingVaultDelete;
+            const bank = banks.find(item => item.id === bankId);
+            const vault = (bank?.vaults || []).find(item => item.id === vaultId);
+            if (!bank || !vault) { closeVaultDeleteModal(); return; }
+            if ((Number(vault.balance) || 0) > 0) {
+                closeVaultDeleteModal();
+                deleteVault(bankId, vaultId);
+                return;
+            }
+            bank.vaults = (bank.vaults || []).filter(item => item.id !== vaultId);
+            closeVaultDeleteModal();
             saveState();
             renderApp();
             openVaultModal(bankId);
@@ -6406,7 +6445,7 @@
                 const summary = entry.summary && entry.summary !== 'Alteração de dados financeiros' && !/^\d+ itens alterados/i.test(entry.summary) ? entry.summary : derivedSummary;
                 const groupedChanges = groupRecurringHistoryChanges(changes);
                 const details = changes.length ? groupedChanges.map((change, i) => historyChangeDetails(change, i)).join('') : `<article class="border-t border-slate-200 dark:border-slate-700 p-3"><p class="text-xs font-semibold text-slate-700 dark:text-slate-200">${escapeHistoryText(summary)}</p><p class="mt-1 text-[11px] text-slate-500">${escapeHistoryText(describeSnapshotChange(entry.before, after))}</p></article>`;
-                return `<div data-history-entry-id="${escapeHistoryText(entry.id || `history-${index}`)}" class="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700"><div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/70 px-3 py-2.5"><button type="button" onclick="toggleHistoryDetails(${index})" aria-expanded="false" aria-controls="history-details-${index}" class="flex min-w-0 flex-1 items-center gap-2 text-left"><i id="history-chevron-${index}" class="ph-bold ph-caret-right shrink-0 text-slate-400 transition-transform"></i><span class="min-w-0"><span class="block truncate text-xs font-semibold text-slate-800 dark:text-slate-100">${escapeHistoryText(summary)}</span><span class="mt-0.5 block text-[10px] text-slate-500">${new Date(entry.at).toLocaleString('pt-BR')}</span></span></button><button type="button" onclick="undoHistoryChange(${index})" class="shrink-0 rounded-lg bg-brand-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-brand-700">Desfazer</button></div><div id="history-details-${index}" class="hidden">${details}</div></div>`;
+                return `<div data-history-entry-id="${escapeHistoryText(entry.id || `history-${index}`)}" class="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700"><div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/70 px-3 py-2.5"><button type="button" onclick="toggleHistoryDetails(${index})" aria-expanded="false" aria-controls="history-details-${index}" class="flex min-w-0 flex-1 items-center gap-2 text-left"><i id="history-chevron-${index}" class="ph-bold ph-caret-right shrink-0 text-slate-400 transition-transform"></i><span class="min-w-0"><span class="block truncate text-xs font-semibold text-slate-800 dark:text-slate-100">${escapeHistoryText(summary)}</span><span class="mt-0.5 block text-[10px] text-slate-500">${new Date(entry.at).toLocaleString('pt-BR')}</span></span></button><button type="button" onclick="undoHistoryChange(${index})" class="shrink-0 rounded-xl px-3 py-2.5 text-[11px] font-semibold border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-md shadow-indigo-950/30 hover:shadow-indigo-500/25 transition-all active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70">Desfazer</button></div><div id="history-details-${index}" class="hidden">${details}</div></div>`;
             }).join('');
             restoreSettingsHistoryViewport(viewport);
         }
@@ -7413,6 +7452,7 @@
         'card-anticipation-modal': () => closeCardAnticipationModal(),
         'budget-modal': () => closeBudgetModal(),
         'bank-modal': () => closeBankModal(),
+        'vault-delete-modal': () => closeVaultDeleteModal(),
         'vault-modal': () => closeVaultModal(),
         'settings-modal': () => closeSettingsModal(),
         'delete-all-confirm-screen': () => {
@@ -8061,7 +8101,7 @@ function openBalanceDetails(trigger) {
 <script>
 function getDueAgendaItems() {
     const month=document.getElementById('month-filter').value || TODAY_STR.slice(0,7);
-    return getPendingItems(month,banks).map(item=>{
+    const items=getPendingItems(month,banks).map(item=>{
         if(item.kind==='card') {
             const last=new Date(Number(item.month.slice(0,4)),Number(item.month.slice(5)),0).getDate();
             const date=item.month+'-'+String(Math.min(Number(item.bank.dueDay)||10,last)).padStart(2,'0');
@@ -8070,10 +8110,19 @@ function getDueAgendaItems() {
         const tx=item.tx;
         const type=tx.type==='income'?'Receita':tx.type==='expense'?'Despesa':'Transferência';
         return {...item,date:tx.date,title:tx.desc || type,type,amount:Number(tx.amount)||0};
-    }).filter(item=>item.date && (item.date.startsWith(month) || item.date.slice(0,7)<month && item.type==='Despesa'))
+    });
+    const fixedCardCharges=transactions
+        .filter(tx=>tx.type==='expense' && tx.paymentMethod==='credit' && tx.isFixed===true && tx.recurrenceDisabled!==true && !(Number(tx.installments)>1) && tx.date?.startsWith(month))
+        .map(tx=>{
+            const bank=banks.find(item=>item.id===tx.bankId);
+            return {kind:'card-charge',tx,bank,date:tx.date,title:(tx.desc || 'Compra fixa')+(bank?' · '+bank.name:''),type:'Cobrança no cartão',amount:Number(tx.amount)||0};
+        });
+    return [...items,...fixedCardCharges]
+      .filter(item=>item.date && (item.date.startsWith(month) || item.date.slice(0,7)<month && item.type==='Despesa'))
       .sort((a,b)=>a.date.localeCompare(b.date));
 }
-function agendaDueLabel(date) {
+function agendaDueLabel(date,item) {
+    if(item?.kind==='card-charge') return date<TODAY_STR?'Lançada':date===TODAY_STR?'Hoje':'Prevista';
     return date<TODAY_STR?'Atrasado':date===TODAY_STR?'Hoje':'Próximo';
 }
 function agendaAmount(item) {
@@ -8084,15 +8133,15 @@ function renderDueAgendaPreview() {
     const root=document.getElementById('home-agenda-preview'), summary=document.getElementById('home-agenda-summary');
     if(!root || !summary) return;
     const items=getDueAgendaItems();root.replaceChildren();
-    const late=items.filter(i=>i.date<TODAY_STR).length;
-    summary.textContent=items.length+' vencimento'+(items.length===1?'':'s')+(late?' · '+late+' em atraso':'');
+    const late=items.filter(i=>i.kind!=='card-charge' && i.date<TODAY_STR).length;
+    summary.textContent=items.length+' item'+(items.length===1?'':'s')+(late?' · '+late+' em atraso':'');
     if(!items.length) {
         const empty=document.createElement('p');empty.className='text-xs text-slate-500 dark:text-slate-400';empty.textContent='Nenhum vencimento pendente neste período.';root.append(empty);return;
     }
     for(const item of items.slice(0,3)) {
         const row=document.createElement('div');row.className='flex justify-between gap-2 border-t border-slate-200/70 dark:border-slate-700/60 pt-2 text-xs';
         const name=document.createElement('span'), date=document.createElement('span');
-        name.className='min-w-0 truncate font-medium';name.textContent=item.title;
+        name.className='min-w-0 truncate font-medium';name.textContent=item.kind==='card-charge'?item.title+' · cartão':item.title;
         date.className='shrink-0 text-slate-500 dark:text-slate-400';date.textContent=formatDate(item.date);
         row.append(name,date);root.append(row);
     }
@@ -8110,7 +8159,7 @@ function openDueAgenda(trigger) {
         const title=document.createElement('span'), sub=document.createElement('span'), value=document.createElement('span');
         title.className='block text-sm font-semibold';title.textContent=item.title;
         sub.className='block text-xs mt-1 '+(item.date<TODAY_STR?'text-rose-500':'text-slate-500 dark:text-slate-400');
-        sub.textContent=formatDate(item.date)+' · '+agendaDueLabel(item.date)+' · '+item.type;
+        sub.textContent=formatDate(item.date)+' · '+agendaDueLabel(item.date,item)+' · '+item.type;
         value.className='block text-sm font-semibold mt-1';value.textContent=agendaAmount(item);
         button.append(title,sub,value);
         button.addEventListener('click',()=>{
@@ -8125,6 +8174,12 @@ function openDueAgenda(trigger) {
 </script>
 </body>
 </html>
+
+
+
+
+
+
 
 
 
