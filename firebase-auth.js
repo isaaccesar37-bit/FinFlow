@@ -140,16 +140,17 @@ async function refreshFinflowDeviceList(uid = activeUid) {
       right.className = 'flex shrink-0 items-center gap-2';
       const badge = device.id === ownId ? document.createElement('span') : null;
       if (badge) {
-        badge.className = 'rounded-full bg-brand-600/10 px-2 py-1 text-[10px] font-bold text-brand-600 dark:text-brand-300';
+        badge.className = 'rounded-full border border-violet-400/70 bg-violet-600 px-2 py-1 text-[10px] font-bold text-white';
         badge.textContent = 'Este aparelho';
         right.append(badge);
       }
-      const editButton = document.createElement('button');
-      editButton.type = 'button';
-      editButton.className = 'inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-700 transition hover:border-brand-400 hover:text-brand-600 dark:border-slate-700 dark:text-slate-200 dark:hover:text-brand-300';
-      editButton.setAttribute('aria-label', `Editar nome de ${device.name || device.kind || 'aparelho'}`);
-      editButton.innerHTML = '<i class="ph ph-pencil-simple text-sm" aria-hidden="true"></i><span>Editar</span>';
-      editButton.addEventListener('click', () => {
+      if (device.id === ownId) {
+        const editButton = document.createElement('button');
+        editButton.type = 'button';
+        editButton.className = 'inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-700 transition hover:border-brand-400 hover:text-brand-600 dark:border-slate-700 dark:text-slate-200 dark:hover:text-brand-300';
+        editButton.setAttribute('aria-label', `Editar nome de ${device.name || device.kind || 'aparelho'}`);
+        editButton.innerHTML = '<i class="ph ph-pencil-simple text-sm" aria-hidden="true"></i><span>Editar</span>';
+        editButton.addEventListener('click', () => {
         if (row.querySelector('.finflow-device-editor')) return;
         const editor = document.createElement('div');
         editor.className = 'finflow-device-editor mt-2 flex flex-wrap gap-2';
@@ -193,8 +194,9 @@ async function refreshFinflowDeviceList(uid = activeUid) {
         row.append(editor);
         input.focus();
         input.select();
-      });
-      right.append(editButton);
+        });
+        right.append(editButton);
+      }
       top.append(left, right);
       row.append(top);
       list.append(row);
