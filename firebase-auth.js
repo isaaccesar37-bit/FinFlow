@@ -140,7 +140,7 @@ async function refreshFinflowDeviceList(uid = activeUid) {
       right.className = 'flex shrink-0 items-center gap-2';
       const badge = device.id === ownId ? document.createElement('span') : null;
       if (badge) {
-        badge.className = 'rounded-full border border-violet-400/70 bg-violet-600 px-2 py-1 text-[10px] font-bold text-white';
+        badge.className = 'finflow-current-device-badge rounded-full px-2 py-1 text-[10px] font-bold';
         badge.textContent = 'Este aparelho';
         right.append(badge);
       }
