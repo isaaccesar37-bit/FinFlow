@@ -24,6 +24,31 @@ O FinFlow surgiu da necessidade de centralizar informações financeiras em uma 
 - Autenticação de usuários e armazenamento no Firebase;
 - Interface responsiva, tema claro e escuro e instalação como PWA.
 
+## 📸 Demonstração
+
+Experimente o FinFlow sem criar uma conta, utilizando dados fictícios. As alterações realizadas durante a demonstração são descartadas ao sair.
+
+### Tela de acesso
+
+![Tela de acesso com opção de demonstração](finflow-login-atualizado.jpg)
+
+### Tema escuro
+
+![Painel financeiro](finflow-demo-painel-escuro.jpg)
+
+![Receitas e despesas](finflow-demo-receitas-escuro.jpg)
+
+![Bancos, cartões e reservas](finflow-demo-bancos-escuro.jpg)
+
+### Tema claro
+
+![Painel financeiro](finflow-demo-painel-claro.jpg)
+
+![Receitas e despesas](finflow-demo-receitas-claro.jpg)
+
+![Bancos, cartões e reservas](finflow-demo-bancos-claro.jpg)
+
+
 ## Tecnologias utilizadas
 
 - HTML5, CSS3 e JavaScript
