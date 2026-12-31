@@ -64,6 +64,7 @@
         .category-detail-dialog { margin:auto; width:min(92vw,32rem); max-height:85vh; overflow:auto; border:1px solid #94a3b855; border-radius:1.25rem; padding:1rem; color:#0f172a; background:#fff; }
         .dark .category-detail-dialog { background:#0f1726; color:#e2e8f0; }
         .category-detail-dialog::backdrop { background:rgba(2,6,23,.65); }
+        .known-account-manager::backdrop { background:rgba(2,6,23,.72); backdrop-filter:blur(3px); }
         .category-dialog-header { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-bottom:1rem; }
         .category-dialog-header h2 { font-weight:700; font-size:1.1rem; }
         .category-dialog-header p { font-size:.8rem; color:#94a3b8; }
@@ -561,7 +562,7 @@
         <div id="auth-mode-tabs" class="mb-5 grid grid-cols-2 rounded-xl bg-slate-100 p-1"><button id="login-tab" class="rounded-lg bg-white py-2 text-sm font-semibold text-slate-800" type="button" onclick="setAuthMode('login')">Entrar</button><button id="register-tab" class="rounded-lg py-2 text-sm font-semibold text-slate-500" type="button" onclick="setAuthMode('register')">Criar conta</button></div>
         <form id="auth-form" class="space-y-4">
           <div id="known-accounts-wrap" class="hidden">
-            <div class="mb-2 flex items-center justify-between gap-3"><label id="known-accounts-label" class="text-sm font-semibold text-slate-700">Contas neste dispositivo</label><span id="known-account-count" class="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-600">2 contas</span></div>
+            <div class="mb-2 flex items-center justify-between gap-3"><label id="known-accounts-label" class="text-sm font-semibold text-slate-700">Contas neste dispositivo</label><button id="known-account-count" type="button" onclick="window.openFinflowAccountManager?.()" class="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-600 hover:bg-indigo-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500">2 contas</button></div>
             <div id="known-accounts-list" role="radiogroup" aria-labelledby="known-accounts-label" class="space-y-2"></div>
             <select id="known-accounts-select" class="hidden" tabindex="-1" aria-hidden="true"><option value="">Escolher conta…</option></select>
           </div>
@@ -570,8 +571,12 @@
           <label class="block text-sm font-medium text-slate-700">Senha<input id="auth-password" type="password" required minlength="6" autocomplete="current-password" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3" placeholder="Digite a senha"></label>
           <div id="forgot-password-wrap" class="-mt-2 flex justify-end"><button type="button" onclick="window.openFinflowPasswordRecovery?.()" class="text-sm font-semibold text-indigo-600 hover:text-indigo-700">Esqueci minha senha</button></div>
           <p id="auth-error" class="hidden text-sm text-rose-600" role="alert"></p>
-          <button id="auth-submit" class="w-full rounded-xl bg-indigo-600 py-3 font-semibold text-white hover:bg-indigo-700" type="submit">Entrar</button>
+          <button id="auth-submit" class="w-full rounded-xl border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 py-3 font-semibold text-white shadow-md shadow-indigo-950/30 transition-all hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 hover:shadow-indigo-500/25 active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70 disabled:cursor-wait disabled:opacity-60" type="submit">Entrar</button>
         </form>
+        <div id="demo-login-wrap" class="mt-4 border-t border-slate-100 pt-4">
+          <button id="demo-login-button" type="button" onclick="window.startFinflowDemo?.()" class="w-full rounded-xl border border-indigo-400/40 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-md shadow-indigo-950/20 transition-all hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 hover:shadow-indigo-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70 disabled:cursor-wait disabled:opacity-60">Experimentar demonstração</button>
+          <p class="mt-2 text-center text-xs text-slate-400">Dados fictícios, descartados ao sair e sem sincronização.</p>
+        </div>
         <section id="password-recovery-screen" class="hidden" aria-label="Recuperação de senha">
           <form id="password-recovery-form" class="space-y-4">
             <label class="block text-sm font-medium text-slate-700">E-mail de recuperação<input id="password-recovery-email" type="email" required autocomplete="email" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3" placeholder="voce@email.com"></label>
@@ -619,6 +624,11 @@
 
     <!-- Sticky Glass Header -->
     <header class="sticky top-0 z-30 bg-white/80 dark:bg-[#090d16]/85 backdrop-blur-xl border-b border-slate-200/70 dark:border-slate-800/80">
+        <div id="demo-session-banner" class="hidden border-b border-indigo-300/30 bg-indigo-950 text-white">
+            <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 py-2 text-xs sm:px-6 lg:px-8">
+                <span><strong>Demonstração</strong> · Os dados são fictícios e serão descartados ao sair.</span>
+            </div>
+        </div>
         <div class="app-header-inner max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3 group">
@@ -641,7 +651,7 @@
                     <button type="button" onclick="openSettingsModal()" aria-label="Configurações" title="Configurações, Importar e Exportar Dados" class="sm:hidden p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-brand-400 active:scale-95 transition-all shrink-0">
                     <i class="ph-bold ph-gear text-base sm:text-lg"></i>
                 </button>
-                    <button id="sign-out-mobile" type="button" onclick="finflowSignOut()" class="sign-out-button hidden shrink-0 rounded-xl px-2 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Sair</button>
+                    <button id="sign-out-mobile" type="button" onclick="window.openFinflowLogin?.()" class="sign-out-button shrink-0 rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">Sair</button>
                     <button onclick="toggleTheme(event)" aria-label="Alternar tema" class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 active:scale-95 transition-transform">
                         <i id="theme-icon-mobile" class="ph ph-moon text-lg"></i>
                     </button>
@@ -649,7 +659,7 @@
             </div>
 
             <div class="header-controls flex min-w-0 items-center gap-2.5 w-full sm:w-auto">
-                <button id="sign-out" type="button" onclick="finflowSignOut()" class="sign-out-button hidden shrink-0 rounded-xl px-2 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Sair</button>
+                <button id="sign-out" type="button" onclick="window.openFinflowLogin?.()" class="sign-out-button shrink-0 rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">Sair</button>
                 <button type="button" onclick="openGlobalSearch(this)" aria-label="Busca global" title="Busca global" class="hidden sm:inline-flex p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 active:scale-95 transition-transform shrink-0"><i class="ph-bold ph-magnifying-glass text-lg" aria-hidden="true"></i></button>
                 <!-- Settings Button (Left of Date Selector) -->
                 <button type="button" onclick="openSettingsModal()" aria-label="Configurações" title="Configurações, Importar e Exportar Dados" class="hidden sm:inline-flex p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-brand-400 active:scale-95 transition-all shrink-0">
@@ -2000,11 +2010,17 @@
             }
             return merged;
         }
+        window.isFinflowDemoMode = false;
+        window.finflowForceLoginOnce = false;
+        try {
+            window.finflowForceLoginOnce = localStorage.getItem('finflow_demo_active_v1') === 'true';
+            localStorage.removeItem('finflow_demo_active_v1');
+        } catch {}
         let CATEGORIES = mergeFinflowCategories(JSON.parse(localStorage.getItem('finflow_categories_v1') || 'null'));
         localStorage.setItem('finflow_categories_v1', JSON.stringify(CATEGORIES));
         window.mergeFinflowCategories = mergeFinflowCategories;
         window.getFinflowCategories = () => CATEGORIES;
-        window.setFinflowCategories = value => { CATEGORIES = mergeFinflowCategories(value); localStorage.setItem('finflow_categories_v1', JSON.stringify(CATEGORIES)); };
+        window.setFinflowCategories = value => { CATEGORIES = mergeFinflowCategories(value); if (!window.isFinflowDemoMode) localStorage.setItem('finflow_categories_v1', JSON.stringify(CATEGORIES)); };
 
         // Default Banks
         const DEFAULT_BANKS = [
@@ -2550,6 +2566,7 @@
         };
 
         const saveState = (historySummary = null) => {
+            if (window.isFinflowDemoMode) return Promise.resolve(true);
             const snapshot = { banks, transactions, monthlyBudget, includeVaultsInTotal };
             try {
                 const prior = JSON.parse(localStorage.getItem('finflow_last_snapshot_v1') || 'null');
@@ -2567,6 +2584,70 @@
             const stateSync = window.persistFinflowState ? window.persistFinflowState(snapshot) : Promise.resolve(true);
             if (window.persistFinflowHistory) window.persistFinflowHistory(window.readFinflowHistory());
             return stateSync;
+        };
+
+        window.startFinflowDemo = async () => {
+            const button = document.getElementById('demo-login-button');
+            if (button) { button.disabled = true; button.textContent = 'Carregando demonstração…'; }
+            try {
+                const demo = window.FINFLOW_DEMO_DATA;
+                if (!demo || !Array.isArray(demo.banks) || !Array.isArray(demo.transactions)) throw new Error('Dados de demonstração indisponíveis.');
+                const data = JSON.parse(JSON.stringify(demo));
+                try { localStorage.setItem('finflow_demo_active_v1', 'true'); } catch {}
+                window.isFinflowDemoMode = true;
+                banks = data.banks;
+                transactions = data.transactions;
+                monthlyBudget = 4500;
+                includeVaultsInTotal = false;
+                CATEGORIES = mergeFinflowCategories(CATEGORY_DEFAULTS);
+                bankOrder = [];
+                hiddenAmountFields = new Set();
+                hideBalanceAmounts = hideIncomeAmounts = hideExpenseAmounts = hideReserveAmounts = hideCreditAmounts = false;
+                syncDisplaySettingsControls();
+                const demoMonth = data.transactions.reduce((latest, tx) => typeof tx.date === 'string' && tx.date.slice(0, 7) > latest ? tx.date.slice(0, 7) : latest, '');
+                const authScreen = document.getElementById('auth-screen');
+                authScreen.classList.add('hidden'); authScreen.classList.remove('flex');
+                document.getElementById('demo-session-banner')?.classList.remove('hidden');
+                window.renderApp();
+                const month = document.getElementById('month-filter');
+                if (month && demoMonth && [...month.options].some(option => option.value === demoMonth)) {
+                    month.value = demoMonth;
+                    window.renderApp();
+                }
+                window.showToast?.('Demonstração carregada. As alterações serão descartadas ao sair.');
+            } catch (error) {
+                window.isFinflowDemoMode = false;
+                try { localStorage.removeItem('finflow_demo_active_v1'); } catch {}
+                console.error('Não foi possível abrir a demonstração.', error);
+                window.showToast?.('Não foi possível carregar a demonstração. Tente novamente.', 'error');
+            } finally {
+                if (button) { button.disabled = false; button.textContent = 'Experimentar demonstração'; }
+            }
+        };
+        window.exitFinflowDemo = () => {
+            if (!window.isFinflowDemoMode) return;
+            window.isFinflowDemoMode = false;
+            try { localStorage.removeItem('finflow_demo_active_v1'); } catch {}
+            banks = []; transactions = []; monthlyBudget = 0; includeVaultsInTotal = false;
+            CATEGORIES = mergeFinflowCategories(CATEGORY_DEFAULTS);
+            document.getElementById('demo-session-banner')?.classList.add('hidden');
+            const loading = document.getElementById('app-loading');
+            loading?.classList.add('hidden'); loading?.classList.remove('flex');
+            const authScreen = document.getElementById('auth-screen');
+            authScreen?.classList.remove('hidden'); authScreen?.classList.add('flex');
+            window.setAuthMode?.('login');
+        };
+        window.openFinflowLogin = async () => {
+            if (window.isFinflowDemoMode) return window.exitFinflowDemo?.();
+            if (typeof window.finflowSignOut === 'function') {
+                const signedOut = await window.finflowSignOut();
+                if (signedOut === false) return;
+            }
+            const authScreen = document.getElementById('auth-screen');
+            const loading = document.getElementById('app-loading');
+            loading?.classList.add('hidden'); loading?.classList.remove('flex');
+            authScreen?.classList.remove('hidden'); authScreen?.classList.add('flex');
+            window.setAuthMode?.('login');
         };
 
         function toggleReserveVisibility() {
@@ -2592,11 +2673,13 @@
             hideReserveAmounts = hiddenAmountFields.has('reserves');
             hideCreditAmounts = hiddenAmountFields.has('credit');
             const value = JSON.stringify([...hiddenAmountFields]);
-            localStorage.setItem(DISPLAY_PREFS_KEY, value);
-            localStorage.setItem('finflow_hide_income_amounts', String(hideIncomeAmounts));
-            localStorage.setItem('finflow_hide_reserve_amounts', String(hideReserveAmounts));
+            if (!window.isFinflowDemoMode) {
+                localStorage.setItem(DISPLAY_PREFS_KEY, value);
+                localStorage.setItem('finflow_hide_income_amounts', String(hideIncomeAmounts));
+                localStorage.setItem('finflow_hide_reserve_amounts', String(hideReserveAmounts));
+            }
             syncDisplaySettingsControls();
-            if (persist) window.persistFinflowDisplayPreferences?.([...hiddenAmountFields]);
+            if (persist && !window.isFinflowDemoMode) window.persistFinflowDisplayPreferences?.([...hiddenAmountFields]);
             if (render) renderApp();
         }
         function setDisplayFieldHidden(field, hidden) {
@@ -2617,8 +2700,8 @@
         function applyBankOrder(order, { persist = false, render = true } = {}) {
             if (!Array.isArray(order)) return;
             bankOrder = [...new Set(order.filter(id => id != null).map(String))];
-            localStorage.setItem(BANK_ORDER_KEY, JSON.stringify(bankOrder));
-            if (persist) window.persistFinflowBankOrder?.(bankOrder);
+            if (!window.isFinflowDemoMode) localStorage.setItem(BANK_ORDER_KEY, JSON.stringify(bankOrder));
+            if (persist && !window.isFinflowDemoMode) window.persistFinflowBankOrder?.(bankOrder);
             if (render) {
                 renderBanks();
                 renderBankOrderList();
@@ -6159,6 +6242,7 @@
         }
 
         function openSettingsModal() {
+            if (window.isFinflowDemoMode) { showToast('Configurações e backups ficam indisponíveis na demonstração.'); return; }
             const trigger = document.activeElement;
             window.updateFinflowDeviceUnlockUi?.();
             window.updateFinflowPreferredAccountUi?.();
@@ -6536,6 +6620,10 @@
         }
         async function confirmDeleteAllData() {
             if (deleteAllConfirmationBusy || document.getElementById('delete-all-confirm-input').value !== 'Confirmar') return;
+            if (window.isFinflowDemoMode) {
+                banks = []; transactions = []; monthlyBudget = 0; includeVaultsInTotal = false;
+                cancelDeleteAllConfirmation(); renderApp(); showToast('Dados da demonstração removidos desta sessão.'); return;
+            }
             deleteAllConfirmationBusy = true;
             const finalButton = document.getElementById('delete-all-final-button');
             document.getElementById('delete-all-cancel-button').disabled = true;
@@ -6647,8 +6735,10 @@
         function removeCategory(type, categoryId) { categoryId = decodeURIComponent(categoryId); CATEGORIES[type] = CATEGORIES[type].filter(c => c.id !== categoryId); saveCategories(); }
         function removeSubcategory(type, categoryId, subcategory) { categoryId = decodeURIComponent(categoryId); subcategory = decodeURIComponent(subcategory); const cat = CATEGORIES[type].find(c => c.id === categoryId); cat.subcategories = (cat.subcategories || []).filter(x => x !== subcategory); saveCategories(); }
         function saveCategories(refreshManager = true) {
-            localStorage.setItem('finflow_categories_v1', JSON.stringify(CATEGORIES));
-            if (window.persistFinflowState) window.persistFinflowState({ categories: CATEGORIES });
+            if (!window.isFinflowDemoMode) {
+                localStorage.setItem('finflow_categories_v1', JSON.stringify(CATEGORIES));
+                if (window.persistFinflowState) window.persistFinflowState({ categories: CATEGORIES });
+            }
             if (refreshManager) renderCategoryManager();
             populateCategoryOptions(document.querySelector('input[name="tx-type"]:checked')?.value || 'expense', document.getElementById('tx-category')?.value); renderApp();
         }
@@ -7322,6 +7412,7 @@
             try { return JSON.parse(sessionStorage.getItem('finflow_view_position_v1') || 'null'); } catch { return null; }
         }
         function saveViewPosition() {
+            if (window.isFinflowDemoMode) return;
             try {
                 const modal = document.getElementById('settings-modal');
                 const settingsOpen = modal && !modal.classList.contains('hidden');
@@ -7409,13 +7500,15 @@
         const loading = document.getElementById('app-loading');
         const auth = document.getElementById('auth-screen');
         if (!loading || loading.classList.contains('hidden')) return;
+        const forceLogin = window.finflowForceLoginOnce === true;
+        window.finflowForceLoginOnce = false;
         let hasLocalData = false;
         try {
           hasLocalData = !!(localStorage.getItem('finflow_banks_v6') || localStorage.getItem('finflow_tx_v6'));
         } catch (error) { console.warn('Não foi possível ler os dados locais.', error); }
         loading.classList.add('hidden');
         loading.classList.remove('flex');
-        if (hasLocalData) {
+        if (hasLocalData && !forceLogin) {
           auth.classList.add('hidden');
           auth.classList.remove('flex');
           try { renderApp(); } catch (error) { console.error('Falha ao abrir os dados locais.', error); }
@@ -7426,7 +7519,8 @@
         }
       }, 5000);
     </script>
-    <script type="module" src="firebase-auth.js?v=finflow-311"></script>
+    <script src="./finflow-demo-data.js"></script>
+    <script type="module" src="firebase-auth.js?v=finflow-314"></script>
     <script>
       let installPrompt; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt=e; document.getElementById('install-app').classList.remove('hidden'); });
       document.getElementById('install-app').addEventListener('click', async () => { if (!installPrompt) return; installPrompt.prompt(); await installPrompt.userChoice; installPrompt=null; document.getElementById('install-app').classList.add('hidden'); });

@@ -252,7 +252,10 @@ function renderKnownDeviceAccounts(preferredInput = '') {
   const selected = accounts.includes(currentEmail) ? currentEmail : !emailInput?.value && accounts.includes(preferredAccount) ? preferredAccount : '';
   select.value = selected;
   list.replaceChildren();
-  if (count) count.textContent = `${accounts.length} contas`;
+  if (count) {
+    count.textContent = `${accounts.length} contas`;
+    count.setAttribute('aria-label', `Gerenciar ${accounts.length} contas salvas neste dispositivo`);
+  }
   accounts.forEach((email, index) => {
     const displayName = typeof accountNames[email] === 'string' ? accountNames[email].trim() : '';
     const accountLabel = displayName || `Conta ${index + 1}`;
@@ -288,6 +291,83 @@ function renderKnownDeviceAccounts(preferredInput = '') {
   });
   if (selected && !emailInput?.value) emailInput.value = selected;
   wrap.classList.toggle('hidden', mode !== 'login' || accounts.length < 2);
+}
+function accountNameForEmail(email, index = 0) {
+  try {
+    const names = JSON.parse(localStorage.getItem(knownAccountNamesStorageKey) || '{}');
+    return (typeof names?.[email] === 'string' && names[email].trim()) || `Conta ${index + 1}`;
+  } catch { return `Conta ${index + 1}`; }
+}
+function renderKnownAccountManager() {
+  const list = document.getElementById('known-accounts-manager-list');
+  if (!list) return;
+  const accounts = readKnownDeviceAccounts();
+  list.replaceChildren();
+  if (!accounts.length) {
+    const empty = document.createElement('p');
+    empty.className = 'rounded-xl border border-dashed border-slate-300 px-3 py-4 text-center text-sm text-slate-500';
+    empty.textContent = 'Nenhuma conta salva neste dispositivo.';
+    list.appendChild(empty);
+    return;
+  }
+  accounts.forEach((email, index) => {
+    const row = document.createElement('div');
+    row.className = 'flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800';
+    const details = document.createElement('div');
+    details.className = 'min-w-0 flex-1';
+    const name = document.createElement('p');
+    name.className = 'truncate text-sm font-semibold text-slate-800 dark:text-slate-100';
+    name.textContent = accountNameForEmail(email, index);
+    const address = document.createElement('p');
+    address.className = 'mt-0.5 break-all text-xs text-slate-500 dark:text-slate-400';
+    address.textContent = email;
+    details.append(name, address);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'shrink-0 rounded-lg border border-rose-300 px-2.5 py-2 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 dark:border-rose-500/40 dark:text-rose-300 dark:hover:bg-rose-500/10';
+    remove.textContent = 'Remover';
+    remove.setAttribute('aria-label', `Remover ${accountNameForEmail(email, index)} deste dispositivo`);
+    remove.addEventListener('click', () => removeKnownDeviceAccount(email));
+    row.append(details, remove);
+    list.appendChild(row);
+  });
+}
+window.openFinflowAccountManager = () => {
+  if (readKnownDeviceAccounts().length < 2) return;
+  let dialog = document.getElementById('known-accounts-manager');
+  if (!dialog) {
+    dialog = document.createElement('dialog');
+    dialog.id = 'known-accounts-manager';
+    dialog.className = 'known-account-manager m-auto w-[min(92vw,30rem)] rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-white';
+    dialog.setAttribute('aria-labelledby', 'known-accounts-manager-title');
+    dialog.innerHTML = '<div class="mb-4 flex items-start justify-between gap-3"><div><h2 id="known-accounts-manager-title" class="text-base font-bold">Contas neste dispositivo</h2><p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Remover uma conta apaga apenas o atalho salvo aqui. A conta e os dados na nuvem não serão excluídos.</p></div><button type="button" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Fechar" data-close><i class="ph ph-x"></i></button></div><div id="known-accounts-manager-list" class="space-y-2"></div><div class="mt-4 flex justify-end"><button type="button" class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800" data-close>Fechar</button></div>';
+    dialog.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => dialog.close()));
+    dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+    document.body.appendChild(dialog);
+  }
+  renderKnownAccountManager();
+  if (!dialog.open) dialog.showModal();
+};
+function removeKnownDeviceAccount(email) {
+  const normalized = String(email || '').trim().toLowerCase();
+  const accounts = readKnownDeviceAccounts();
+  if (!normalized || !accounts.includes(normalized)) return;
+  if (!window.confirm(`Remover ${normalized} da lista deste dispositivo? Isso não exclui a conta nem os dados da nuvem.`)) return;
+  const next = accounts.filter(value => value !== normalized);
+  try {
+    localStorage.setItem(knownAccountsStorageKey, JSON.stringify(next));
+    const names = JSON.parse(localStorage.getItem(knownAccountNamesStorageKey) || '{}');
+    if (names && typeof names === 'object') { delete names[normalized]; localStorage.setItem(knownAccountNamesStorageKey, JSON.stringify(names)); }
+    if ((localStorage.getItem(preferredAccountStorageKey) || '').trim().toLowerCase() === normalized) localStorage.removeItem(preferredAccountStorageKey);
+  } catch (error) { console.warn('Não foi possível remover o atalho desta conta.', error); return; }
+  const emailInput = document.getElementById('auth-email');
+  if (emailInput?.value.trim().toLowerCase() === normalized) {
+    emailInput.value = '';
+    document.getElementById('auth-password').value = '';
+  }
+  renderKnownDeviceAccounts();
+  renderKnownAccountManager();
+  if (next.length < 2) document.getElementById('known-accounts-manager')?.close();
 }
 function rememberDeviceAccount(email, name = '') {
   const normalized = String(email || '').trim().toLowerCase();
@@ -383,6 +463,7 @@ window.setAuthMode = next => {
   document.getElementById('auth-mode-tabs').classList.remove('hidden');
   document.getElementById('auth-form').classList.remove('hidden');
   const reg=next==='register'; document.getElementById('auth-name-wrap').classList.toggle('hidden',!reg);
+  document.getElementById('demo-login-wrap')?.classList.toggle('hidden', reg);
   document.getElementById('forgot-password-wrap').classList.toggle('hidden',reg);
   document.getElementById('auth-submit').textContent=reg?'Criar conta':'Entrar';
   document.getElementById('login-tab').className=reg?'rounded-lg py-2 text-sm font-semibold text-slate-500':'rounded-lg bg-white py-2 text-sm font-semibold text-slate-800';
@@ -432,7 +513,24 @@ window.sendFinflowPasswordReset = async () => {
     if (button) { button.disabled = false; button.textContent = 'Enviar link de recuperação'; }
   }
 };
-window.finflowSignOut = () => signOut(auth);
+window.finflowSignOut = async () => {
+  if (window.isFinflowDemoMode) { window.exitFinflowDemo?.(); return true; }
+  try {
+    if (auth?.currentUser) {
+      await signOut(auth);
+      return true;
+    }
+  } catch (error) {
+    console.error('Não foi possível encerrar a sessão.', error);
+    window.showToast?.('Não foi possível sair agora. Tente novamente.', 'error');
+    return false;
+  }
+  const loading = document.getElementById('app-loading');
+  loading?.classList.add('hidden'); loading?.classList.remove('flex');
+  screen.classList.remove('hidden'); screen.classList.add('flex');
+  window.setAuthMode?.('login');
+  return true;
+};
 
 const deviceUnlockKey = uid => `finflow_device_unlock_v1_${uid}`;
 const readDeviceUnlock = uid => {
@@ -604,6 +702,7 @@ const withTimeout = (promise, timeoutMs = 12000) => Promise.race([
 ]);
 
 async function loadUserData(user) {
+  if (window.isFinflowDemoMode) return;
   const generation = ++loadGeneration;
   let remoteCategoriesNeedMigration = false;
   let displayPreferencesNeedMigration = false;
@@ -867,6 +966,7 @@ window.markFinflowAccountResetPending = () => {
 };
 
 window.clearFinflowAccountHistory = async () => {
+  if (window.isFinflowDemoMode) return false;
   const uid = auth.currentUser?.uid;
   if (!uid) return false;
   clearTimeout(historyWriteTimer);
@@ -898,6 +998,7 @@ window.clearFinflowAccountHistory = async () => {
 };
 
 window.persistFinflowHistory = entries => {
+  if (window.isFinflowDemoMode) return Promise.resolve(true);
   const normalized = normalizeHistoryEntries(entries);
   writeLocalFinflowHistory(normalized.slice(0, window.finflowHistoryLimit), readDeletedHistoryIds());
   scheduleFinflowHistorySync();
@@ -1188,10 +1289,12 @@ window.resolveFinflowConflict = async source => {
 };
 
 window.retryFirebaseSync = () => {
+  if (window.isFinflowDemoMode) return;
   if (auth?.currentUser) loadUserData(auth.currentUser);
 };
 
 window.addEventListener('online', () => {
+  if (window.isFinflowDemoMode) return;
   window.showToast?.('Conexão de rede restabelecida.');
   if (auth?.currentUser && !cloudReady) { loadUserData(auth.currentUser); return; }
   const user = auth?.currentUser;
@@ -1212,6 +1315,14 @@ if (!firebaseConfigured) {
   document.getElementById('firebase-setup-notice').classList.remove('hidden');
 }
 else onAuthStateChanged(auth, user => {
+  if (window.isFinflowDemoMode) return;
+  if (window.finflowForceLoginOnce) {
+    window.finflowForceLoginOnce = false;
+    loading.classList.add('hidden'); loading.classList.remove('flex');
+    screen.classList.remove('hidden'); screen.classList.add('flex');
+    if (user) signOut(auth).catch(error => console.warn('Não foi possível encerrar a sessão após a demonstração.', error));
+    return;
+  }
   clearTimeout(historyReadTimer);
   clearTimeout(historyWriteTimer);
   historySubscription++;
@@ -1221,7 +1332,6 @@ else onAuthStateChanged(auth, user => {
   document.getElementById('history-retry').classList.add('hidden');
   if (user) prepareLocalProfileForUser(user.uid);
   else clearLocalProfileAfterSignOut();
-  document.querySelectorAll('.sign-out-button').forEach(button => button.classList.toggle('hidden', !user));
   if (user?.email) rememberDeviceAccount(user.email, user.displayName);
   window.updateFinflowPreferredAccountUi(user);
   const connectedEmail = document.getElementById('connected-account-email');
@@ -1257,6 +1367,7 @@ else onAuthStateChanged(auth, user => {
 });
 
 window.persistFinflowState = data => {
+  if (window.isFinflowDemoMode) return Promise.resolve(true);
   if (window._finflowConflict) return Promise.resolve(false);
   if (firebaseConfigured && !window.canReadFinflowHistory()) return Promise.resolve(false);
   let payload;
@@ -1287,6 +1398,7 @@ window.persistFinflowState = data => {
 };
 
 window.persistFinflowDisplayPreferences = preferences => {
+  if (window.isFinflowDemoMode) return Promise.resolve(true);
   const safePreferences = normalizeDisplayPreferences(preferences) || [];
   if (!firebaseConfigured || !activeUid || !cloudReady) return Promise.resolve(false);
   const uid = activeUid;
@@ -1301,6 +1413,7 @@ window.persistFinflowDisplayPreferences = preferences => {
 };
 
 window.persistFinflowBankOrder = order => {
+  if (window.isFinflowDemoMode) return Promise.resolve(true);
   const safeOrder = normalizeBankOrder(order) || [];
   if (!firebaseConfigured || !activeUid || !cloudReady) return Promise.resolve(null);
   const uid = activeUid;
@@ -1332,6 +1445,7 @@ window.addEventListener('beforeunload', event => {
 
 let refreshFromServerInFlight = false;
 async function refreshFromServerOnResume() {
+  if (window.isFinflowDemoMode) return;
   const user = auth?.currentUser, generation = loadGeneration;
   if (!user || activeUid !== user.uid || !cloudReady || refreshFromServerInFlight ||
       pendingCloudWrites || readPendingCloudState(user.uid) || window._finflowConflict || !cloudSnapshot) return;
