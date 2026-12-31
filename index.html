@@ -71,6 +71,10 @@
         .category-submit { flex:1 1 9rem; margin-left:0; min-height:2.75rem; padding:.5rem .9rem; border-radius:.75rem; background:#4f46e5; color:white; font-size:.75rem; font-weight:600; }
         .category-submit:hover { background:#4338ca; }
         .category-submit:focus-visible { outline:2px solid #818cf8; outline-offset:2px; }
+        .category-picker-buttons .category-submit { border:1px solid rgba(129,140,248,.3); background:linear-gradient(to right,#0f172a,#1e1b4b,#0f172a); box-shadow:0 4px 10px rgba(30,27,75,.3); transition:all .2s ease; }
+        .category-picker-buttons .category-submit:hover { background:linear-gradient(to right,#1e293b,#312e81,#1e293b); box-shadow:0 5px 14px rgba(99,102,241,.25); transform:translateY(-1px); }
+        .category-picker-buttons .category-submit:active { transform:scale(.98); }
+        .category-picker-buttons .category-submit:focus-visible { outline:2px solid rgba(129,140,248,.7); outline-offset:2px; }
         .category-picker-buttons { display:flex; gap:.5rem; flex-wrap:wrap; }
         .category-picker-preview,.category-picker-swatch { display:inline-flex; align-items:center; justify-content:center; width:1.4rem; height:1.4rem; border-radius:50%; flex-shrink:0; }
         .category-picker-preview { background:#64748b; color:white; }
@@ -116,6 +120,10 @@
         .calc-key:hover { background: #e2e8f0; }
         .dark .calc-key { background: #1e293b; color: #e2e8f0; }
         .dark .calc-key:hover { background: #334155; }
+        .calc-equals { border:1px solid rgba(129,140,248,.3); background:linear-gradient(to right,#0f172a,#1e1b4b,#0f172a); color:#fff; box-shadow:0 4px 10px rgba(30,27,75,.3); transition:all .2s ease; }
+        .calc-equals:hover { background:linear-gradient(to right,#1e293b,#312e81,#1e293b); box-shadow:0 5px 14px rgba(99,102,241,.25); transform:translateY(-1px); }
+        .calc-equals:active { transform:scale(.98); }
+        .calc-equals:focus-visible { outline:2px solid rgba(129,140,248,.7); outline-offset:2px; }
         .savings-layout { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
         .savings-gauge { min-width: 0; width: min(100%, 180px); justify-self: center; }
         .category-view-stage { min-width: 0; overflow: hidden; }
@@ -918,7 +926,7 @@
                 <div id="home-savings-card" class="order-1 bg-white dark:bg-[#0f1726] rounded-3xl p-5 sm:p-6 border border-slate-200/70 dark:border-slate-700/70 shadow-soft dark:shadow-[0_18px_48px_-32px_rgba(16,185,129,.2)] flex flex-col justify-between">
                     <div class="flex items-center justify-between mb-3">
                         <h2 class="text-base font-bold text-slate-900 dark:text-white">Economia mensal</h2>
-                        <button type="button" onclick="openBudgetModal()" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-brand-400 transition-colors">Editar</button>
+                        <button type="button" onclick="openBudgetModal()" class="rounded-xl border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 px-3 py-2 text-xs font-semibold text-white shadow-md shadow-indigo-950/30 hover:shadow-indigo-500/25 transition-all active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70">Editar</button>
                     </div>
                     
                     <div class="savings-layout grid min-w-0 items-center gap-3 sm:gap-4 py-2">
@@ -966,7 +974,7 @@
                     <div class="pt-3.5 border-t border-slate-100 dark:border-slate-800/80">
                         <div class="flex justify-between items-center text-xs mb-2">
                             <span class="text-slate-500 dark:text-slate-400">Teto de gastos: <strong id="budget-limit" class="text-slate-800 dark:text-slate-200 tabular-nums">R$ 4.500,00</strong></span>
-                            <span id="budget-percent" class="font-bold text-brand-600 dark:text-brand-400 tabular-nums">0%</span>
+                            <span id="budget-percent" class="font-bold text-brand-600 dark:text-white tabular-nums">0%</span>
                         </div>
                         <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                             <div id="budget-bar" class="h-full bg-brand-600 rounded-full transition-all duration-500" style="width: 0%"></div>
@@ -1036,12 +1044,12 @@
     <div id="calculator-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" onclick="if(event.target===this)closeCalculatorModal()">
         <div class="w-full max-w-xs rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
             <div class="mb-3 flex items-center justify-between"><h3 class="font-bold text-slate-900 dark:text-white">Calculadora</h3><button type="button" onclick="closeCalculatorModal()" aria-label="Fechar calculadora" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x"></i></button></div>
-            <div class="mb-3 rounded-xl bg-slate-100 p-3 text-right dark:bg-slate-800"><div id="calculator-expression" aria-label="Expressão" class="min-h-9 break-words text-2xl font-bold leading-tight tabular-nums text-slate-900 dark:text-white">0</div><div class="mt-2 flex items-baseline justify-between gap-3 border-t border-slate-200 pt-2 dark:border-slate-700"><span class="shrink-0 text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Resultado</span><div id="calculator-result" aria-live="polite" class="min-h-6 break-words text-lg font-semibold tabular-nums text-brand-600 dark:text-brand-300">0</div></div></div>
+            <div class="mb-3 rounded-xl bg-slate-100 p-3 text-right dark:bg-slate-800"><div id="calculator-expression" aria-label="Expressão" class="min-h-9 break-words text-2xl font-bold leading-tight tabular-nums text-slate-900 dark:text-white">0</div><div class="mt-2 flex items-baseline justify-between gap-3 border-t border-slate-200 pt-2 dark:border-slate-700"><span class="shrink-0 text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Resultado</span><div id="calculator-result" aria-live="polite" class="min-h-6 break-words text-lg font-semibold tabular-nums text-slate-900 dark:text-white">0</div></div></div>
             <div class="grid grid-cols-4 gap-2">
                 <button type="button" onclick="clearCalculator()" class="calc-key">AC</button><button type="button" onclick="backspaceCalculator()" class="calc-key">⌫</button><button type="button" onclick="appendCalculator('/')" class="calc-key">÷</button><button type="button" onclick="appendCalculator('*')" class="calc-key">×</button>
                 <button type="button" onclick="appendCalculator('7')" class="calc-key">7</button><button type="button" onclick="appendCalculator('8')" class="calc-key">8</button><button type="button" onclick="appendCalculator('9')" class="calc-key">9</button><button type="button" onclick="appendCalculator('-')" class="calc-key">−</button>
                 <button type="button" onclick="appendCalculator('4')" class="calc-key">4</button><button type="button" onclick="appendCalculator('5')" class="calc-key">5</button><button type="button" onclick="appendCalculator('6')" class="calc-key">6</button><button type="button" onclick="appendCalculator('+')" class="calc-key">+</button>
-                <button type="button" onclick="appendCalculator('1')" class="calc-key">1</button><button type="button" onclick="appendCalculator('2')" class="calc-key">2</button><button type="button" onclick="appendCalculator('3')" class="calc-key">3</button><button type="button" onclick="evaluateCalculator()" class="row-span-2 rounded-xl bg-brand-600 text-lg font-bold text-white hover:bg-brand-700">=</button>
+                <button type="button" onclick="appendCalculator('1')" class="calc-key">1</button><button type="button" onclick="appendCalculator('2')" class="calc-key">2</button><button type="button" onclick="appendCalculator('3')" class="calc-key calc-equals row-span-2 rounded-xl text-lg font-bold">=</button>
                 <button type="button" onclick="appendCalculator('0')" class="calc-key col-span-2">0</button><button type="button" onclick="appendCalculator(',')" class="calc-key">,</button>
             </div>
         </div>
@@ -1179,7 +1187,7 @@
 
                 <div class="pt-3 flex items-center justify-end gap-2">
                     <button type="button" onclick="closeModal()" class="flex-1 sm:flex-initial px-4 py-3 sm:py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancelar</button>
-                    <button id="transaction-save-button" type="submit" class="flex-1 sm:flex-initial px-5 py-3 sm:py-2.5 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white transition-all shadow-sm shadow-brand-600/15 hover:shadow-md hover:shadow-brand-600/20 active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/70">Salvar</button>
+                    <button id="transaction-save-button" type="submit" class="flex-1 sm:flex-initial px-5 py-3 sm:py-2.5 rounded-xl text-sm font-semibold border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-md shadow-indigo-950/30 hover:shadow-indigo-500/25 transition-all active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70">Salvar</button>
                 </div>
             </form>
         </div>
@@ -1451,7 +1459,7 @@
                 <div>
                     <div class="flex items-center justify-between mb-1">
                         <label class="block text-xs font-medium text-slate-600 dark:text-slate-400">Nome do Banco ou Carteira</label>
-                        <button type="button" onclick="toggleBankDirectory()" class="text-[11px] font-semibold text-brand-600 dark:text-brand-300 hover:underline">Escolher instituição</button>
+                        <button type="button" onclick="toggleBankDirectory()" class="text-[11px] font-semibold text-slate-900 dark:text-white hover:underline">Escolher instituição</button>
                     </div>
                     <input type="text" id="bank-name" required placeholder="Ex: Nubank, Itaú, Inter, Carteira..." oninput="handleBankNameInput()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
                     <input type="hidden" id="bank-logo-ispb">
@@ -1560,7 +1568,7 @@
 
                 <div class="pt-3 flex items-center justify-end gap-2">
                     <button type="button" onclick="closeBankModal()" class="flex-1 sm:flex-initial px-4 py-3 sm:py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancelar</button>
-                    <button type="submit" class="flex-1 sm:flex-initial px-5 py-3 sm:py-2.5 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white transition-all shadow-sm shadow-brand-600/15 hover:shadow-md hover:shadow-brand-600/20 active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/70">Salvar Conta</button>
+                    <button type="submit" class="flex-1 sm:flex-initial px-5 py-3 sm:py-2.5 rounded-xl text-sm font-semibold border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-md shadow-indigo-950/30 hover:shadow-indigo-500/25 transition-all active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70">Salvar Conta</button>
                 </div>
             </form>
         </div>
@@ -1605,7 +1613,7 @@
                         <input type="checkbox" id="new-vault-deduct" checked class="w-4 h-4 accent-brand-600 rounded">
                         Descontar valor inicial do saldo em conta
                     </label>
-                    <button type="submit" class="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white transition-all shadow-sm shadow-brand-600/15 hover:shadow-md hover:shadow-brand-600/20 active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/70">
+                    <button type="submit" class="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl text-xs font-semibold border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-md shadow-indigo-950/30 hover:shadow-indigo-500/25 transition-all active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70">
                         + Adicionar Reserva
                     </button>
                 </div>
@@ -5910,7 +5918,7 @@
 
                         <div class="vault-balance-row flex items-center gap-2 pt-1">
                             <input type="text" id="vault-edit-${v.id}" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" aria-label="Novo saldo de ${v.name}" placeholder="Novo saldo (R$)" class="money-input flex-1 min-w-0 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
-                            <button type="button" onclick="setVaultBalance('${bank.id}', '${v.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white transition-all shadow-sm shadow-brand-600/15 hover:shadow-md hover:shadow-brand-600/20 active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/70">Atualizar valor</button>
+                            <button type="button" onclick="setVaultBalance('${bank.id}', '${v.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-md shadow-indigo-950/30 hover:shadow-indigo-500/25 transition-all active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70">Atualizar valor</button>
                         </div>
                         <div class="vault-movement-row flex items-center gap-2 pt-1">
                             <input type="text" id="vault-move-${v.id}" inputmode="decimal" onblur="formatMoneyField(this)" onfocus="unformatMoneyField(this)" placeholder="Valor (R$)" class="money-input flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
