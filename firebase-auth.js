@@ -55,6 +55,12 @@ const displayPreferenceFields = ['balance', 'income', 'expense', 'reserves', 'cr
 const normalizeDisplayPreferences = value => Array.isArray(value)
   ? displayPreferenceFields.filter(field => value.includes(field))
   : null;
+const normalizeCyclePreferences = value => {
+  if (!value || typeof value !== 'object') return null;
+  const mode = value.mode === 'custom' ? 'custom' : value.mode === 'calendar' ? 'calendar' : null;
+  const startDay = Number(value.startDay);
+  return mode && Number.isInteger(startDay) && startDay >= 1 && startDay <= 31 ? { mode, startDay } : null;
+};
 const bankOrderPendingKey = uid => `finflow_pending_bank_order_v1_${uid}`;
 const normalizeBankOrder = value => Array.isArray(value) ? [...new Set(value.filter(id => id != null).map(String))] : null;
 function readPendingBankOrder(uid) {
@@ -706,6 +712,7 @@ async function loadUserData(user) {
   const generation = ++loadGeneration;
   let remoteCategoriesNeedMigration = false;
   let displayPreferencesNeedMigration = false;
+  let cyclePreferencesNeedMigration = false;
   activeUid = user.uid;
   cloudReady = false;
   screen.classList.add('hidden'); screen.classList.remove('flex');
@@ -727,6 +734,9 @@ async function loadUserData(user) {
       const displayPreferences = normalizeDisplayPreferences(data.displayPreferences);
       if (displayPreferences) window.applyFinflowDisplayPreferences?.(displayPreferences, { render: false });
       else displayPreferencesNeedMigration = true;
+      const savedCyclePreferences = normalizeCyclePreferences(data.cyclePreferences);
+      if (savedCyclePreferences) window.applyFinflowCyclePreferences?.(savedCyclePreferences, { render: false });
+      else cyclePreferencesNeedMigration = true;
       const savedBankOrder = normalizeBankOrder(data.bankOrder);
       const localBankOrder = window.getFinflowBankOrder?.() || [];
       const pendingBankOrder = readPendingBankOrder(user.uid);
@@ -779,7 +789,7 @@ async function loadUserData(user) {
         window.showFinflowConflicts?.(localSnapshot, cloudSnapshot);
       } else {
         cloudSnapshot = currentLocalData();
-        await withTimeout(setDoc(ref, { ...cloudSnapshot, displayPreferences: window.getFinflowDisplayPreferences?.() || [], bankOrder: [], bankOrderUpdatedAt: serverTimestamp(), createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+        await withTimeout(setDoc(ref, { ...cloudSnapshot, displayPreferences: window.getFinflowDisplayPreferences?.() || [], cyclePreferences: window.getFinflowCyclePreferences?.() || { mode: 'calendar', startDay: 10 }, bankOrder: [], bankOrderUpdatedAt: serverTimestamp(), createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
         window.applyFinflowBankOrder?.([], { render: false });
       }
       if (generation !== loadGeneration || auth.currentUser?.uid !== user.uid) return;
@@ -795,6 +805,7 @@ async function loadUserData(user) {
     if (localStorage.getItem(pendingHistoryResetKey(user.uid)) === 'true') await window.clearFinflowAccountHistory?.();
     window.renderApp();
     if (displayPreferencesNeedMigration) await window.persistFinflowDisplayPreferences?.(window.getFinflowDisplayPreferences?.() || []);
+    if (cyclePreferencesNeedMigration) await window.persistFinflowCyclePreferences?.(window.getFinflowCyclePreferences?.() || { mode: 'calendar', startDay: 10 });
     loading.classList.add('hidden'); loading.classList.remove('flex');
     subscribeToCloudChanges(user, generation);
     subscribeToFinflowHistory(user, generation);
@@ -1027,6 +1038,10 @@ function subscribeToCloudChanges(user, generation) {
         window.applyFinflowDisplayPreferences?.(displayPreferences);
       }
     }
+    const remoteCyclePreferences = normalizeCyclePreferences(profileData.cyclePreferences);
+    if (remoteCyclePreferences && JSON.stringify(window.getFinflowCyclePreferences?.() || null) !== JSON.stringify(remoteCyclePreferences)) {
+      window.applyFinflowCyclePreferences?.(remoteCyclePreferences, { render: true });
+    }
     const remoteBankOrder = normalizeBankOrder(profileData.bankOrder);
     if (remoteBankOrder) {
       const pendingBankOrder = readPendingBankOrder(user.uid);
@@ -1115,6 +1130,7 @@ function saveLocalProfileCache(uid) {
     ...currentLocalData(),
     bankOrder: window.getFinflowBankOrder?.() || [],
     displayPreferences: window.getFinflowDisplayPreferences?.() || [],
+    cyclePreferences: window.getFinflowCyclePreferences?.() || { mode: 'calendar', startDay: 10 },
     encodedHistory: window.encodeFinflowHistory(readLocalFinflowHistory()),
     historyDeletedIds: readDeletedHistoryIds()
   };
@@ -1127,6 +1143,7 @@ function clearActiveLocalProfile() {
   applyData({ banks: [], transactions: [], monthlyBudget: 0, includeVaultsInTotal: false, categories: emptyCategories });
   window.applyFinflowBankOrder?.([], { persist: false, render: false });
   window.applyFinflowDisplayPreferences?.(['income', 'reserves'], { persist: false, render: false });
+  window.applyFinflowCyclePreferences?.({ mode: 'calendar', startDay: 10 }, { persist: false, render: false });
   writeLocalFinflowHistory([], []);
 }
 
@@ -1139,6 +1156,7 @@ function prepareLocalProfileForUser(uid) {
     applyData(cached);
     window.applyFinflowBankOrder?.(Array.isArray(cached.bankOrder) ? cached.bankOrder : [], { persist: false, render: false });
     window.applyFinflowDisplayPreferences?.(Array.isArray(cached.displayPreferences) ? cached.displayPreferences : ['income', 'reserves'], { persist: false, render: false });
+    window.applyFinflowCyclePreferences?.(cached.cyclePreferences || { mode: 'calendar', startDay: 10 }, { persist: false, render: false });
     writeLocalFinflowHistory(cached.encodedHistory ? window.readFinflowHistory(cached.encodedHistory) : Array.isArray(cached.history) ? cached.history : [], Array.isArray(cached.historyDeletedIds) ? cached.historyDeletedIds : []);
   } else {
     // Unassigned legacy localStorage is not trusted for any account. The matching
@@ -1408,6 +1426,21 @@ window.persistFinflowDisplayPreferences = preferences => {
   return write.then(() => { recordFinflowDeviceSync(uid); return true; }).catch(error => {
     console.error('Falha ao sincronizar as preferências de exibição.', error);
     window.showToast('Preferências salvas neste aparelho; ainda não foi possível sincronizá-las com a nuvem.', 'error');
+    return false;
+  }).finally(() => { pendingCloudWrites = Math.max(0, pendingCloudWrites - 1); });
+};
+
+window.persistFinflowCyclePreferences = preferences => {
+  if (window.isFinflowDemoMode) return Promise.resolve(true);
+  const safePreferences = normalizeCyclePreferences(preferences);
+  if (!safePreferences || !firebaseConfigured || !activeUid || !cloudReady) return Promise.resolve(false);
+  const uid = activeUid;
+  pendingCloudWrites++;
+  const write = cloudWriteQueue.catch(() => {}).then(() => setDoc(doc(db, 'users', uid), { cyclePreferences: safePreferences, updatedAt: serverTimestamp() }, { merge: true }));
+  cloudWriteQueue = write;
+  return write.then(() => { recordFinflowDeviceSync(uid); return true; }).catch(error => {
+    console.error('Falha ao sincronizar as preferências de ciclo.', error);
+    window.showToast('Ciclo salvo neste aparelho; ainda não foi possível sincronizá-lo com a nuvem.', 'error');
     return false;
   }).finally(() => { pendingCloudWrites = Math.max(0, pendingCloudWrites - 1); });
 };

@@ -143,7 +143,7 @@
         .home-tab-button:hover, .home-tab-button:hover .home-tab-label { color: #e0e7ff; }
         .home-tab-button[aria-selected="true"], .home-tab-button[aria-selected="true"] .home-tab-label { color: #eef2ff; }
         .home-tab-button:focus-visible { outline: 2px solid #a5b4fc; outline-offset: -4px; }
-        .display-subtab-navigation { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .2rem; padding: .25rem; border: 1px solid #29334a; border-radius: 9999px; background: #101827; }
+        .display-subtab-navigation { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .2rem; padding: .25rem; border: 1px solid #29334a; border-radius: 9999px; background: #101827; }
         .display-subtab-indicator { position: absolute; z-index: 0; top: .25rem; bottom: .25rem; left: 0; border: 1px solid rgba(129,140,248,.38); border-radius: 9999px; background: rgba(79,70,229,.28); box-shadow: 0 2px 10px rgba(49,46,129,.2); opacity: 0; transition: transform 340ms cubic-bezier(.22,1,.36,1), width 340ms cubic-bezier(.22,1,.36,1), opacity 160ms ease; pointer-events: none; }
         .display-subtab { position: relative; z-index: 1; display: flex; min-width: 0; min-height: 2.6rem; align-items: center; justify-content: center; border-radius: 9999px; padding: .4rem .3rem; color: #aab7cb; font-size: .64rem; font-weight: 650; line-height: 1.15; text-align: center; transition: color 180ms ease; }
         .display-subtab[aria-selected="true"] { color: #eef2ff; }
@@ -159,14 +159,17 @@
         .settings-main-navigation { flex-shrink: 0; }
         .backup-transfer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; align-items: stretch; }
         @media (max-width: 420px) { .backup-transfer-grid { grid-template-columns: minmax(0, 1fr); } }
-        .account-preference-track { transition: background-color 220ms ease, box-shadow 220ms ease; }
+        .account-preference-track { border: 1px solid rgba(99,102,241,.42); background-color: #e2e8f0; transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease; }
+        .dark .account-preference-track { background-color: #1e293b; border-color: rgba(129,140,248,.48); }
         .account-preference-knob { transition: transform 320ms cubic-bezier(.34,1.56,.64,1); }
-        .reserve-switch:checked + span { background: #4f46e5; }
+        .reserve-switch:checked + span { background: #4f46e5; border-color: #818cf8; box-shadow: 0 0 0 2px rgba(99,102,241,.14); }
         .reserve-switch:checked + span .account-preference-knob { transform: translateX(1rem); }
-        .reserve-switch:focus-visible + span { outline: 2px solid #818cf8; outline-offset: 3px; }
+        .reserve-switch:focus-visible + span, #cycle-default-switch:focus-visible + .account-preference-track { outline: 2px solid #818cf8; outline-offset: 3px; }
         @media (prefers-reduced-motion: reduce) { .account-preference-knob { transition: none; } }
-        .account-preference-switch[aria-checked="true"] .account-preference-track { background-color: #4f46e5; box-shadow: 0 0 0 2px rgba(99,102,241,.14); }
+        .account-preference-switch[aria-checked="true"] .account-preference-track { background-color: #4f46e5; border-color: #818cf8; box-shadow: 0 0 0 2px rgba(99,102,241,.14); }
         .account-preference-switch[aria-checked="true"] .account-preference-knob { transform: translateX(1rem); }
+        #cycle-default-switch:checked + .account-preference-track { background-color: #4f46e5; border-color: #818cf8; box-shadow: 0 0 0 2px rgba(99,102,241,.14); }
+        #cycle-default-switch:checked + .account-preference-track .account-preference-knob { transform: translateX(1rem); }
         .settings-dialog.settings-dialog-enter { animation: settings-dialog-expand 360ms cubic-bezier(.22,1,.36,1) both; }
         .dialog-expand.settings-dialog-enter { animation: settings-dialog-expand 360ms cubic-bezier(.22,1,.36,1) both; }
         @media (prefers-reduced-motion: reduce) { .dialog-expand.settings-dialog-enter { animation:none; } }
@@ -1302,7 +1305,7 @@
         <div onclick="event.stopPropagation()" class="w-full max-w-2xl rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-2xl max-h-[88vh] flex flex-col">
             <div class="flex items-start justify-between gap-4 mb-4">
                 <div class="min-w-0">
-                    <h3 id="summary-modal-title" class="text-lg font-bold text-slate-900 dark:text-white">Lançamentos</h3>
+                    <div class="flex items-center gap-2"><button id="summary-modal-back" type="button" onclick="showExpenseCardGroups()" aria-label="Voltar aos cartões" class="hidden rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"><i class="ph-bold ph-arrow-left"></i></button><h3 id="summary-modal-title" class="text-lg font-bold text-slate-900 dark:text-white">Lançamentos</h3></div>
                     <p id="summary-modal-summary" class="mt-1 text-sm text-slate-500 dark:text-slate-400"></p>
                 </div>
                 <button type="button" onclick="closeSummaryModal()" aria-label="Fechar" class="shrink-0 p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x text-lg"></i></button>
@@ -1808,6 +1811,7 @@
                         <button type="button" role="tab" aria-selected="true" onclick="showDisplaySubtab('privacy')" data-display-subtab="privacy" class="display-subtab">Privacidade dos valores</button>
                         <button type="button" role="tab" aria-selected="false" onclick="showDisplaySubtab('categories')" data-display-subtab="categories" class="display-subtab">Categorias</button>
                         <button type="button" role="tab" aria-selected="false" onclick="showDisplaySubtab('bank-order')" data-display-subtab="bank-order" class="display-subtab">Ordem dos bancos</button>
+                        <button type="button" role="tab" aria-selected="false" onclick="showDisplaySubtab('cycle')" data-display-subtab="cycle" class="display-subtab">Ciclo</button>
                     </div>
                     <div id="display-subtab-privacy" class="display-subtab-panel space-y-3">
                       <div>
@@ -1844,6 +1848,29 @@
                             <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Arraste os bancos pela alça para definir a ordem dos cartões. A preferência será sincronizada no seu perfil.</p>
                         </div>
                         <div id="bank-order-list" class="space-y-2"></div>
+                    </div>
+                    <div id="display-subtab-cycle" class="display-subtab-panel hidden space-y-3">
+                        <div>
+                            <h4 class="text-sm font-bold text-slate-900 dark:text-white">Ciclo mensal</h4>
+                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">O padrão mantém o mês atual do dia 1 até o último dia. O ciclo personalizado só muda o período usado nos relatórios; não altera lançamentos, saldos, faturas nem aparelhos conectados.</p>
+                        </div>
+                        <label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-xs dark:border-slate-700 dark:bg-slate-800/60">
+                            <span><strong class="block text-slate-800 dark:text-slate-100">Padrão mensal</strong><span class="text-slate-500 dark:text-slate-400">Do dia 1 até o último dia do mês.</span></span>
+                            <input id="cycle-default-switch" type="checkbox" role="switch" aria-label="Usar padrão mensal" checked onchange="handleCycleDefaultToggle(this.checked)" class="sr-only">
+                            <span aria-hidden="true" class="account-preference-track inline-flex h-6 w-10 shrink-0 items-center rounded-full bg-slate-300 p-1 dark:bg-slate-700"><span class="account-preference-knob h-4 w-4 rounded-full bg-white shadow-sm"></span></span>
+                        </label>
+                        <div id="cycle-custom-fields" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+                            <label for="cycle-start-day" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Dia de início do ciclo</label>
+                            <input id="cycle-start-day" type="number" min="1" max="31" value="10" inputmode="numeric" oninput="updateCycleSettingsPreview()" class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+                            <p id="cycle-settings-preview" class="mt-2 text-[11px] text-slate-500 dark:text-slate-400"></p>
+                            <button type="button" onclick="saveCycleSettings()" class="mt-3 w-full rounded-xl border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 px-4 py-2.5 text-xs font-semibold text-white transition-all hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70">Salvar ciclo</button>
+                        </div>
+                        <div id="cycle-saved-summary" class="hidden rounded-xl border border-brand-200 bg-brand-50/70 p-3 dark:border-brand-500/25 dark:bg-brand-500/10">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="min-w-0"><strong id="cycle-saved-label" class="block text-xs font-bold text-slate-800 dark:text-slate-100"></strong><p id="cycle-saved-details" class="mt-1 text-[11px] text-slate-500 dark:text-slate-400"></p></div>
+                                <div class="flex shrink-0 gap-1"><button type="button" onclick="editCycleSettings()" class="rounded-lg border border-slate-300 px-2 py-1.5 text-[10px] font-semibold text-slate-700 dark:border-slate-600 dark:text-slate-200">Editar</button><button type="button" onclick="deleteCycleSettings()" class="rounded-lg border border-rose-300 px-2 py-1.5 text-[10px] font-semibold text-rose-700 dark:border-rose-500/40 dark:text-rose-300">Excluir ciclo</button></div>
+                            </div>
+                        </div>
                     </div>
                 </section>
                 </div>
@@ -2095,6 +2122,21 @@
         let includeVaultsInTotal = localStorage.getItem('finflow_include_vaults_v6') === 'true';
         const DISPLAY_PREFS_KEY = 'finflow_display_preferences_v1';
         const DISPLAY_FIELDS = ['balance', 'income', 'expense', 'reserves', 'credit'];
+        const CYCLE_PREFS_KEY = 'finflow_cycle_preferences_v1';
+        const DEFAULT_CYCLE_PREFERENCES = Object.freeze({ mode: 'calendar', startDay: 10 });
+        function normalizeCyclePreferences(value) {
+            if (!value || typeof value !== 'object') return null;
+            const mode = value.mode === 'custom' ? 'custom' : value.mode === 'calendar' ? 'calendar' : null;
+            const startDay = Number(value.startDay);
+            if (!mode || !Number.isInteger(startDay) || startDay < 1 || startDay > 31) return null;
+            return { mode, startDay };
+        }
+        function readCyclePreferences() {
+            try { return normalizeCyclePreferences(JSON.parse(localStorage.getItem(CYCLE_PREFS_KEY) || 'null')) || { ...DEFAULT_CYCLE_PREFERENCES }; }
+            catch { return { ...DEFAULT_CYCLE_PREFERENCES }; }
+        }
+        let cyclePreferences = readCyclePreferences();
+        let isEditingCycleSettings = false;
         function readDisplayPreferences() {
             try {
                 const saved = JSON.parse(localStorage.getItem(DISPLAY_PREFS_KEY) || 'null');
@@ -2815,6 +2857,91 @@
             indicator.style.transform = `translateX(${button.offsetLeft}px)`;
             indicator.style.opacity = '1';
         }
+        function getCycleSettingsExample(day) {
+            const month = document.getElementById('month-filter')?.value || getCycleMonthForDate(TODAY_STR) || TODAY_STR.slice(0, 7);
+            const nextMonth = addMonthsToKey(month, 1);
+            const start = cycleBoundaryDate(month, day);
+            const nextStart = cycleBoundaryDate(nextMonth, day);
+            const endDate = new Date(`${nextStart}T12:00:00`);
+            endDate.setDate(endDate.getDate() - 1);
+            const end = `${endDate.getFullYear()}-${String(endDate.getMonth() + 1).padStart(2, '0')}-${String(endDate.getDate()).padStart(2, '0')}`;
+            return `Exemplo: ${formatDate(start)} a ${formatDate(end)}. O ciclo seguinte começa em ${formatDate(nextStart)}.`;
+        }
+        function syncCycleSettingsControls() {
+            const standard = document.getElementById('cycle-default-switch');
+            const input = document.getElementById('cycle-start-day');
+            if (!standard || !input) return;
+            standard.checked = cyclePreferences.mode !== 'custom';
+            input.value = String(cyclePreferences.startDay);
+            isEditingCycleSettings = false;
+            updateCycleSettingsPreview();
+        }
+        function updateCycleSettingsPreview() {
+            const standard = document.getElementById('cycle-default-switch');
+            const fields = document.getElementById('cycle-custom-fields');
+            const summary = document.getElementById('cycle-saved-summary');
+            const input = document.getElementById('cycle-start-day');
+            if (!standard || !fields || !summary || !input) return;
+            const useStandard = standard.checked;
+            fields.classList.toggle('hidden', useStandard || (cyclePreferences.mode === 'custom' && !isEditingCycleSettings));
+            const showSaved = !useStandard && cyclePreferences.mode === 'custom' && !isEditingCycleSettings;
+            summary.classList.toggle('hidden', !showSaved);
+            if (showSaved) {
+                document.getElementById('cycle-saved-label').textContent = `Ciclo personalizado • início no dia ${cyclePreferences.startDay}`;
+                document.getElementById('cycle-saved-details').textContent = getCycleSettingsExample(cyclePreferences.startDay);
+            } else if (!useStandard) {
+                const day = Math.max(1, Math.min(31, Number(input.value) || 1));
+                document.getElementById('cycle-settings-preview').textContent = getCycleSettingsExample(day);
+            }
+            standard.setAttribute('aria-checked', String(useStandard));
+        }
+        function applyCyclePreferences(value, { persist = false, render = true } = {}) {
+            const next = normalizeCyclePreferences(value);
+            if (!next) return false;
+            cyclePreferences = next;
+            isEditingCycleSettings = false;
+            if (!window.isFinflowDemoMode) localStorage.setItem(CYCLE_PREFS_KEY, JSON.stringify(cyclePreferences));
+            syncCycleSettingsControls();
+            const month = document.getElementById('month-filter');
+            if (month) month.value = getCycleMonthForDate(TODAY_STR);
+            if (persist && !window.isFinflowDemoMode) window.persistFinflowCyclePreferences?.(cyclePreferences);
+            if (render) renderApp();
+            return true;
+        }
+        function handleCycleDefaultToggle(useStandard) {
+            const standard = document.getElementById('cycle-default-switch');
+            if (useStandard) {
+                applyCyclePreferences({ mode: 'calendar', startDay: cyclePreferences.startDay }, { persist: true, render: true });
+                showToast('Padrão mensal ativado.');
+                return;
+            }
+            isEditingCycleSettings = cyclePreferences.mode !== 'custom';
+            if (standard) standard.checked = false;
+            updateCycleSettingsPreview();
+            if (isEditingCycleSettings) document.getElementById('cycle-start-day')?.focus();
+        }
+        async function saveCycleSettings() {
+            const input = document.getElementById('cycle-start-day');
+            const day = Number(input?.value);
+            if (!Number.isInteger(day) || day < 1 || day > 31) {
+                showToast('Escolha um dia de início entre 1 e 31.', 'error');
+                return;
+            }
+            applyCyclePreferences({ mode: 'custom', startDay: day }, { render: true });
+            const syncResult = window.isFinflowDemoMode ? true : await window.persistFinflowCyclePreferences?.(cyclePreferences);
+            showToast(syncResult === false ? 'Ciclo salvo neste aparelho, mas ainda não sincronizado com a nuvem.' : `Ciclo personalizado salvo: início no dia ${day}.` , syncResult === false ? 'error' : 'success');
+        }
+        async function deleteCycleSettings() {
+            applyCyclePreferences({ mode: 'calendar', startDay: cyclePreferences.startDay }, { render: true });
+            const syncResult = window.isFinflowDemoMode ? true : await window.persistFinflowCyclePreferences?.(cyclePreferences);
+            showToast(syncResult === false ? 'Padrão salvo neste aparelho, mas ainda não sincronizado com a nuvem.' : 'Ciclo personalizado removido. O padrão mensal foi restaurado.', syncResult === false ? 'error' : 'success');
+        }
+        function editCycleSettings() {
+            isEditingCycleSettings = true;
+            document.getElementById('cycle-default-switch').checked = false;
+            updateCycleSettingsPreview();
+            document.getElementById('cycle-start-day')?.focus();
+        }
         function showDisplaySubtab(tab) {
             document.querySelectorAll('.display-subtab-panel').forEach(panel => panel.classList.toggle('hidden', panel.id !== `display-subtab-${tab}`));
             document.querySelectorAll('.display-subtab').forEach(button => {
@@ -2826,9 +2953,12 @@
             positionSettingsTabIndicator(activeButton, indicator);
             if (tab === 'bank-order') renderBankOrderList();
             if (tab === 'categories') renderCategoryManager();
+            if (tab === 'cycle') syncCycleSettingsControls();
         }
         window.getFinflowDisplayPreferences = () => [...hiddenAmountFields];
         window.applyFinflowDisplayPreferences = (preferences, options = {}) => applyDisplayPreferences(preferences, options);
+        window.getFinflowCyclePreferences = () => ({ ...cyclePreferences });
+        window.applyFinflowCyclePreferences = (preferences, options = {}) => applyCyclePreferences(preferences, options);
 
         function toggleIncludeVaults() {
             includeVaultsInTotal = !includeVaultsInTotal;
@@ -3782,11 +3912,61 @@
         function handleMonthDisplayClick() {
             if (Date.now() < monthSwipeHandledUntil) return;
             const select = document.getElementById('month-filter');
-            const currentMonth = TODAY_STR.slice(0, 7);
+            const currentMonth = getCycleMonthForDate(TODAY_STR);
             if (select.value !== currentMonth) {
                 select.value = currentMonth;
                 renderApp();
             }
+        }
+
+        function cycleBoundaryDate(month, day = cyclePreferences.startDay) {
+            const year = Number(month.slice(0, 4));
+            const monthNumber = Number(month.slice(5, 7));
+            const lastDay = new Date(year, monthNumber, 0).getDate();
+            return `${month}-${String(Math.min(Math.max(1, Number(day) || 1), lastDay)).padStart(2, '0')}`;
+        }
+
+        function getCyclePeriod(month) {
+            if (cyclePreferences.mode !== 'custom') return { start: `${month}-01`, endExclusive: `${addMonthsToKey(month, 1)}-01` };
+            const nextMonth = addMonthsToKey(month, 1);
+            return {
+                start: cycleBoundaryDate(month, cyclePreferences.startDay),
+                endExclusive: cycleBoundaryDate(nextMonth, cyclePreferences.startDay)
+            };
+        }
+
+        function getCycleMonthForDate(date) {
+            const value = String(date || '').slice(0, 10);
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || cyclePreferences.mode !== 'custom') return value.slice(0, 7);
+            const month = value.slice(0, 7);
+            return value >= cycleBoundaryDate(month, cyclePreferences.startDay) ? month : addMonthsToKey(month, -1);
+        }
+
+        function cycleMonthName(month) {
+            const date = new Date(`${month}-01T12:00:00`);
+            const name = date.toLocaleDateString('pt-BR', { month: 'long' });
+            return name.charAt(0).toLocaleUpperCase('pt-BR') + name.slice(1);
+        }
+
+        function getCycleMonthLabel(month) {
+            if (cyclePreferences.mode !== 'custom') {
+                const label = new Date(`${month}-01T12:00:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).replace(' de ', ' ');
+                return label.charAt(0).toLocaleUpperCase('pt-BR') + label.slice(1);
+            }
+            const nextMonth = addMonthsToKey(month, 1);
+            const year = Number(month.slice(0, 4)), nextYear = Number(nextMonth.slice(0, 4));
+            return year === nextYear
+                ? `${cycleMonthName(month)} e ${cycleMonthName(nextMonth)} ${year}`
+                : `${cycleMonthName(month)} ${year} e ${cycleMonthName(nextMonth)} ${nextYear}`;
+        }
+
+        function getCycleRangeLabel(month) {
+            const period = getCyclePeriod(month);
+            if (cyclePreferences.mode !== 'custom') return getCycleMonthLabel(month);
+            const finalDate = new Date(`${period.endExclusive}T12:00:00`);
+            finalDate.setDate(finalDate.getDate() - 1);
+            const end = `${finalDate.getFullYear()}-${String(finalDate.getMonth() + 1).padStart(2, '0')}-${String(finalDate.getDate()).padStart(2, '0')}`;
+            return `Ciclo de ${formatDate(period.start)} a ${formatDate(end)}`;
         }
 
         function updateMonthFilterOptions() {
@@ -3795,11 +3975,11 @@
             const selectedMonth = select.value;
             const transactionMonths = [...new Set(transactions.flatMap(tx => {
                 const bank = tx.paymentMethod === 'credit' ? banks.find(item => item.id === tx.bankId) : null;
-                const month = bank ? getCardBillingMonth(tx, bank) : (tx.date || '').slice(0, 7);
+                const month = bank ? getCardBillingMonth(tx, bank) : getCycleMonthForDate(movementDate(tx));
                 return /^\d{4}-\d{2}$/.test(month) ? [month] : [];
             }))];
             banks.forEach(bank => Object.keys(bank.cardInvoiceAdjustments || {}).forEach(month => transactionMonths.push(month)));
-            const todayMonth = TODAY_STR.slice(0, 7);
+            const todayMonth = getCycleMonthForDate(TODAY_STR);
             const futureLimitDate = new Date(Number(todayMonth.slice(0, 4)), Number(todayMonth.slice(5, 7)) - 1 + 12, 1);
             const futureLimitMonth = `${futureLimitDate.getFullYear()}-${String(futureLimitDate.getMonth() + 1).padStart(2, '0')}`;
             const boundaries = [...transactionMonths, todayMonth, futureLimitMonth].sort();
@@ -3808,17 +3988,13 @@
             const cursor = new Date(`${first}-01T12:00:00`), end = new Date(`${last}-01T12:00:00`);
             while (cursor <= end) { months.push(`${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}`); cursor.setMonth(cursor.getMonth() + 1); }
             months.reverse();
-            const monthLabel = month => {
-                const label = new Date(`${month}-01T12:00:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).replace(' de ', ' ');
-                return label.charAt(0).toLocaleUpperCase('pt-BR') + label.slice(1);
-            };
-            select.innerHTML = months.map(month => `<option value="${month}" class="bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-100">${monthLabel(month)}</option>`).join('');
+            select.innerHTML = months.map(month => `<option value="${month}" class="bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-100">${getCycleMonthLabel(month)}</option>`).join('');
             select.value = months.includes(selectedMonth) ? selectedMonth : todayMonth;
             const display = document.getElementById('month-display');
             if (display) {
-                display.textContent = select.selectedOptions[0]?.textContent || monthLabel(todayMonth);
-                display.title = select.value === todayMonth ? 'Mês atual' : 'Clique para voltar ao mês atual';
-                display.setAttribute('aria-label', select.value === todayMonth ? 'Mês atual' : 'Voltar ao mês atual');
+                display.textContent = select.selectedOptions[0]?.textContent || getCycleMonthLabel(todayMonth);
+                display.title = cyclePreferences.mode === 'custom' ? getCycleRangeLabel(select.value) : select.value === todayMonth ? 'Mês atual' : 'Clique para voltar ao mês atual';
+                display.setAttribute('aria-label', cyclePreferences.mode === 'custom' ? getCycleRangeLabel(select.value) : select.value === todayMonth ? 'Mês atual' : 'Voltar ao mês atual');
             }
         }
 
@@ -3868,7 +4044,11 @@
         // --- Filtering & Data Calculation ---
         function getMonthlyEntries(month) {
             return transactions.filter(tx => {
-                if (!tx.isCardInvoiceSummary) return movementDate(tx)?.slice(0, 7) === month;
+                if (!tx.isCardInvoiceSummary) {
+                    if (cyclePreferences.mode !== 'custom') return movementDate(tx)?.slice(0, 7) === month;
+                    const bank = tx.paymentMethod === 'credit' ? banks.find(item => item.id === tx.bankId) : null;
+                    return bank ? getCardBillingMonth(tx, bank) === month : getCycleMonthForDate(movementDate(tx)) === month;
+                }
                 // Keep legacy totals only for statements without itemized purchases.
                 const bank = banks.find(b => b.id === tx.bankId);
                 if (!bank) return tx.date?.slice(0, 7) === month;
@@ -4041,7 +4221,9 @@
             return transactions.filter(tx => {
                 const bank = banks.find(item => item.id === tx.bankId);
                 const destination = banks.find(item => item.id === tx.toBankId);
-                const referenceMonth = String(movementDate(tx) || '').slice(0, 7);
+                const referenceMonth = cyclePreferences.mode === 'custom'
+                    ? (tx.paymentMethod === 'credit' && bank ? getCardBillingMonth(tx, bank) : getCycleMonthForDate(movementDate(tx)))
+                    : String(movementDate(tx) || '').slice(0, 7);
                 if (f.period==='month' && referenceMonth!==month) return false;
                 if (f.period==='range' && ((!referenceMonth) || (f.from && referenceMonth<f.from) || (f.to && referenceMonth>f.to))) return false;
                 if (f.bank && tx.bankId!==f.bank && tx.toBankId!==f.bank) return false;
@@ -4055,10 +4237,12 @@
 
         let activeSummaryType = null;
         let activeCategoryFilter = null;
+        let activeSummaryCardBankId = null;
 
         function openIncomeExpenseModal(type) {
             activeSummaryType = type;
             activeCategoryFilter = null;
+            activeSummaryCardBankId = null;
             updateIncomeExpenseModal();
             const modal = document.getElementById('summary-modal');
             modal.classList.remove('hidden');
@@ -4072,21 +4256,92 @@
             const isYield = activeSummaryType === 'yield';
             const periodSelect = document.getElementById('month-filter');
             const month = periodSelect.value || TODAY_STR.slice(0, 7);
+            const allExpenses = !isIncome && !isYield ? getMonthlyExpenseEntries(month) : [];
             const filtered = isYield
                 ? getFilteredTransactions().filter(isReserveYieldTransaction)
                 : isIncome
                     ? getFilteredTransactions().filter(tx => tx.type === 'income' && tx.paymentMethod !== 'credit')
-                    : getMonthlyExpenseEntries(month);
+                    : activeSummaryCardBankId
+                        ? allExpenses.filter(tx => tx.paymentMethod === 'credit' && String(tx.bankId) === String(activeSummaryCardBankId))
+                        : allExpenses;
             const total = filtered.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
             const periodLabel = periodSelect.selectedOptions[0]?.textContent || periodSelect.value;
-            document.getElementById('summary-modal-title').textContent = isYield ? 'Rendimentos das reservas' : isIncome ? 'Receitas' : 'Despesas';
+            const activeBank = banks.find(bank => String(bank.id) === String(activeSummaryCardBankId));
+            document.getElementById('summary-modal-title').textContent = isYield ? 'Rendimentos das reservas' : isIncome ? 'Receitas' : activeBank ? `Despesas • ${activeBank.name}` : 'Despesas';
+            document.getElementById('summary-modal-back').classList.toggle('hidden', !activeBank);
             document.getElementById('summary-modal-summary').textContent = `${filtered.length} lançamento${filtered.length !== 1 ? 's' : ''} • ${formatCurrency(total)} • ${periodLabel}`;
-            renderTransactionsList(filtered, 'summary-modal-list');
+            if (!isIncome && !isYield && !activeBank) renderExpenseSummaryGroups(allExpenses);
+            else renderTransactionsList(filtered, 'summary-modal-list');
+        }
+
+        function renderExpenseSummaryGroups(expenses) {
+            const root = document.getElementById('summary-modal-list');
+            root.replaceChildren();
+            const grouped = new Map();
+            const direct = [];
+            for (const tx of expenses) {
+                const bank = tx.paymentMethod === 'credit' ? banks.find(item => String(item.id) === String(tx.bankId) && item.hasCreditCard) : null;
+                if (!bank) { direct.push(tx); continue; }
+                const key = String(bank.id);
+                if (!grouped.has(key)) grouped.set(key, { bank, entries: [] });
+                grouped.get(key).entries.push(tx);
+            }
+            const bankOrder = getBanksInDisplayOrder();
+            const groups = [...grouped.values()].sort((a, b) => bankOrder.indexOf(a.bank) - bankOrder.indexOf(b.bank));
+            for (const group of groups) {
+                const total = group.entries.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'mb-2 flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-left transition-colors hover:border-brand-300 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-brand-500/50 dark:hover:bg-slate-800';
+                const logo = document.createElement('span');
+                logo.className = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl';
+                logo.style.backgroundColor = group.bank.color || '#334155';
+                logo.innerHTML = bankLogoMarkup(group.bank, 'h-6 w-6 rounded-full', 'text-[10px]');
+                const info = document.createElement('span');
+                info.className = 'min-w-0 flex-1';
+                const name = document.createElement('span');
+                name.className = 'block truncate text-sm font-semibold text-slate-900 dark:text-white';
+                name.textContent = group.bank.name;
+                const detail = document.createElement('span');
+                detail.className = 'mt-0.5 block text-xs text-slate-500 dark:text-slate-400';
+                detail.textContent = `${group.entries.length} item${group.entries.length === 1 ? '' : 's'} na fatura • Toque para ver as compras`;
+                info.append(name, detail);
+                const amount = document.createElement('span');
+                amount.className = 'shrink-0 text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400';
+                amount.textContent = formatCurrency(total);
+                const arrow = document.createElement('i');
+                arrow.className = 'ph-bold ph-caret-right shrink-0 text-slate-400';
+                button.append(logo, info, amount, arrow);
+                button.addEventListener('click', () => {
+                    activeSummaryCardBankId = group.bank.id;
+                    updateIncomeExpenseModal();
+                });
+                root.append(button);
+            }
+            if (direct.length) {
+                const directList = document.createElement('div');
+                directList.id = 'summary-direct-expenses';
+                directList.className = groups.length ? 'mt-2' : '';
+                root.append(directList);
+                renderTransactionsList(direct, directList.id);
+            }
+            if (!groups.length && !direct.length) {
+                const message = document.createElement('p');
+                message.className = 'py-12 text-center text-sm text-slate-500 dark:text-slate-400';
+                message.textContent = 'Nenhuma despesa encontrada neste período.';
+                root.append(message);
+            }
+        }
+
+        function showExpenseCardGroups() {
+            activeSummaryCardBankId = null;
+            updateIncomeExpenseModal();
         }
 
         function openCategoryTransactionsModal(categoryName) {
             activeSummaryType = null;
             activeCategoryFilter = categoryName;
+            activeSummaryCardBankId = null;
             updateCategoryTransactionsModal();
             const modal = document.getElementById('summary-modal');
             modal.classList.remove('hidden');
@@ -4096,12 +4351,13 @@
 
         function updateCategoryTransactionsModal() {
             if (!activeCategoryFilter) return;
+            document.getElementById('summary-modal-back').classList.add('hidden');
             const filtered = getCategoryExpenses()
                 .filter(tx => (tx.category || 'Outros').split(' · ')[0] === activeCategoryFilter)
                 .sort(compareTransactionDates);
             const total = filtered.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
             document.getElementById('summary-modal-title').textContent = `Despesas • ${activeCategoryFilter}`;
-            document.getElementById('summary-modal-summary').textContent = `${filtered.length} lançamento${filtered.length === 1 ? '' : 's'} • ${formatCurrency(total)} • ${formatInvoiceMonth(document.getElementById('month-filter').value || TODAY_STR.slice(0, 7))}`;
+            document.getElementById('summary-modal-summary').textContent = `${filtered.length} lançamento${filtered.length === 1 ? '' : 's'} • ${formatCurrency(total)} • ${getCycleMonthLabel(document.getElementById('month-filter').value || TODAY_STR.slice(0, 7))}`;
             renderTransactionsList(filtered, 'summary-modal-list');
         }
 
@@ -4111,6 +4367,7 @@
             modal.classList.remove('flex');
             activeSummaryType = null;
             activeCategoryFilter = null;
+            activeSummaryCardBankId = null;
         }
 
         let activeBankActivity = null;
@@ -4460,7 +4717,7 @@
             const targetBanks = banks;
             const totalFreeBalance = targetBanks.reduce((acc, b) => acc + getBankCurrentBalance(b), 0);
             const totalSavedInVaults = targetBanks.reduce((acc, b) => acc + getBankVaultsTotal(b), 0);
-            const actualMonth = TODAY_STR.slice(0, 7);
+            const actualMonth = getCycleMonthForDate(TODAY_STR);
             isMonthTransition = lastRenderedMonth !== null && selectedMonth !== lastRenderedMonth;
             lastRenderedMonth = selectedMonth;
             const isFutureProjection = selectedMonth > actualMonth;
@@ -4830,7 +5087,7 @@
         function renderChart() {
             const expenses = getCategoryExpenses();
             const periodLabel = document.getElementById('category-period-label');
-            if (periodLabel) periodLabel.textContent = `Distribuição dos gastos • ${formatInvoiceMonth(document.getElementById('month-filter')?.value || TODAY_STR.slice(0, 7))}`;
+            if (periodLabel) periodLabel.textContent = `Distribuição dos gastos • ${getCycleMonthLabel(document.getElementById('month-filter')?.value || TODAY_STR.slice(0, 7))}`;
             const paymentBreakdown = document.getElementById('category-payment-breakdown');
             if (paymentBreakdown) {
                 const credit = expenses.filter(tx => tx.paymentMethod === 'credit').reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
@@ -7095,6 +7352,7 @@
                     includeVaultsInTotal,
                     bankOrder: window.getFinflowBankOrder?.() || [],
                     displayPreferences: window.getFinflowDisplayPreferences?.() || [],
+                    cyclePreferences: window.getFinflowCyclePreferences?.() || { mode: 'calendar', startDay: 10 },
                     history: (() => { try { return window.readFinflowHistory(); } catch { return []; } })(),
                     historyDeletedIds: (() => { try { return JSON.parse(localStorage.getItem('finflow_history_deleted_v1') || '[]'); } catch { return []; } })()
                 }
@@ -7357,6 +7615,9 @@
                     const syncResult = await saveState();
                     if (Array.isArray(payload.bankOrder)) window.applyFinflowBankOrder?.(payload.bankOrder, { persist: true, render: false });
                     if (Array.isArray(payload.displayPreferences)) window.applyFinflowDisplayPreferences?.(payload.displayPreferences, { persist: true, render: false });
+                    if (payload.cyclePreferences && typeof payload.cyclePreferences === 'object') {
+                        window.applyFinflowCyclePreferences?.(payload.cyclePreferences, { persist: true, render: false });
+                    }
                     if (Array.isArray(payload.history)) {
                         const deletedIds = Array.isArray(payload.historyDeletedIds) ? payload.historyDeletedIds.filter(id => typeof id === 'string') : [];
                         localStorage.setItem('finflow_history_deleted_v1', JSON.stringify(deletedIds));
@@ -7376,13 +7637,13 @@
         function refreshLocalDay() {
             const nextDay = localDateKey(new Date());
             if (nextDay === TODAY_STR) return;
-            const previousMonth = TODAY_STR.slice(0, 7);
+            const previousMonth = getCycleMonthForDate(TODAY_STR);
             const select = document.getElementById('month-filter');
             const followCurrentMonth = !select?.value || select.value === previousMonth;
             TODAY_STR = nextDay;
             if (followCurrentMonth && select) {
                 updateMonthFilterOptions();
-                select.value = TODAY_STR.slice(0, 7);
+                select.value = getCycleMonthForDate(TODAY_STR);
             }
             renderApp();
         }
@@ -7674,7 +7935,7 @@
       }, 5000);
     </script>
     <script src="./finflow-demo-data.js"></script>
-    <script type="module" src="firebase-auth.js?v=finflow-314"></script>
+    <script type="module" src="firebase-auth.js?v=finflow-316"></script>
     <script>
       let installPrompt; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt=e; document.getElementById('install-app').classList.remove('hidden'); });
       document.getElementById('install-app').addEventListener('click', async () => { if (!installPrompt) return; installPrompt.prompt(); await installPrompt.userChoice; installPrompt=null; document.getElementById('install-app').classList.add('hidden'); });
