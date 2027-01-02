@@ -1212,6 +1212,7 @@
                 </div>
 
                 <div class="pt-3 flex items-center justify-end gap-2">
+                    <button id="transaction-delete-button" type="button" onclick="requestDeleteTransactionFromModal()" class="hidden mr-auto rounded-xl border border-rose-300 px-4 py-3 text-sm font-semibold text-rose-700 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-300 dark:hover:bg-rose-500/10">Excluir</button>
                     <button type="button" onclick="closeModal()" class="flex-1 sm:flex-initial px-4 py-3 sm:py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancelar</button>
                     <button id="transaction-save-button" type="submit" class="flex-1 sm:flex-initial px-5 py-3 sm:py-2.5 rounded-xl text-sm font-semibold border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-md shadow-indigo-950/30 hover:shadow-indigo-500/25 transition-all active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70">Salvar</button>
                 </div>
@@ -5852,6 +5853,7 @@
             if (txId) {
                 const tx = transactions.find(t => t.id === txId);
                 if (!tx) return;
+                document.getElementById('transaction-delete-button').classList.remove('hidden');
                 document.getElementById('modal-title').textContent = 'Editar Transação';
                 document.getElementById('tx-id').value = tx.id;
                 document.getElementById('tx-bank-snapshot').value = tx.bankSnapshot ? JSON.stringify(tx.bankSnapshot) : '';
@@ -5875,6 +5877,7 @@
                 populateCategoryOptions(tx.type, tx.category);
                 populateBankOptions(tx.bankId, tx.toBankId || '');
             } else {
+                document.getElementById('transaction-delete-button').classList.add('hidden');
                 document.getElementById('modal-title').textContent = 'Nova Transação';
                 document.querySelector('input[name="tx-type"][value="expense"]').checked = true;
                 document.querySelector('input[name="tx-method"][value="account"]').checked = true;
@@ -5897,6 +5900,26 @@
             modal.classList.add('hidden');
             modal.classList.remove('flex');
             hideTransactionSuggestions();
+        }
+
+        function requestDeleteTransactionFromModal() {
+            const id = document.getElementById('tx-id').value;
+            const tx = transactions.find(item => item.id === id);
+            if (!tx) return;
+            const recurring = isRecurringFixedExpense(tx) || (tx.manualCardReminder === true && tx.isFixed === true && !!tx.recurrenceId);
+            if (recurring) {
+                closeModal();
+                pendingFixedExpenseDeleteId = id;
+                document.getElementById('fixed-expense-delete-description').textContent = `${tx.desc} • a partir de ${formatDate(tx.date)}`;
+                const modal = document.getElementById('fixed-expense-delete-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                animateDialogFromTrigger(modal.firstElementChild);
+                return;
+            }
+            if (!window.confirm(`Excluir “${tx.desc}” de ${formatCurrency(tx.amount)}?`)) return;
+            closeModal();
+            deleteTransaction(id);
         }
 
         function addMonthsToKey(month, offset) {
@@ -6099,6 +6122,16 @@
             if (scope === 'all') {
                 transactions = transactions.filter(item => item.recurrenceId !== seriesId && item.id !== seriesId);
             } else if (scope === 'month') {
+                if (tx.manualCardReminder === true) {
+                    const skippedMonths = [...new Set(transactions.filter(item => item.recurrenceId === seriesId).flatMap(item => item.recurrenceSkippedMonths || []))];
+                    if (!skippedMonths.includes(month)) skippedMonths.push(month);
+                    transactions.filter(item => item.recurrenceId === seriesId || item.id === seriesId).forEach(item => { item.recurrenceSkippedMonths = skippedMonths; });
+                    saveState();
+                    closeFixedExpenseDeleteModal();
+                    renderApp();
+                    showToast('Lembrete excluído apenas deste mês.');
+                    return;
+                }
                 ensureFixedExpenseOccurrencesThrough(addMonthsToKey(month, 1));
                 const skippedMonths = [...new Set(transactions.filter(item => item.recurrenceId === seriesId).flatMap(item => item.recurrenceSkippedMonths || []))];
                 if (!skippedMonths.includes(month)) skippedMonths.push(month);
