@@ -1252,7 +1252,7 @@
             <div class="mt-5 grid gap-2">
                 <button type="button" onclick="confirmFixedExpenseEdit('all')" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-3 text-left text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">Alterar todas as ocorrências</button>
                 <button type="button" onclick="confirmFixedExpenseEdit('one')" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-3 text-left text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">Alterar somente esta ocorrência</button>
-                <button type="button" onclick="confirmFixedExpenseEdit('from')" class="w-full rounded-xl border border-brand-200 dark:border-brand-500/30 px-4 py-3 text-left text-sm font-semibold text-brand-700 dark:text-brand-300 hover:bg-brand-50 dark:hover:bg-brand-500/10">Alterar esta e as próximas</button>
+                <button type="button" onclick="confirmFixedExpenseEdit('from')" class="w-full rounded-xl border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 px-4 py-3 text-left text-sm font-semibold text-white shadow-md shadow-indigo-950/30 transition-all active:scale-[0.99]">Alterar esta e as próximas</button>
             </div>
             <button type="button" onclick="closeFixedExpenseEditModal()" class="mt-3 w-full rounded-xl px-4 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800">Cancelar edição</button>
         </div>
@@ -3452,11 +3452,12 @@
             const expenseTotal = expenseItems.reduce((sum, item) => sum + (item.kind === 'card' ? item.amount : item.tx.amount), 0);
             const incomeTotal = incomeItems.reduce((sum, item) => sum + item.tx.amount, 0);
             const transferTotal = transferItems.reduce((sum, item) => sum + item.tx.amount, 0);
+            const manualTotal = manualItems.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
             const cardData = [];
             if (expenseItems.length) cardData.push({ kind: 'expense', label: 'Despesas pendentes', count: expenseItems.length, total: expenseTotal, items: expenseItems, accent: '#fb7185', icon: 'ph-arrow-down-right' });
             if (incomeItems.length) cardData.push({ kind: 'income', label: 'Receitas pendentes', count: incomeItems.length, total: incomeTotal, items: incomeItems, accent: '#10b981', icon: 'ph-arrow-up-right' });
             if (transferItems.length) cardData.push({ kind: 'transfer', label: 'Transferências programadas', count: transferItems.length, total: transferTotal, items: transferItems, accent: '#0ea5e9', icon: 'ph-arrows-left-right' });
-            if (manualItems.length) cardData.push({ kind: 'manual-card-reminder', label: 'Efetivações pendentes', count: manualItems.length, total: 0, items: manualItems, accent: '#f59e0b', icon: 'ph-check-circle', showTotal: false });
+            if (manualItems.length) cardData.push({ kind: 'manual-card-reminder', label: 'Efetivações pendentes', count: manualItems.length, total: manualTotal, items: manualItems, accent: '#f59e0b', icon: 'ph-check-circle' });
 
             const track = document.getElementById('pending-carousel-track');
             track.style.setProperty('--pending-card-count', String(Math.max(1, cardData.length)));
@@ -3534,7 +3535,7 @@
             const carousel = document.getElementById('pending-carousel');
             if (!carousel) return;
             const active = Number(carousel.dataset.activeIndex || 0);
-            document.querySelectorAll('#pending-carousel-dots button').forEach((dot, index) => dot.className = `h-1.5 w-4 rounded-full transition-colors ${index === active ? 'bg-brand-500' : 'bg-slate-300 dark:bg-slate-700'}`);
+            document.querySelectorAll('#pending-carousel-dots button').forEach((dot, index) => dot.className = `h-1.5 w-4 rounded-full transition-colors ${index === active ? 'border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900' : 'bg-slate-300 dark:bg-slate-700'}`);
         }
         function scrollPendingCards(direction) {
             const carousel = document.getElementById('pending-carousel'), slides = [...document.querySelectorAll('#pending-carousel-track .pending-slide')];
