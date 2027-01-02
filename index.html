@@ -277,6 +277,8 @@
         .ff-more:hover{box-shadow:inset 0 0 0 1px #64748b}
         .ff-controls button:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
         #summary-modal-list > .ff-row + .ff-row {margin-top:4px}
+        .summary-card-bank-logo:has(img) { background-color:#fff!important; box-shadow:inset 0 0 0 1px rgba(148,163,184,.32); }
+        .summary-card-bank-logo img { position:static; display:block; width:84%; height:84%; object-fit:contain; object-position:center; }
         .ff-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center}
         .ff-row>div:first-child{grid-column:1}
         .ff-more svg{display:block;width:20px;height:20px}
@@ -4295,9 +4297,9 @@
                 button.type = 'button';
                 button.className = 'mb-2 flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-left transition-colors hover:border-brand-300 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-brand-500/50 dark:hover:bg-slate-800';
                 const logo = document.createElement('span');
-                logo.className = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl';
+                logo.className = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl';
                 logo.style.backgroundColor = group.bank.color || '#334155';
-                logo.innerHTML = bankLogoMarkup(group.bank, 'h-6 w-6 rounded-full', 'text-[10px]');
+                logo.innerHTML = bankLogoMarkup(group.bank, 'summary-card-bank-logo h-9 w-9 rounded-full', 'text-xs');
                 const info = document.createElement('span');
                 info.className = 'min-w-0 flex-1';
                 const name = document.createElement('span');
