@@ -5805,7 +5805,10 @@
             const amount = `${difference > 0 ? '+' : ''}${formatCurrency(difference)}`;
             const el = document.getElementById('balance-adjustment-difference');
             el.textContent = `${label}: ${amount}`;
-            el.className = `text-sm font-semibold ${difference > 0 ? 'text-emerald-600 dark:text-emerald-400' : difference < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-600 dark:text-slate-300'}`;
+            const differenceColor = isCard
+                ? (difference > 0 ? 'text-rose-600 dark:text-rose-400' : difference < 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-300')
+                : (difference > 0 ? 'text-emerald-600 dark:text-emerald-400' : difference < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-600 dark:text-slate-300');
+            el.className = `text-sm font-semibold ${differenceColor}`;
         }
 
         function closeBalanceAdjustmentModal() {
