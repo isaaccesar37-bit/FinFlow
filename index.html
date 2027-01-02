@@ -1147,6 +1147,13 @@
                 </div>
 
                 <div id="tx-recurrence-group" class="hidden rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2"><p class="text-xs font-semibold">Repetir mensalmente</p><div class="flex items-center gap-2"><div class="relative min-w-0 flex-1"><input id="tx-recurrence-count" type="number" min="1" max="120" placeholder="12" aria-label="Quantidade de meses" class="min-w-0 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 pr-8 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"><span class="absolute right-1 top-1/2 flex -translate-y-1/2 flex-col"><button id="tx-recurrence-increment" type="button" onclick="stepRecurrenceCount(1)" aria-label="Aumentar quantidade" class="flex h-4 w-5 items-center justify-center bg-transparent p-0 text-slate-400 hover:text-brand-500 focus-visible:outline-none disabled:opacity-30"><i class="ph-bold ph-caret-up text-[10px]"></i></button><button id="tx-recurrence-decrement" type="button" onclick="stepRecurrenceCount(-1)" aria-label="Diminuir quantidade" class="flex h-4 w-5 items-center justify-center bg-transparent p-0 text-slate-400 hover:text-brand-500 focus-visible:outline-none disabled:opacity-30"><i class="ph-bold ph-caret-down text-[10px]"></i></button></span></div><label class="flex shrink-0 cursor-pointer items-center gap-2 text-xs"><input id="tx-recurrence-permanent" type="checkbox" class="peer sr-only" onchange="setRecurrencePermanent(this.checked)"><span aria-hidden="true" class="relative h-3.5 w-3.5 shrink-0 rounded-sm border border-white bg-white after:absolute after:left-[3px] after:top-[1px] after:h-2 after:w-1 after:rotate-45 after:border-b-2 after:border-r-2 after:border-white after:opacity-0 after:content-[''] peer-checked:bg-brand-600 peer-checked:after:opacity-100 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-400 dark:bg-slate-900"></span>Permanente</label></div></div>
+                <div id="tx-manual-card-reminder-wrap" class="hidden rounded-xl border border-amber-300/60 bg-amber-50 p-3 dark:border-amber-500/25 dark:bg-amber-500/10">
+                    <label class="flex cursor-pointer items-start gap-2.5 text-xs font-semibold text-slate-800 dark:text-slate-100">
+                        <input id="tx-manual-card-reminder" type="checkbox" class="mt-0.5 h-4 w-4 accent-indigo-600">
+                        <span>Lembrar de autorizar a cobrança manualmente no cartão</span>
+                    </label>
+                    <p class="mt-1 pl-6 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">Desmarcado: a cobrança é recorrente e automática. Marcado: a pendência aparece na data mensal desta despesa e só entra na fatura quando tocar em “Efetivar cobrança”.</p>
+                </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label id="tx-amount-label" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Valor (R$)</label>
@@ -2149,6 +2156,7 @@
             catch { return { ...DEFAULT_CYCLE_PREFERENCES }; }
         }
         let cyclePreferences = readCyclePreferences();
+        let demoPreviousPreferences = null;
         let isEditingCycleSettings = false;
         function readDisplayPreferences() {
             try {
@@ -2650,30 +2658,57 @@
                 const demo = window.FINFLOW_DEMO_DATA;
                 if (!demo || !Array.isArray(demo.banks) || !Array.isArray(demo.transactions)) throw new Error('Dados de demonstração indisponíveis.');
                 const data = JSON.parse(JSON.stringify(demo));
+                demoPreviousPreferences = { includeVaultsInTotal, monthlyBudget, cyclePreferences: { ...cyclePreferences } };
+                const demoMonth = TODAY_STR.slice(0, 7);
+                const recurringDemoDays = {
+                    demo_tx_salary_jan_2027: 18,
+                    demo_tx_rent_jan_2027: 10,
+                    demo_tx_energy_jan_2027: 15,
+                    demo_tx_ifood_auto_jan_2027: 10,
+                    demo_tx_estacio_manual_jan_2027: 2,
+                    demo_tx_internet_manual_jan_2027: 19
+                };
+                data.transactions.forEach(tx => {
+                    const day = recurringDemoDays[tx.id];
+                    if (!day) return;
+                    tx.date = recurringDateForMonth(day, demoMonth);
+                    if (tx.recurrenceId) {
+                        tx.recurrenceMonth = demoMonth;
+                        tx.recurrenceStartMonth = demoMonth;
+                    }
+                });
                 try { localStorage.setItem('finflow_demo_active_v1', 'true'); } catch {}
                 window.isFinflowDemoMode = true;
                 banks = data.banks;
                 transactions = data.transactions;
-                monthlyBudget = 4500;
-                includeVaultsInTotal = false;
+                monthlyBudget = Number(data.monthlyBudget) || 4500;
+                includeVaultsInTotal = Boolean(data.includeVaultsInTotal);
+                cyclePreferences = normalizeCyclePreferences(data.cyclePreferences) || { mode: 'calendar', startDay: 1 };
+                syncCycleSettingsControls();
                 CATEGORIES = mergeFinflowCategories(CATEGORY_DEFAULTS);
                 bankOrder = [];
                 hiddenAmountFields = new Set();
                 hideBalanceAmounts = hideIncomeAmounts = hideExpenseAmounts = hideReserveAmounts = hideCreditAmounts = false;
                 syncDisplaySettingsControls();
-                const demoMonth = data.transactions.reduce((latest, tx) => typeof tx.date === 'string' && tx.date.slice(0, 7) > latest ? tx.date.slice(0, 7) : latest, '');
+                const latestDemoMonth = data.transactions.reduce((latest, tx) => typeof tx.date === 'string' && tx.date.slice(0, 7) > latest ? tx.date.slice(0, 7) : latest, '');
                 const authScreen = document.getElementById('auth-screen');
                 authScreen.classList.add('hidden'); authScreen.classList.remove('flex');
                 document.getElementById('demo-session-banner')?.classList.remove('hidden');
                 window.renderApp();
                 const month = document.getElementById('month-filter');
-                if (month && demoMonth && [...month.options].some(option => option.value === demoMonth)) {
-                    month.value = demoMonth;
+                if (month && latestDemoMonth && [...month.options].some(option => option.value === latestDemoMonth)) {
+                    month.value = latestDemoMonth;
                     window.renderApp();
                 }
                 window.showToast?.('Demonstração carregada. As alterações serão descartadas ao sair.');
             } catch (error) {
                 window.isFinflowDemoMode = false;
+                if (demoPreviousPreferences) {
+                    includeVaultsInTotal = demoPreviousPreferences.includeVaultsInTotal;
+                    monthlyBudget = demoPreviousPreferences.monthlyBudget;
+                    cyclePreferences = demoPreviousPreferences.cyclePreferences;
+                    demoPreviousPreferences = null;
+                }
                 try { localStorage.removeItem('finflow_demo_active_v1'); } catch {}
                 console.error('Não foi possível abrir a demonstração.', error);
                 window.showToast?.('Não foi possível carregar a demonstração. Tente novamente.', 'error');
@@ -2687,6 +2722,12 @@
             try { localStorage.removeItem('finflow_demo_active_v1'); } catch {}
             banks = []; transactions = []; monthlyBudget = 0; includeVaultsInTotal = false;
             CATEGORIES = mergeFinflowCategories(CATEGORY_DEFAULTS);
+            if (demoPreviousPreferences) {
+                includeVaultsInTotal = demoPreviousPreferences.includeVaultsInTotal;
+                monthlyBudget = demoPreviousPreferences.monthlyBudget;
+                cyclePreferences = demoPreviousPreferences.cyclePreferences;
+                demoPreviousPreferences = null;
+            }
             document.getElementById('demo-session-banner')?.classList.add('hidden');
             const loading = document.getElementById('app-loading');
             loading?.classList.add('hidden'); loading?.classList.remove('flex');
@@ -3153,6 +3194,23 @@
                     }
                 });
             });
+            const reminderTemplates = new Map();
+            transactions.filter(tx => tx.manualCardReminder === true && tx.type === 'reminder' && tx.paymentMethod === 'manual-reminder' && tx.isFixed === true && bankIds.has(tx.bankId)).forEach(tx => {
+                const key = tx.recurrenceId || tx.id;
+                const previous = reminderTemplates.get(key);
+                if (!previous || (tx.recurrenceStartMonth || tx.date.slice(0,7)) >= (previous.recurrenceStartMonth || previous.date.slice(0,7))) reminderTemplates.set(key, tx);
+            });
+            [...reminderTemplates.values()].forEach(tx => {
+                const start = tx.recurrenceStartMonth || tx.date.slice(0,7);
+                const end = tx.recurrenceEndMonth;
+                const skipped = Array.isArray(tx.recurrenceSkippedMonths) ? tx.recurrenceSkippedMonths : [];
+                const completed = Array.isArray(tx.manualCardReminderCompletedMonths) ? tx.manualCardReminderCompletedMonths : [];
+                if (month < start || (end && month > end) || skipped.includes(month) || completed.includes(month)) return;
+                const date = recurringDateForMonth(Number(tx.recurrenceAnchorDay) || Number(tx.date.slice(8,10)), month);
+                if (date > TODAY_STR) return;
+                const bank = banks.find(item => item.id === tx.bankId);
+                items.push({ kind:'manual-card-reminder', tx, bank, month, date, amount:Number(tx.amount)||0 });
+            });
             return items;
         }
 
@@ -3293,18 +3351,20 @@
 
         function openPendingModal(kind = 'all') {
             document.getElementById('pending-modal').dataset.kind = kind;
-            const labels = { expense: 'Despesas pendentes', income: 'Receitas pendentes', transfer: 'Transferências programadas', all: 'Pendências do período' };
+            const labels = { expense: 'Despesas pendentes', income: 'Receitas pendentes', transfer: 'Transferências programadas', 'manual-card-reminder': 'Efetivações pendentes', all: 'Pendências do período' };
             const rows = [...document.querySelectorAll('#pending-list [data-pending-kind]')];
             const selected = rows.filter(row => kind === 'all' || row.dataset.pendingKind === kind);
             rows.forEach(row => row.classList.toggle('hidden', kind !== 'all' && row.dataset.pendingKind !== kind));
             document.getElementById('pending-modal-title').textContent = labels[kind] || labels.all;
             const total = selected.reduce((sum, row) => sum + (Number(row.dataset.pendingAmount) || 0), 0);
-            const unit = kind === 'income' ? 'receita' : kind === 'transfer' ? 'transferência' : 'despesa';
+            const unit = kind === 'income' ? 'receita' : kind === 'transfer' ? 'transferência' : kind === 'manual-card-reminder' ? 'efetivação' : 'despesa';
             const countText = kind === 'all'
                 ? `${selected.length} pendência${selected.length === 1 ? '' : 's'}`
-                : `${selected.length} ${unit}${selected.length === 1 ? '' : 's'}`;
+                : kind === 'manual-card-reminder'
+                    ? `${selected.length} efetivação${selected.length === 1 ? '' : 'ões'}`
+                    : `${selected.length} ${unit}${selected.length === 1 ? '' : 's'}`;
             const monthLabel = document.getElementById('month-filter').selectedOptions[0]?.textContent || '';
-            document.getElementById('pending-modal-summary').textContent = `${monthLabel} • ${countText} • ${formatCurrency(total)}`;
+            document.getElementById('pending-modal-summary').textContent = `${monthLabel} • ${countText}${kind === 'manual-card-reminder' ? '' : ` • ${formatCurrency(total)}`}`;
             const modal = document.getElementById('pending-modal');
             modal.classList.remove('hidden'); modal.classList.add('flex');
             animateDialogFromTrigger(modal.firstElementChild);
@@ -3389,6 +3449,7 @@
             const expenseItems = items.filter(item => item.kind === 'card' || item.tx.type === 'expense');
             const incomeItems = items.filter(item => item.kind === 'transaction' && item.tx.type === 'income');
             const transferItems = items.filter(item => item.kind === 'transaction' && item.tx.type === 'transfer');
+            const manualItems = items.filter(item => item.kind === 'manual-card-reminder');
             const expenseTotal = expenseItems.reduce((sum, item) => sum + (item.kind === 'card' ? item.amount : item.tx.amount), 0);
             const incomeTotal = incomeItems.reduce((sum, item) => sum + item.tx.amount, 0);
             const transferTotal = transferItems.reduce((sum, item) => sum + item.tx.amount, 0);
@@ -3396,13 +3457,15 @@
             if (expenseItems.length) cardData.push({ kind: 'expense', label: 'Despesas pendentes', count: expenseItems.length, total: expenseTotal, items: expenseItems, accent: '#fb7185', icon: 'ph-arrow-down-right' });
             if (incomeItems.length) cardData.push({ kind: 'income', label: 'Receitas pendentes', count: incomeItems.length, total: incomeTotal, items: incomeItems, accent: '#10b981', icon: 'ph-arrow-up-right' });
             if (transferItems.length) cardData.push({ kind: 'transfer', label: 'Transferências programadas', count: transferItems.length, total: transferTotal, items: transferItems, accent: '#0ea5e9', icon: 'ph-arrows-left-right' });
+            if (manualItems.length) cardData.push({ kind: 'manual-card-reminder', label: 'Efetivações pendentes', count: manualItems.length, total: 0, items: manualItems, accent: '#f59e0b', icon: 'ph-check-circle', showTotal: false });
 
             const track = document.getElementById('pending-carousel-track');
             track.style.setProperty('--pending-card-count', String(Math.max(1, cardData.length)));
             track.innerHTML = cardData.map(card => {
                 const marks = new Map();
                 card.items.forEach(item => {
-                    if (item.kind === 'card') marks.set(item.bank.id, item.bank);
+                        if (item.kind === 'card') marks.set(item.bank.id, item.bank);
+                        else if (item.kind === 'manual-card-reminder' && item.bank) marks.set(item.bank.id, item.bank);
                     else {
                         const from = banks.find(bank => bank.id === item.tx.bankId);
                         const to = item.tx.type === 'transfer' ? banks.find(bank => bank.id === item.tx.toBankId) : null;
@@ -3411,12 +3474,12 @@
                     }
                 });
                 const logos = [...marks.values()].slice(0, 4).map(bank => bankLogoMarkup(bank, 'ff-pending-bank h-8 w-8 rounded-full shadow-sm')).join('');
-                const plural = card.kind === 'income' ? 'receita' : card.kind === 'transfer' ? 'transferência' : 'despesa';
+                const plural = card.kind === 'income' ? 'receita' : card.kind === 'transfer' ? 'transferência' : card.kind === 'manual-card-reminder' ? 'efetivação' : 'despesa';
                 return `<article class="pending-slide min-w-full snap-center rounded-2xl border border-slate-200/80 dark:border-slate-700/70 bg-white dark:bg-slate-900 px-4 py-4 text-center" style="--pending-accent:${card.accent}">
                     <div class="pending-slide-content">
                     <div class="mb-2 flex h-9 items-center justify-center gap-2">${logos || `<span class="flex h-9 w-9 items-center justify-center rounded-full" style="background:color-mix(in srgb, var(--pending-accent) 12%, transparent);color:var(--pending-accent)"><i class="ph-bold ${card.icon} text-lg"></i></span>`}</div>
                     <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">${card.count} ${plural}${card.count === 1 ? '' : 's'} ${card.count ? 'pendente' + (card.count === 1 ? '' : 's') : 'pendentes'}</p>
-                    <p class="mt-1 text-lg font-bold tabular-nums" style="color:var(--pending-accent)">${formatCurrency(card.total)}</p>
+                    ${card.showTotal === false ? '' : `<p class="mt-1 text-lg font-bold tabular-nums" style="color:var(--pending-accent)">${formatCurrency(card.total)}</p>`}
                     <button type="button" onclick="openPendingModal('${card.kind}')" class="mt-3 rounded-full px-5 py-2 text-sm font-semibold" style="background:rgba(148,163,184,.12);color:var(--pending-accent)">Verificar</button>
                     </div>
                 </article>`;
@@ -3434,12 +3497,13 @@
             if (expenseItems.length) pendingParts.push(`${expenseItems.length} despesa${expenseItems.length === 1 ? '' : 's'} • ${formatCurrency(expenseTotal)}`);
             if (incomeItems.length) pendingParts.push(`${incomeItems.length} receita${incomeItems.length === 1 ? '' : 's'} • ${formatCurrency(incomeTotal)}`);
             if (transferItems.length) pendingParts.push(`${transferItems.length} transferência${transferItems.length === 1 ? '' : 's'} • ${formatCurrency(transferTotal)}`);
+            if (manualItems.length) pendingParts.push(`${manualItems.length} efetivação${manualItems.length === 1 ? '' : 'ões'}`);
             document.getElementById('pending-modal-summary').textContent = `${pendingMonthLabel} • ${pendingParts.join(' • ')}`;
             renderTransactionsList(items, 'pending-list');
             const pendingModal = document.getElementById('pending-modal');
             if (!pendingModal.classList.contains('hidden')) {
                 const kind = pendingModal.dataset.kind || 'all';
-                if (items.some(item => kind === 'all' || (item.kind === 'card' ? 'expense' : item.tx.type) === kind)) openPendingModal(kind);
+                if (items.some(item => kind === 'all' || (item.kind === 'card' ? 'expense' : item.kind) === kind || (item.kind === 'transaction' && item.tx.type === kind))) openPendingModal(kind);
                 else closePendingModal();
             }
         }
@@ -4137,6 +4201,7 @@
         // --- Filtering & Data Calculation ---
         function getMonthlyEntries(month) {
             return transactions.filter(tx => {
+                if (tx.manualCardReminder === true) return false;
                 if (!tx.isCardInvoiceSummary) {
                     if (cyclePreferences.mode !== 'custom') return movementDate(tx)?.slice(0, 7) === month;
                     const bank = tx.paymentMethod === 'credit' ? banks.find(item => item.id === tx.bankId) : null;
@@ -4357,6 +4422,7 @@
             const query = (document.getElementById('search-input')?.value || '').trim().toLocaleLowerCase('pt-BR');
             const f=historyFilterValues();
             return transactions.filter(tx => {
+                if(tx.manualCardReminder===true) return false;
                 const bank = banks.find(item => item.id === tx.bankId);
                 const destination = banks.find(item => item.id === tx.toBankId);
                 const referenceMonth = cyclePreferences.mode === 'custom'
@@ -5061,6 +5127,7 @@
             const pendingList = containerId === 'pending-list';
             container.innerHTML = filtered.map(item => {
                 if (pendingList && item.kind === 'card') return pendingInvoiceRow(item);
+                if (pendingList && item.kind === 'manual-card-reminder') return pendingManualReminderRow(item);
                 const tx = pendingList ? item.tx : item;
                 const overdue = pendingList && tx.type === 'expense' && tx.date.slice(0, 7) < document.getElementById('month-filter').value;
                 const isIncome = tx.type === 'income';
@@ -5406,7 +5473,10 @@
             const installmentsGroup = document.getElementById('installments-group');
             const stabilityGroup = document.getElementById('tx-stability-group');
             const recurrenceGroup = document.getElementById('tx-recurrence-group');
-            const updateRecurrence = () => recurrenceGroup?.classList.toggle('hidden', type === 'transfer' || document.querySelector('input[name="tx-stability"]:checked')?.value !== 'fixed');
+            const updateRecurrence = () => {
+                recurrenceGroup?.classList.toggle('hidden', type === 'transfer' || document.querySelector('input[name="tx-stability"]:checked')?.value !== 'fixed');
+                updateManualCardReminderVisibility();
+            };
             document.querySelectorAll('input[name="tx-stability"]').forEach(input => input.onchange = updateRecurrence);
             const catGroup = document.getElementById('tx-category-group');
             const toBankGroup = document.getElementById('tx-to-bank-group');
@@ -5728,6 +5798,21 @@
                 installmentsGroup.classList.add('hidden');
                 document.getElementById('tx-amount-label').textContent = 'Valor (R$)';
             }
+            updateManualCardReminderVisibility();
+        }
+
+        function updateManualCardReminderVisibility() {
+            const wrap = document.getElementById('tx-manual-card-reminder-wrap');
+            if (!wrap) return;
+            const type = document.querySelector('input[name="tx-type"]:checked')?.value;
+            const method = document.querySelector('input[name="tx-method"]:checked')?.value;
+            const stability = document.querySelector('input[name="tx-stability"]:checked')?.value;
+            const installments = Number(document.getElementById('tx-installments')?.value) || 1;
+            const customVisible = !document.getElementById('custom-installments-wrap')?.classList.contains('hidden');
+            const installmentCount = customVisible ? Number(document.getElementById('tx-custom-installments')?.value) || 1 : installments;
+            const eligible = type === 'expense' && method === 'credit' && stability === 'fixed' && installmentCount <= 1;
+            wrap.classList.toggle('hidden', !eligible);
+            if (!eligible) document.getElementById('tx-manual-card-reminder').checked = false;
         }
 
         function setRecurrencePermanent(isPermanent) {
@@ -5760,6 +5845,7 @@
             document.getElementById('tx-recurrence-count').disabled = false;
             document.getElementById('tx-recurrence-count').value = '';
             document.getElementById('tx-recurrence-permanent').checked = false;
+            document.getElementById('tx-manual-card-reminder').checked = false;
             document.getElementById('tx-id').value = '';
             populateBankOptions();
 
@@ -5770,11 +5856,12 @@
                 document.getElementById('tx-id').value = tx.id;
                 document.getElementById('tx-bank-snapshot').value = tx.bankSnapshot ? JSON.stringify(tx.bankSnapshot) : '';
                 document.getElementById('tx-to-bank-snapshot').value = tx.toBankSnapshot ? JSON.stringify(tx.toBankSnapshot) : '';
-                document.querySelector(`input[name="tx-type"][value="${tx.type}"]`).checked = true;
+                const formType = tx.manualCardReminder === true ? 'expense' : tx.type;
+                document.querySelector(`input[name="tx-type"][value="${formType}"]`).checked = true;
                 onTxTypeChange();
                 document.querySelector(`input[name="tx-stability"][value="${tx.isFixed === true ? 'fixed' : 'variable'}"]`).checked = true;
-                if (tx.type === 'expense') {
-                    const method = tx.paymentMethod || 'account';
+                if (formType === 'expense') {
+                    const method = tx.manualCardReminder === true ? 'credit' : tx.paymentMethod || 'account';
                     document.querySelector(`input[name="tx-method"][value="${method}"]`).checked = true;
                     onPaymentMethodChange();
                 }
@@ -5783,6 +5870,7 @@
                 formatMoneyField(document.getElementById('tx-amount'));
                 document.getElementById('tx-date').value = tx.date;
                 document.getElementById('tx-time').value = tx.time || '';
+                document.getElementById('tx-manual-card-reminder').checked = tx.manualCardReminder === true;
                 if (tx.recurrenceEndMonth) { document.getElementById('tx-recurrence-count').value = Math.max(1, ((Number(tx.recurrenceEndMonth.slice(0,4))-Number(tx.date.slice(0,4)))*12 + Number(tx.recurrenceEndMonth.slice(5,7))-Number(tx.date.slice(5,7)) + 1)); } else if (tx.recurrenceId) document.getElementById('tx-recurrence-permanent').checked = true;
                 populateCategoryOptions(tx.type, tx.category);
                 populateBankOptions(tx.bankId, tx.toBankId || '');
@@ -5798,6 +5886,7 @@
             }
 
             setRecurrencePermanent(document.getElementById('tx-recurrence-permanent').checked);
+            updateManualCardReminderVisibility();
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             animateDialogFromTrigger(modal.firstElementChild);
@@ -6041,7 +6130,11 @@
                 ? (parseInt(document.getElementById('tx-custom-installments').value, 10) || 1)
                 : (parseInt(document.getElementById('tx-installments').value, 10) || 1);
             const existingForEdit = id ? transactions.find(item => item.id === id) : null;
-            const repeatsMonthly = type !== 'transfer' && isFixed && !(paymentMethod === 'credit' && installments > 1) && existingForEdit?.recurrenceDisabled !== true;
+            const manualCardReminder = type === 'expense' && paymentMethod === 'credit' && isFixed && installments <= 1 && document.getElementById('tx-manual-card-reminder').checked;
+            const repeatsMonthly = type !== 'transfer' && isFixed && !(paymentMethod === 'credit' && installments > 1) && !manualCardReminder && existingForEdit?.recurrenceDisabled !== true;
+            const manualReminderEndMonth = manualCardReminder && !document.getElementById('tx-recurrence-permanent').checked
+                ? addMonthsToKey(date.slice(0, 7), Math.max(1, Number(document.getElementById('tx-recurrence-count').value) || 12) - 1)
+                : undefined;
 
             if (isNaN(amount) || amount <= 0) return;
 
@@ -6064,7 +6157,7 @@
                 const idx = transactions.findIndex(t => t.id === id);
                 if (idx !== -1) {
                     const previous = transactions[idx];
-                    if (!recurrenceEditScope && isRecurringFixedExpense(previous)) {
+                    if (!recurrenceEditScope && isRecurringFixedExpense(previous) && !manualCardReminder) {
                         document.getElementById('fixed-expense-edit-description').textContent = `${desc} • ${formatDate(previous.date)}`;
                         const scopeModal = document.getElementById('fixed-expense-edit-modal');
                         scopeModal.classList.remove('hidden'); scopeModal.classList.add('flex'); animateDialogFromTrigger(scopeModal.firstElementChild);
@@ -6072,7 +6165,11 @@
                     }
                     const bankSnapshot = !activeSelectedBank && previous.bankSnapshot?.id === bankId ? previous.bankSnapshot : undefined;
                     const toBankSnapshot = !banks.some(bank => bank.id === toBankId) && previous.toBankSnapshot?.id === toBankId ? previous.toBankSnapshot : undefined;
-                    const changes = { type, paymentMethod, isFixed, desc, amount, date, time, category, bankId, toBankId, bankSnapshot, toBankSnapshot };
+                    const changes = {
+                        type: manualCardReminder ? 'reminder' : type,
+                        paymentMethod: manualCardReminder ? 'manual-reminder' : paymentMethod,
+                        isFixed, desc, amount, date, time, category, bankId, toBankId, bankSnapshot, toBankSnapshot, manualCardReminder
+                    };
                     if (paymentMethod === 'credit') {
                         if (bankSnapshot) changes.invoiceMonth = getCardBillingMonth({ date }, bankSnapshot);
                         else if (previous.bankSnapshot) changes.invoiceMonth = undefined;
@@ -6091,11 +6188,12 @@
                             ...previous, ...changes, status,
                             completedAt: status === 'completed' ? (previous.completedAt || TODAY_STR) : undefined,
                             useCompletionDate: status === 'completed' && previous.date === date && paymentMethod !== 'credit' ? previous.useCompletionDate : undefined,
-                            recurrenceId: recurrenceId || undefined,
-                            recurrenceMonth: repeatsMonthly ? date.slice(0, 7) : undefined,
-                            recurrenceStartMonth: repeatsMonthly ? (previous.recurrenceStartMonth || date.slice(0, 7)) : undefined,
-                            recurrenceAnchorDay: repeatsMonthly ? (previous.recurrenceAnchorDay || Number(date.slice(8, 10))) : undefined,
-                            recurrenceEndMonth: repeatsMonthly && document.getElementById('tx-recurrence-permanent').checked ? undefined : repeatsMonthly ? addMonthsToKey(date.slice(0,7), Math.max(1, Number(document.getElementById('tx-recurrence-count').value)||12)-1) : undefined
+                            recurrenceId: manualCardReminder ? (previous.recurrenceId || previous.id) : recurrenceId || undefined,
+                            recurrenceMonth: manualCardReminder || repeatsMonthly ? date.slice(0, 7) : undefined,
+                            recurrenceStartMonth: manualCardReminder ? date.slice(0, 7) : repeatsMonthly ? (previous.recurrenceStartMonth || date.slice(0, 7)) : undefined,
+                            recurrenceAnchorDay: manualCardReminder ? Number(date.slice(8, 10)) : repeatsMonthly ? (previous.recurrenceAnchorDay || Number(date.slice(8, 10))) : undefined,
+                            recurrenceEndMonth: manualCardReminder ? manualReminderEndMonth : repeatsMonthly && document.getElementById('tx-recurrence-permanent').checked ? undefined : repeatsMonthly ? addMonthsToKey(date.slice(0,7), Math.max(1, Number(document.getElementById('tx-recurrence-count').value)||12)-1) : undefined,
+                            recurrenceDisabled: false
                         };
                         if (recurrenceId) {
                             const seriesEndMonth = transactions[idx].recurrenceEndMonth;
@@ -6144,8 +6242,8 @@
                     id: newId,
                     desc,
                     amount,
-                    type,
-                    paymentMethod,
+                    type: manualCardReminder ? 'reminder' : type,
+                    paymentMethod: manualCardReminder ? 'manual-reminder' : paymentMethod,
                     isFixed,
                     status: type === 'expense' && paymentMethod === 'credit'
                         ? getCardTransactionStatus(bankId, date)
@@ -6155,11 +6253,12 @@
                     toBankId,
                     date,
                     time,
-                    recurrenceId: repeatsMonthly ? newId : undefined,
-                    recurrenceMonth: repeatsMonthly ? date.slice(0, 7) : undefined,
-                    recurrenceStartMonth: repeatsMonthly ? date.slice(0, 7) : undefined,
-                    recurrenceAnchorDay: repeatsMonthly ? Number(date.slice(8, 10)) : undefined,
-                    recurrenceEndMonth: repeatsMonthly && document.getElementById('tx-recurrence-permanent').checked ? undefined : repeatsMonthly ? addMonthsToKey(date.slice(0,7), Math.max(1, Number(document.getElementById('tx-recurrence-count').value)||12)-1) : undefined
+                    recurrenceId: repeatsMonthly || manualCardReminder ? newId : undefined,
+                    recurrenceMonth: repeatsMonthly || manualCardReminder ? date.slice(0, 7) : undefined,
+                    recurrenceStartMonth: repeatsMonthly || manualCardReminder ? date.slice(0, 7) : undefined,
+                    recurrenceAnchorDay: repeatsMonthly || manualCardReminder ? Number(date.slice(8, 10)) : undefined,
+                    recurrenceEndMonth: manualCardReminder ? manualReminderEndMonth : repeatsMonthly && document.getElementById('tx-recurrence-permanent').checked ? undefined : repeatsMonthly ? addMonthsToKey(date.slice(0,7), Math.max(1, Number(document.getElementById('tx-recurrence-count').value)||12)-1) : undefined,
+                    manualCardReminder
                 });
                 successMessage = type === 'transfer' ? 'Transferência realizada com sucesso!' : 'Transação registrada com sucesso!';
             }
@@ -7879,8 +7978,8 @@
             const definitions = [
                 ['banks', 'Bancos', 'ph-bank'],
                 ['income-expense', 'Receitas e despesas', 'ph-chart-pie-slice'],
-                ['balance', 'Saldo', 'ph-house'],
-                ['cash-plan', 'Caixa', 'ph-wallet'],
+                ['balance', 'Saldo', 'ph-money-wavy'],
+                ['cash-plan', 'Caixa', 'ph-calendar-check'],
                 ['transactions', 'Transações', 'ph-receipt']
             ];
             const navigation = document.createElement('nav');
@@ -8591,7 +8690,7 @@ function openTransactionDetails(id, trigger) {
     const type=tx.type==='income'?'Receita':tx.type==='transfer'?'Transferência':'Despesa';
     document.getElementById('transaction-detail-description').textContent=tx.desc || 'Lançamento';
     const amount=document.getElementById('transaction-detail-amount');
-    amount.textContent=(tx.type==='income'?'+ ':tx.type==='expense'?'− ':'')+formatCurrency(Number(tx.amount)||0);
+    amount.textContent=(tx.type==='income'?'+ ':tx.type==='expense'||tx.manualCardReminder===true?'− ':'')+formatCurrency(Number(tx.amount)||0);
     amount.className='mt-1 text-xl font-bold tabular-nums '+(tx.type==='income'?'text-emerald-500':tx.type==='expense'?'text-rose-500':'text-sky-500');
     const fields=document.getElementById('transaction-detail-fields');
     fields.replaceChildren();
@@ -8600,9 +8699,10 @@ function openTransactionDetails(id, trigger) {
         ['Data',tx.date?formatDate(tx.date)+transactionTimeLabel(tx):''],
         ['Conta',bank?.name || 'Conta removida'],
         ['Destino',tx.type==='transfer' ? destination?.name || 'Destino removido' : ''],
-        ['Pagamento',tx.type==='expense'?(tx.paymentMethod==='credit'?'Cartão de crédito':'Saldo em conta'):''],
+        ['Pagamento',tx.manualCardReminder===true?'Cartão de crédito':tx.type==='expense'?(tx.paymentMethod==='credit'?'Cartão de crédito':'Saldo em conta'):''],
         ['Categoria',tx.category],
         ['Classificação',typeof tx.isFixed==='boolean' && tx.type!=='transfer'?(tx.isFixed?'Fixa':'Variável'):''],
+        ['Lembrete',tx.manualCardReminder===true?'Autorizar cobrança manualmente no cartão':''],
         ['Situação',tx.status==='completed'?'Efetivada':tx.status==='pending'?'Pendente':''],
     ];
     if(!transactionTimeLabel(tx) && registrationLabel(tx)) rows.push(['Registro',registrationLabel(tx).replace(/^ • /,'')]);
@@ -8798,12 +8898,13 @@ function getDueAgendaItems() {
             const date=item.month+'-'+String(Math.min(Number(item.bank.dueDay)||10,last)).padStart(2,'0');
             return {...item,date,title:'Fatura do cartão • '+item.bank.name,type:'Fatura',amount:item.amount};
         }
+        if(item.kind==='manual-card-reminder') return {...item,title:'Efetivar cobrança · '+(item.tx.desc || 'Despesa fixa')+(item.bank?' · '+item.bank.name:''),type:'Lembrete de efetivação',amount:item.amount};
         const tx=item.tx;
         const type=tx.type==='income'?'Receita':tx.type==='expense'?'Despesa':'Transferência';
         return {...item,date:tx.date,title:tx.desc || type,type,amount:Number(tx.amount)||0};
     });
     const fixedCardCharges=transactions
-        .filter(tx=>tx.type==='expense' && tx.paymentMethod==='credit' && tx.isFixed===true && tx.recurrenceDisabled!==true && !(Number(tx.installments)>1) && tx.date?.startsWith(month))
+        .filter(tx=>tx.type==='expense' && tx.paymentMethod==='credit' && tx.isFixed===true && tx.manualCardReminder!==true && tx.recurrenceDisabled!==true && !(Number(tx.installments)>1) && tx.date?.startsWith(month))
         .map(tx=>{
             const bank=banks.find(item=>item.id===tx.bankId);
             return {kind:'card-charge',tx,bank,date:tx.date,title:(tx.desc || 'Compra fixa')+(bank?' · '+bank.name:''),type:'Cobrança no cartão',amount:Number(tx.amount)||0};
@@ -8813,12 +8914,34 @@ function getDueAgendaItems() {
       .sort((a,b)=>a.date.localeCompare(b.date));
 }
 function agendaDueLabel(date,item) {
+    if(item?.kind==='manual-card-reminder') return date<TODAY_STR?'Pendente de efetivação':date===TODAY_STR?'Hoje':'Efetivação prevista';
     if(item?.kind==='card-charge') return date<TODAY_STR?'Lançada':date===TODAY_STR?'Hoje':'Prevista';
     return date<TODAY_STR?'Atrasado':date===TODAY_STR?'Hoje':'Próximo';
 }
 function agendaAmount(item) {
     const field=item.type==='Receita'?'income':item.type==='Transferência'?'balance':'expense';
     return displayAmount(field,item.amount);
+}
+function effectiveManualCardReminder(item) {
+    const template=item?.tx;
+    if(!template || item.kind!=='manual-card-reminder') return;
+    const completed=Array.isArray(template.manualCardReminderCompletedMonths) ? template.manualCardReminderCompletedMonths : [];
+    if(completed.includes(item.date.slice(0,7))) return;
+    if(!item.bank?.hasCreditCard) { showToast('O cartão desta despesa não está disponível.', 'error'); return; }
+    if(!window.confirm(`Efetivar a cobrança de “${template.desc}” no cartão ${item.bank.name}? Ela será lançada na fatura conforme a data de hoje.`)) return;
+    const chargeDate=TODAY_STR;
+    transactions.push({
+        id:createTransactionId(), desc:template.desc, amount:Number(template.amount)||0, type:'expense', paymentMethod:'credit',
+        isFixed:false, status:getCardTransactionStatus(template.bankId,chargeDate), category:template.category,
+        bankId:template.bankId, toBankId:null, date:chargeDate, time:currentLocalTime(),
+        manualCardReminderSourceId:template.id, manualCardReminderMonth:item.date.slice(0,7)
+    });
+    template.manualCardReminderCompletedMonths=[...new Set([...completed,item.date.slice(0,7)])];
+    document.getElementById('due-agenda-dialog')?.close();
+    closePendingModal();
+    saveState();
+    renderApp();
+    showToast('Cobrança efetivada e lançada no cartão.');
 }
 function renderDueAgendaPreview() {
     const root=document.getElementById('home-agenda-preview'), summary=document.getElementById('home-agenda-summary');
@@ -8837,6 +8960,16 @@ function renderDueAgendaPreview() {
         row.append(name,date);root.append(row);
     }
 }
+function pendingManualReminderRow(item) {
+    const bankName=item.bank?.name || 'Cartão';
+    return `<div class="ff-row ff-pending-row gap-x-3 gap-y-2 rounded-2xl border border-amber-300/60 bg-amber-50 p-3 dark:border-amber-500/25 dark:bg-amber-500/10" data-pending-kind="manual-card-reminder" data-pending-amount="0">
+        <div class="flex min-w-0 items-center gap-3"><div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-500 text-white"><i class="ph-bold ph-bell-ringing text-lg"></i></div>
+        <div class="min-w-0 break-words"><p class="text-sm font-semibold text-slate-900 dark:text-white">${escapeHistoryText(item.tx.desc || 'Despesa fixa')}</p>
+        <p class="mt-1 text-xs text-slate-600 dark:text-slate-300">Efetivar cobrança no cartão ${escapeHistoryText(bankName)} · ${formatDate(item.date)}</p><p class="mt-1 text-xs font-semibold text-amber-700 dark:text-amber-300">${formatCurrency(item.amount)}</p></div></div>
+        <div class="ff-controls"><button type="button" class="ff-confirm" onclick="effectiveManualCardReminder({kind:'manual-card-reminder',tx:transactions.find(item=>item.id==='${escapeHistoryText(item.tx.id)}'),bank:banks.find(item=>item.id==='${escapeHistoryText(item.tx.bankId)}'),date:'${item.date}'})">${confirmationMark()}<span>Efetivar cobrança</span></button>
+        <button type="button" class="ff-more" title="Editar lembrete" aria-label="Editar lembrete" onclick="closePendingModal();openModal('${escapeHistoryText(item.tx.id)}')"><i class="ph ph-pencil-simple text-lg"></i></button></div>
+    </div>`;
+}
 function openDueAgenda(trigger) {
     const dialog=document.getElementById('due-agenda-dialog'), root=document.getElementById('due-agenda-list');
     if(dialog.open) return;
@@ -8845,6 +8978,17 @@ function openDueAgenda(trigger) {
     root.replaceChildren();const items=getDueAgendaItems();
     if(!items.length) {const p=document.createElement('p');p.className='text-sm text-slate-500';p.textContent='Nenhum vencimento pendente neste período.';root.append(p);}
     for(const item of items) {
+        if(item.kind==='manual-card-reminder') {
+            const card=document.createElement('div');card.className='rounded-xl border border-amber-300/60 bg-amber-50 p-3 dark:border-amber-500/25 dark:bg-amber-500/10';
+            const title=document.createElement('p'),sub=document.createElement('p'),value=document.createElement('p');
+            title.className='text-sm font-semibold';title.textContent=item.title;
+            sub.className='mt-1 text-xs text-slate-600 dark:text-slate-300';sub.textContent=formatDate(item.date)+' · '+agendaDueLabel(item.date,item)+' · '+item.type;
+            value.className='mt-1 text-sm font-semibold';value.textContent=agendaAmount(item);
+            const actions=document.createElement('div');actions.className='mt-3 flex flex-wrap gap-2';
+            const complete=document.createElement('button');complete.type='button';complete.className='rounded-lg bg-amber-600 px-3 py-2 text-xs font-semibold text-white hover:bg-amber-700';complete.textContent='Efetivar cobrança';complete.addEventListener('click',()=>effectiveManualCardReminder(item));
+            const edit=document.createElement('button');edit.type='button';edit.className='rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-white dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800';edit.textContent='Editar lembrete';edit.addEventListener('click',()=>{dialog.close();openModal(item.tx.id);});
+            actions.append(complete,edit);card.append(title,sub,value,actions);root.append(card);continue;
+        }
         const button=document.createElement('button');button.type='button';
         button.className='block w-full text-left rounded-xl border border-slate-200 dark:border-slate-700 p-3 hover:bg-slate-100 dark:hover:bg-slate-800';
         const title=document.createElement('span'), sub=document.createElement('span'), value=document.createElement('span');
