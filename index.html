@@ -134,7 +134,8 @@
         .sign-out-button { min-height: 2.5rem; }
         #banks-grid { grid-auto-rows: auto; grid-auto-flow: row; row-gap: 12px; align-items: start; }
         @media (min-width: 768px) { #banks-grid { grid-auto-rows: 4px; grid-auto-flow: dense; row-gap: 8px; } }
-        .home-tab-navigation { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); align-items: center; gap: .2rem; width: 100%; max-width: 38rem; min-height: 64px; margin: .45rem auto .9rem; padding: 4px 8px; border: 1px solid #29334a; border-radius: 9999px; background: #101827; }
+        .home-tab-navigation { position: fixed; top: var(--home-tab-sticky-top, 0px); left: 50%; z-index: 29; isolation: isolate; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); align-items: center; gap: .2rem; width: min(38rem, calc(100vw - 1rem)); min-height: 64px; margin: 0; padding: 4px 8px; border: 1px solid #29334a; border-radius: 9999px; background: #101827; transform: translateX(-50%); }
+        .home-tab-navigation-spacer { flex: 0 0 86px; height: 86px; }
         .home-tab-navigation::before { content:none; }
         .home-tab-indicator { position: absolute; z-index: 0; top: 0; height: 0; left: 0; border: 1px solid rgba(129,140,248,.38); border-radius: 9999px; background: rgba(79,70,229,.28); box-shadow: 0 2px 10px rgba(49,46,129,.2); transition: width 340ms cubic-bezier(.22,1,.36,1), top 340ms cubic-bezier(.22,1,.36,1), height 340ms cubic-bezier(.22,1,.36,1); pointer-events: none; }
         .home-tab-button { position: relative; z-index: 1; display: grid; grid-template-rows: 1.25rem auto; justify-items: center; align-content: center; row-gap: .25rem; min-width: 0; height: 50px; border-radius: 9999px; color: #aab7cb; font-size: 1.2rem; line-height: 1; outline: none; transition: color 180ms ease; }
@@ -3555,21 +3556,15 @@
                 slide.classList.toggle('is-active', slide === slides[nextIndex]);
             });
             carousel.dataset.activeIndex = String(nextIndex);
-            const previousSlide = slides[previousIndex], nextSlide = slides[nextIndex];
-            const outgoing = previousSlide?.querySelector('.pending-slide-content');
+            const nextSlide = slides[nextIndex];
             const incoming = nextSlide.querySelector('.pending-slide-content');
             const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            if (previousSlide && outgoing && incoming && !reduceMotion) {
-                previousSlide.classList.add('is-exiting');
+            if (incoming && !reduceMotion) {
                 const direction = nextIndex > previousIndex ? 1 : -1;
-                const timing = { duration: 260, easing: 'cubic-bezier(.22,.75,.25,1)' };
-                outgoing.animate([
-                    { transform: 'translate3d(0,0,0)', opacity: 1 },
-                    { transform: `translate3d(${-direction * 18}px,0,0)`, opacity: .18 }
-                ], timing).finished.catch(() => {}).finally(() => previousSlide.classList.remove('is-exiting'));
+                const timing = { duration: 190, easing: 'cubic-bezier(.22,.75,.25,1)' };
                 incoming.animate([
-                    { transform: `translate3d(${direction * 18}px,0,0)`, opacity: .18 },
-                    { transform: 'translate3d(0,0,0)', opacity: 1 }
+                    { transform: `translate3d(${direction * 14}px,0,0)` },
+                    { transform: 'translate3d(0,0,0)' }
                 ], timing);
             }
             updatePendingCarouselDots();
@@ -8032,6 +8027,17 @@
             ];
             const navigation = document.createElement('nav');
             navigation.className = 'home-tab-navigation';
+            const navigationSpacer = document.createElement('div');
+            navigationSpacer.className = 'home-tab-navigation-spacer';
+            navigationSpacer.setAttribute('aria-hidden', 'true');
+            const stickyHeader = document.querySelector('header.sticky');
+            const updateStickyOffset = () => navigation.style.setProperty('--home-tab-sticky-top', `${Math.ceil(stickyHeader?.getBoundingClientRect().height || 0) + (stickyHeader ? 8 : 0)}px`);
+            updateStickyOffset();
+            window.addEventListener('resize', updateStickyOffset, { passive: true });
+            if (stickyHeader && typeof ResizeObserver !== 'undefined') {
+                const stickyHeaderObserver = new ResizeObserver(updateStickyOffset);
+                stickyHeaderObserver.observe(stickyHeader);
+            }
             navigation.setAttribute('aria-label', 'Seções da tela inicial');
             navigation.setAttribute('role', 'tablist');
             navigation.innerHTML = definitions.map(([key, label, icon], index) => {
@@ -8091,6 +8097,7 @@
             lowerCards.className = 'grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 pb-8';
             lowerCards.setAttribute('aria-label', 'Resumo financeiro e categorias');
             lowerCards.append(document.getElementById('home-savings-card'), document.getElementById('home-category-card'));
+            main.insertBefore(navigationSpacer, summaryGrid);
             main.insertBefore(navigation, summaryGrid);
             main.insertBefore(panels, summaryGrid);
             summaryGrid.remove();
