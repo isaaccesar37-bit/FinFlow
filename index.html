@@ -1152,7 +1152,7 @@
                         <input id="tx-manual-card-reminder" type="checkbox" class="mt-0.5 h-4 w-4 accent-indigo-600">
                         <span>Lembrar de autorizar a cobrança manualmente no cartão</span>
                     </label>
-                    <p class="mt-1 pl-6 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">Desmarcado: a cobrança é recorrente e automática. Marcado: a pendência aparece na data mensal desta despesa e só entra na fatura quando tocar em “Efetivar cobrança”.</p>
+                    <p class="mt-1 pl-6 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">Desmarcado: a cobrança é recorrente e automática. Marcado: a pendência aparece no início do mês da despesa e mostra a data prevista; só entra na fatura quando tocar em “Efetivar cobrança”.</p>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
@@ -3207,7 +3207,6 @@
                 const completed = Array.isArray(tx.manualCardReminderCompletedMonths) ? tx.manualCardReminderCompletedMonths : [];
                 if (month < start || (end && month > end) || skipped.includes(month) || completed.includes(month)) return;
                 const date = recurringDateForMonth(Number(tx.recurrenceAnchorDay) || Number(tx.date.slice(8,10)), month);
-                if (date > TODAY_STR) return;
                 const bank = banks.find(item => item.id === tx.bankId);
                 items.push({ kind:'manual-card-reminder', tx, bank, month, date, amount:Number(tx.amount)||0 });
             });
@@ -6005,9 +6004,19 @@
             if (!rows.some(item => item.id === previous.id)) rows.push(previous);
             const originalStart = rows.map(item => item.recurrenceStartMonth || item.recurrenceMonth || item.date.slice(0, 7)).sort()[0] || originalMonth;
             const originalEnd = previous.recurrenceEndMonth || rows.find(item => item.recurrenceEndMonth)?.recurrenceEndMonth;
-            const recurring = repeatsMonthly && changes.type !== 'transfer' && changes.isFixed;
+            const manualReminder = changes.manualCardReminder === true;
+            const recurring = (repeatsMonthly || manualReminder) && changes.type !== 'transfer' && changes.isFixed;
+            const completedMonths = [...new Set(rows.flatMap(item => Array.isArray(item.manualCardReminderCompletedMonths) ? item.manualCardReminderCompletedMonths : []))];
             const updatedRecord = (row, month, id, startMonth, endMonth) => {
                 const date = recurringDateForMonth(anchorDay, month);
+                if (manualReminder) return {
+                    ...row, ...changes, id: row.id, type: 'reminder', paymentMethod: 'manual-reminder', manualCardReminder: true,
+                    date, status: 'pending', completedAt: undefined, useCompletionDate: undefined,
+                    recurrenceId: id, recurrenceMonth: month, recurrenceStartMonth: startMonth,
+                    recurrenceAnchorDay: anchorDay, recurrenceEndMonth: endMonth,
+                    recurrenceSkippedMonths: row.recurrenceSkippedMonths || [], recurrenceDisabled: false,
+                    manualCardReminderCompletedMonths: completedMonths
+                };
                 const preserveCompleted = row.status === 'completed' && (date <= TODAY_STR || (row.date === date && row.completedAt && row.paymentMethod !== 'credit' && changes.paymentMethod !== 'credit'));
                 const status = changes.type === 'expense' && changes.paymentMethod === 'credit'
                     ? preserveCompleted ? 'completed' : getCardTransactionStatus(changes.bankId, date)
@@ -6033,11 +6042,14 @@
                 const position = transactions.findIndex(item => item.id === previous.id);
                 transactions[position] = {
                     ...previous, ...changes,
-                    status: changes.type === 'expense' && changes.paymentMethod === 'credit'
+                    type: manualReminder ? 'reminder' : changes.type,
+                    paymentMethod: manualReminder ? 'manual-reminder' : changes.paymentMethod,
+                    status: manualReminder ? 'pending' : changes.type === 'expense' && changes.paymentMethod === 'credit'
                         ? previous.status === 'completed' && changes.date <= TODAY_STR ? 'completed' : getCardTransactionStatus(changes.bankId, changes.date)
                         : previous.status === 'completed' && changes.date <= TODAY_STR ? 'completed' : getAccountTransactionStatus(changes.type, changes.isFixed, changes.date),
                     recurrenceId: undefined, recurrenceMonth: undefined, recurrenceStartMonth: undefined,
-                    recurrenceAnchorDay: undefined, recurrenceEndMonth: undefined,
+                    recurrenceAnchorDay: undefined, recurrenceEndMonth: manualReminder ? originalMonth : undefined,
+                    manualCardReminderCompletedMonths: manualReminder ? completedMonths : undefined,
                     recurrenceDisabled: recurring
                 };
                 return;
@@ -6157,7 +6169,8 @@
                 const idx = transactions.findIndex(t => t.id === id);
                 if (idx !== -1) {
                     const previous = transactions[idx];
-                    if (!recurrenceEditScope && isRecurringFixedExpense(previous) && !manualCardReminder) {
+                    const previousIsRecurring = isRecurringFixedExpense(previous) || (previous.manualCardReminder === true && previous.isFixed === true && previous.recurrenceId);
+                    if (!recurrenceEditScope && previousIsRecurring) {
                         document.getElementById('fixed-expense-edit-description').textContent = `${desc} • ${formatDate(previous.date)}`;
                         const scopeModal = document.getElementById('fixed-expense-edit-modal');
                         scopeModal.classList.remove('hidden'); scopeModal.classList.add('flex'); animateDialogFromTrigger(scopeModal.firstElementChild);
@@ -6168,7 +6181,8 @@
                     const changes = {
                         type: manualCardReminder ? 'reminder' : type,
                         paymentMethod: manualCardReminder ? 'manual-reminder' : paymentMethod,
-                        isFixed, desc, amount, date, time, category, bankId, toBankId, bankSnapshot, toBankSnapshot, manualCardReminder
+                        isFixed, desc, amount, date, time, category, bankId, toBankId, bankSnapshot, toBankSnapshot, manualCardReminder,
+                        recurrenceEndMonth: manualCardReminder ? manualReminderEndMonth : undefined
                     };
                     if (paymentMethod === 'credit') {
                         if (bankSnapshot) changes.invoiceMonth = getCardBillingMonth({ date }, bankSnapshot);
@@ -6177,11 +6191,11 @@
                     if (recurrenceEditScope) {
                         applyRecurringFixedEdit(previous, changes, recurrenceEditScope, repeatsMonthly, recurrenceFromMonth);
                     } else {
-                        const recurrenceId = repeatsMonthly ? (previous.recurrenceId || previous.id) : null;
-                        if (previous.recurrenceId && !repeatsMonthly) truncateFixedExpenseSeriesFrom(previous.recurrenceId, date.slice(0, 7), previous.id);
+                        const recurrenceId = repeatsMonthly || manualCardReminder ? (previous.recurrenceId || previous.id) : null;
+                        if (previous.recurrenceId && !repeatsMonthly && !manualCardReminder) truncateFixedExpenseSeriesFrom(previous.recurrenceId, date.slice(0, 7), previous.id);
                         const samePaidCardCharge = previous.paymentMethod === 'credit' && paymentMethod === 'credit' && previous.bankId === bankId && previous.date === date && Number(previous.amount) === amount;
                         const preserveEffectiveStatus = previous.status === 'completed' && (date <= TODAY_STR || (previous.date === date && previous.completedAt && previous.paymentMethod !== 'credit' && paymentMethod !== 'credit'));
-                        const status = type === 'expense' && paymentMethod === 'credit'
+                        const status = manualCardReminder ? 'pending' : type === 'expense' && paymentMethod === 'credit'
                             ? (activeSelectedBank ? getCardTransactionStatus(bankId, date, samePaidCardCharge) : (preserveEffectiveStatus ? 'completed' : previous.status || 'pending'))
                             : preserveEffectiveStatus ? 'completed' : getAccountTransactionStatus(type, isFixed, date);
                         transactions[idx] = {
@@ -6190,7 +6204,7 @@
                             useCompletionDate: status === 'completed' && previous.date === date && paymentMethod !== 'credit' ? previous.useCompletionDate : undefined,
                             recurrenceId: manualCardReminder ? (previous.recurrenceId || previous.id) : recurrenceId || undefined,
                             recurrenceMonth: manualCardReminder || repeatsMonthly ? date.slice(0, 7) : undefined,
-                            recurrenceStartMonth: manualCardReminder ? date.slice(0, 7) : repeatsMonthly ? (previous.recurrenceStartMonth || date.slice(0, 7)) : undefined,
+                            recurrenceStartMonth: manualCardReminder ? (previous.recurrenceStartMonth || date.slice(0, 7)) : repeatsMonthly ? (previous.recurrenceStartMonth || date.slice(0, 7)) : undefined,
                             recurrenceAnchorDay: manualCardReminder ? Number(date.slice(8, 10)) : repeatsMonthly ? (previous.recurrenceAnchorDay || Number(date.slice(8, 10))) : undefined,
                             recurrenceEndMonth: manualCardReminder ? manualReminderEndMonth : repeatsMonthly && document.getElementById('tx-recurrence-permanent').checked ? undefined : repeatsMonthly ? addMonthsToKey(date.slice(0,7), Math.max(1, Number(document.getElementById('tx-recurrence-count').value)||12)-1) : undefined,
                             recurrenceDisabled: false
