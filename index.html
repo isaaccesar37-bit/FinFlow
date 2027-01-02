@@ -162,13 +162,14 @@
         .account-preference-track { border: 1px solid rgba(99,102,241,.42); background-color: #e2e8f0; transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease; }
         .dark .account-preference-track { background-color: #1e293b; border-color: rgba(129,140,248,.48); }
         .account-preference-knob { transition: transform 320ms cubic-bezier(.34,1.56,.64,1); }
-        .reserve-switch:checked + span { background: #4f46e5; border-color: #818cf8; box-shadow: 0 0 0 2px rgba(99,102,241,.14); }
+        .reserve-switch:checked + span { background-color: #1e1b4b; background-image: linear-gradient(to right, #0f172a, #1e1b4b, #0f172a); border-color: rgba(129,140,248,.62); box-shadow: 0 0 0 2px rgba(99,102,241,.14); }
         .reserve-switch:checked + span .account-preference-knob { transform: translateX(1rem); }
         .reserve-switch:focus-visible + span, #cycle-default-switch:focus-visible + .account-preference-track { outline: 2px solid #818cf8; outline-offset: 3px; }
         @media (prefers-reduced-motion: reduce) { .account-preference-knob { transition: none; } }
-        .account-preference-switch[aria-checked="true"] .account-preference-track { background-color: #4f46e5; border-color: #818cf8; box-shadow: 0 0 0 2px rgba(99,102,241,.14); }
+        .account-preference-switch[aria-checked="true"] .account-preference-track { background-color: #1e1b4b; background-image: linear-gradient(to right, #0f172a, #1e1b4b, #0f172a); border-color: rgba(129,140,248,.62); box-shadow: 0 0 0 2px rgba(99,102,241,.14); }
         .account-preference-switch[aria-checked="true"] .account-preference-knob { transform: translateX(1rem); }
-        #cycle-default-switch:checked + .account-preference-track { background-color: #4f46e5; border-color: #818cf8; box-shadow: 0 0 0 2px rgba(99,102,241,.14); }
+        #cycle-default-switch:checked + .account-preference-track { background-color: #1e1b4b; background-image: linear-gradient(to right, #0f172a, #1e1b4b, #0f172a); border-color: rgba(129,140,248,.62); box-shadow: 0 0 0 2px rgba(99,102,241,.14); }
+        .dark .reserve-switch:checked + span, .dark .account-preference-switch[aria-checked="true"] .account-preference-track, .dark #cycle-default-switch:checked + .account-preference-track { background-image: linear-gradient(to right, rgba(49,46,129,.9), #0f172a, #0f172a); }
         #cycle-default-switch:checked + .account-preference-track .account-preference-knob { transform: translateX(1rem); }
         .settings-dialog.settings-dialog-enter { animation: settings-dialog-expand 360ms cubic-bezier(.22,1,.36,1) both; }
         .dialog-expand.settings-dialog-enter { animation: settings-dialog-expand 360ms cubic-bezier(.22,1,.36,1) both; }
