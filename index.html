@@ -248,6 +248,7 @@
         .pending-slide-content { transform: translate3d(0,0,0); }
         @container pending-summary (min-width: 760px) {
             .pending-carousel-frame { overflow: visible; border: 0; border-radius: 0; background: transparent; padding-bottom: 0; }
+            .dark .pending-carousel-frame { background: transparent; }
             #pending-carousel { overflow: visible; padding-inline: 0; touch-action: auto; }
             #pending-carousel-track { display: grid; grid-template-columns: repeat(var(--pending-card-count, 1), minmax(0, 1fr)); }
             #pending-carousel-track .pending-slide, #pending-carousel-track .pending-slide.is-active { display: block; min-width: 0; border: 1px solid rgba(148,163,184,.24) !important; border-radius: 1rem !important; background: #fff !important; box-shadow: none !important; }
@@ -3878,6 +3879,27 @@
             });
         }
 
+        function getMonthlyFinanceTotals(month) {
+            const entries = getMonthlyEntries(month);
+            const income = entries
+                .filter(tx => tx.type === 'income' && tx.paymentMethod !== 'credit')
+                .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+            const accountExpenses = entries
+                .filter(tx => tx.type === 'expense' && tx.paymentMethod !== 'credit' && !tx.isCardInvoiceSummary)
+                .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+            const cardExpenses = banks.filter(bank => bank.hasCreditCard).reduce((sum, bank) => {
+                const itemizedTotal = getCardInvoiceAmount(bank, month);
+                if (itemizedTotal > 0) return sum + itemizedTotal;
+                const hasItemized = transactions.some(tx => tx.bankId === bank.id && tx.paymentMethod === 'credit' && !tx.isCardInvoiceSummary && getCardBillingMonth(tx, bank) === month);
+                if (hasItemized || Number(bank.cardInvoiceAdjustments?.[month])) return sum;
+                const legacyTotal = transactions
+                    .filter(tx => tx.bankId === bank.id && tx.isCardInvoiceSummary && getCardBillingMonth(tx, bank) === month)
+                    .reduce((subtotal, tx) => subtotal + (tx.type === 'income' ? -Number(tx.amount || 0) : Number(tx.amount || 0)), 0);
+                return sum + Math.max(0, legacyTotal);
+            }, 0);
+            return { income, expense: accountExpenses + cardExpenses };
+        }
+
         function registrationTime(tx) {
             const match = /^(?:user_tx_|adjust_)(\d{13})(?:_|$)/.exec(String(tx.id));
             return match ? Number(match[1]) : 0;
@@ -4355,8 +4377,9 @@
             updateMonthFilterOptions();
             renderBanks();
             const filtered = getFilteredTransactions();
-            const income = filtered.filter(t => t.type === 'income').reduce((acc, t) => acc + t.amount, 0);
-            const expense = filtered.filter(t => t.type === 'expense').reduce((acc, t) => acc + t.amount, 0);
+            const financeTotals = getMonthlyFinanceTotals(document.getElementById('month-filter').value || TODAY_STR.slice(0, 7));
+            const income = financeTotals.income;
+            const expense = financeTotals.expense;
             const yields = filtered.filter(isReserveYieldTransaction);
             const totalYield = yields.reduce((acc, t) => acc + Number(t.amount || 0), 0);
 
@@ -8033,7 +8056,7 @@ function showBankStatementExport() {
     </div>
     <label class="relative block">
         <i class="ph-bold ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"></i>
-        <input id="global-search-input" type="search" autocomplete="off" placeholder="Buscar lançamentos, bancos ou categorias" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 pl-10 pr-3 py-3 text-sm focus:outline-brand-500">
+        <input id="global-search-input" type="search" autocomplete="off" placeholder="Buscar por descrição, banco, categoria ou valor" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 pl-10 pr-3 py-3 text-sm focus:outline-brand-500">
     </label>
     <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">Pesquisa em todos os meses.</p>
     <div id="global-search-results" class="mt-4 max-h-[55dvh] overflow-y-auto space-y-4" aria-live="polite"></div>
@@ -8110,16 +8133,17 @@ function renderGlobalSearch(query) {
     function message(s) {
         const p=document.createElement('p'); p.className='text-sm text-slate-500 dark:text-slate-400'; p.textContent=s; root.append(p);
     }
-    if(!terms.length) { message('Digite para encontrar lançamentos, bancos e categorias.'); return; }
+    if(!terms.length) { message('Digite uma descrição, banco, categoria ou valor para buscar.'); return; }
     const matches=(...values)=>terms.every(t=>normalize(values.join(' ')).includes(t));
     const groups=[['Lançamentos',[]],['Bancos',[]],['Categorias',[]]];
     for(const tx of transactions) {
         const bank=banks.find(b=>b.id===tx.bankId)?.name || '';
-        if(!matches(tx.desc,tx.category,bank,tx.date)) continue;
+        const amount=formatCurrency(Number(tx.amount)||0);
+        if(!matches(tx.desc,tx.category,bank,tx.date,amount)) continue;
         const type=tx.type==='income'?'Receita':tx.type==='expense'?'Despesa':'Transferência';
         const dateDetail = tx.date ? formatDate(tx.date) + transactionTimeLabel(tx) : '';
         const loggedDetail = transactionTimeLabel(tx) ? '' : registrationLabel(tx);
-        groups[0][1].push({title:tx.desc || 'Lançamento',detail:[type,bank,dateDetail,formatCurrency(Number(tx.amount)||0)].filter(Boolean).join(' • ') + loggedDetail,action:trigger=>openTransactionDetails(tx.id,trigger)});
+        groups[0][1].push({title:tx.desc || 'Lançamento',detail:[type,bank,dateDetail,amount].filter(Boolean).join(' • ') + loggedDetail,action:trigger=>openTransactionDetails(tx.id,trigger)});
     }
     for(const bank of banks) if(matches(bank.name,bank.type)) {
         groups[1][1].push({title:bank.name,detail:'Conta bancária',action:()=>openBankActivityModal(bank.id)});
