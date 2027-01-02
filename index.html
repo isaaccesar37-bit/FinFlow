@@ -1363,6 +1363,7 @@
                 <button type="button" onclick="closeCardInvoiceModal()" class="rounded-xl px-4 py-2.5 text-sm font-semibold border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-md shadow-indigo-950/30 hover:shadow-indigo-500/25 transition-all active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70">Fechar</button>
                 <button id="card-invoice-installments-button" type="button" onclick="openCardInstallmentsModal()" class="rounded-xl px-4 py-2.5 text-sm font-semibold border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-md shadow-indigo-950/30 hover:shadow-indigo-500/25 transition-all active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70">Compras parceladas</button>
                 <button id="card-invoice-adjust-button" type="button" onclick="adjustCardInvoiceFromModal()" class="rounded-xl px-4 py-2.5 text-sm font-semibold border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-md shadow-indigo-950/30 hover:shadow-indigo-500/25 transition-all active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70">Ajustar valor da fatura</button>
+                <button id="card-invoice-pay-button" type="button" onclick="requestPayCardInvoiceFromModal()" class="hidden rounded-xl px-4 py-2.5 text-sm font-semibold border border-indigo-400/30 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:from-slate-800 hover:via-indigo-900 hover:to-slate-800 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-900 text-white shadow-md shadow-indigo-950/30 hover:shadow-indigo-500/25 transition-all active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70">Pagar fatura</button>
             </div>
         </div>
     </div>
@@ -3000,7 +3001,12 @@
                 Object.keys(bank.cardInvoiceAdjustments || {}).forEach(invoiceMonth => invoiceMonths.add(invoiceMonth));
                 [...invoiceMonths].sort().forEach(invoiceMonth => {
                     const amount = getCardInvoiceOutstanding(bank, invoiceMonth);
-                    if (invoiceMonth <= month && amount > 0) items.push({ kind: 'card', bank, month: invoiceMonth, amount, overdue: invoiceMonth < month });
+                    if (invoiceMonth <= month && amount > 0) {
+                        // A closed statement reminder should match the finalized invoice total.
+                        // The mark-as-paid action still records only its actual unpaid remainder.
+                        const reminderAmount = isCardInvoiceClosed(bank, invoiceMonth) ? getCardInvoiceAmount(bank, invoiceMonth) : amount;
+                        items.push({ kind: 'card', bank, month: invoiceMonth, amount: reminderAmount, outstanding: amount, overdue: invoiceMonth < month });
+                    }
                 });
             });
             return items;
@@ -3363,6 +3369,27 @@
             return Number(TODAY_STR.slice(8, 10)) >= closingDay;
         }
 
+        function getBankCardDisplayInvoiceMonth(bank) {
+            const activeMonth = getActiveCardInvoiceMonth(bank);
+            const months = new Set(transactions
+                .filter(tx => tx.bankId === bank.id && tx.paymentMethod === 'credit' && (tx.type === 'expense' || tx.type === 'income'))
+                .map(tx => getCardBillingMonth(tx, bank)));
+            Object.keys(bank.cardInvoiceAdjustments || {}).forEach(month => months.add(month));
+            const unpaidClosedMonths = [...months]
+                .filter(month => month <= activeMonth && isCardInvoiceClosed(bank, month) && getCardInvoiceOutstanding(bank, month) > 0)
+                .sort();
+            return unpaidClosedMonths[0] || activeMonth;
+        }
+
+        function getCardInvoiceDueUrgency(bank, month) {
+            const dueDay = Number(bank.dueDay) || 10;
+            const [year, monthNumber] = month.split('-').map(Number);
+            const lastDay = new Date(year, monthNumber, 0).getDate();
+            const dueDate = new Date(year, monthNumber - 1, Math.min(dueDay, lastDay));
+            const today = new Date(`${TODAY_STR}T00:00:00`);
+            return Math.ceil((dueDate.getTime() - today.getTime()) / 86400000);
+        }
+
         function openCardInvoiceModal(bankId, requestedMonth = null) {
             const bank = banks.find(item => item.id === bankId);
             if (!bank) return;
@@ -3682,7 +3709,10 @@
             const paidAmount = getCardPaidAmount(bank, month);
             const outstanding = getCardInvoiceOutstanding(bank, month);
             const adjustment = Number(bank.cardInvoiceAdjustments?.[month]) || 0;
-            const status = isCardInvoiceClosed(bank, month) ? 'Fechada' : 'Aberta';
+            const invoiceClosed = isCardInvoiceClosed(bank, month);
+            const status = invoiceClosed ? 'Fechada' : 'Aberta';
+            const payButton = document.getElementById('card-invoice-pay-button');
+            payButton?.classList.toggle('hidden', !invoiceClosed || outstanding <= 0 || cardInvoiceViewMode === 'future');
             document.getElementById('card-invoice-month-label').textContent = formatInvoiceMonth(month);
             document.getElementById('card-invoice-summary').textContent = cardInvoiceViewMode === 'future'
                 ? `${entries.length} lançamento${entries.length === 1 ? '' : 's'} neste mês`
@@ -3710,6 +3740,17 @@
             const bankId = document.getElementById('card-invoice-bank-id').value;
             const month = document.getElementById('card-invoice-month').value;
             openBalanceAdjustmentModal(bankId, 'card', month);
+        }
+
+        function requestPayCardInvoiceFromModal() {
+            const bankId = document.getElementById('card-invoice-bank-id').value;
+            const month = document.getElementById('card-invoice-month').value;
+            const bank = banks.find(item => item.id === bankId);
+            const outstanding = bank ? getCardInvoiceOutstanding(bank, month) : 0;
+            if (!bank || !isCardInvoiceClosed(bank, month) || outstanding <= 0) return;
+            if (!window.confirm(`Confirmar o pagamento da fatura de ${formatInvoiceMonth(month)} no valor pendente de ${formatCurrency(outstanding)}? Esse valor será descontado do saldo da conta ${bank.name}.`)) return;
+            completeCardInvoice(bankId, month);
+            closeCardInvoiceModal();
         }
 
         // --- Theme Handling ---
@@ -4121,11 +4162,22 @@
                 const vaultYield = getBankVaultYield(bank.id, selectedHistoryMonth);
                 // The bank card always shows the active statement cycle. The period
                 // selector still drives the account balance and income/expense cards.
-                const invoiceMonth = getActiveCardInvoiceMonth(bank);
+                const invoiceMonth = getBankCardDisplayInvoiceMonth(bank);
                 const nextInvoiceMonth = addMonthsToKey(invoiceMonth, 1);
                 const nextInvoiceAmount = getCardInvoiceOutstanding(bank, nextInvoiceMonth);
                 const cardStats = getBankCreditStats(bank, invoiceMonth);
                 const invoiceClosed = isCardInvoiceClosed(bank, invoiceMonth);
+                const invoiceOutstanding = getCardInvoiceOutstanding(bank, invoiceMonth);
+                const invoiceDueDays = getCardInvoiceDueUrgency(bank, invoiceMonth);
+                const invoiceBadgeTone = !invoiceClosed ? 'open' : invoiceOutstanding <= 0 ? 'closed' : invoiceDueDays <= 3 ? 'urgent' : invoiceDueDays <= 7 ? 'approaching' : 'closed';
+                const invoiceBadgeClasses = invoiceBadgeTone === 'open'
+                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'
+                    : invoiceBadgeTone === 'urgent'
+                        ? 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300'
+                        : invoiceBadgeTone === 'approaching'
+                            ? 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300'
+                            : 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300';
+                const invoiceBadgeDot = invoiceBadgeTone === 'open' ? 'bg-emerald-500' : invoiceBadgeTone === 'urgent' ? 'bg-rose-500' : invoiceBadgeTone === 'approaching' ? 'bg-orange-500' : 'bg-amber-500';
                 const liveCardStats = cardStats;
                 const limitPct = bank.hasCreditCard && liveCardStats.personalLimit > 0
                     ? Math.min(Math.round((liveCardStats.totalUsed / liveCardStats.personalLimit) * 100), 100)
@@ -4188,7 +4240,7 @@
                             </button>
                         </div>
                         <div class="flex items-center justify-between gap-2" onclick="event.stopPropagation()">
-                            <span class="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[10px] font-semibold ${invoiceClosed ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'}"><span class="h-1.5 w-1.5 rounded-full ${invoiceClosed ? 'bg-amber-500' : 'bg-emerald-500'}"></span>Fatura ${invoiceClosed ? 'fechada' : 'aberta'}</span>
+                            <span class="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[10px] font-semibold ${invoiceBadgeClasses}"><span class="h-1.5 w-1.5 rounded-full ${invoiceBadgeDot}"></span>Fatura ${invoiceClosed ? 'fechada' : 'aberta'}</span>
                             ${vaultsCount > 0 ? accessBankButton : ''}
                         </div>
                         ${vaultsCount === 0 ? `<div class="flex items-center justify-between gap-2" onclick="event.stopPropagation()">${createVaultButton}${accessBankButton}</div>` : ''}
