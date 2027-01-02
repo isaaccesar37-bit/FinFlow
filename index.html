@@ -3418,7 +3418,7 @@
                 [`Pagamentos ${upcomingLabel}`, money(paymentTotal), `${items.length} conta${items.length === 1 ? '' : 's'} ou fatura${items.length === 1 ? '' : 's'} pendente${items.length === 1 ? '' : 's'}`, 'ph-calendar-check', 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300'],
                 ['Próxima receita', nextIncomeDate ? money(nextIncomeAmount) : '—', incomeNote, 'ph-trend-up', 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300']
             ];
-            if (includeVaultsInTotal) cards.push(['Disponível em reservas', money(reserves), 'Valor que pode complementar o caixa', 'ph-piggy-bank', 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300']);
+            cards.push(['Disponível em reservas', includeVaultsInTotal ? money(reserves) : '••••••', 'Valor que pode complementar o caixa', 'ph-piggy-bank', 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300']);
             const statusClasses = afterPayments < 0 ? 'border-rose-300/70 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-950/30 dark:text-rose-200' : 'border-emerald-300/70 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/30 dark:text-emerald-200';
             const status = afterPayments < 0 ? `Faltam ${money(Math.abs(afterPayments))} para cobrir os pagamentos` : `Após os pagamentos, devem sobrar ${money(afterPayments)}`;
             const cardGridColumns = cards.length === 4 ? 'xl:grid-cols-4' : 'xl:grid-cols-3';
